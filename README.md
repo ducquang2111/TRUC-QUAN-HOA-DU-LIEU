@@ -43,7 +43,6 @@ PM₂.₅ là hạt bụi có đường kính khí động học không lớn h�
 | Học phần | Trực quan hóa dữ liệu |
 | Trường | Trường Đại học Sài Gòn (SGU) |
 | Khoa / ngành | Khoa Toán – Ứng dụng / Khoa học dữ liệu |
-| Giảng viên | **TS. Vũ Ngọc Thanh Sang** |
 | Đề tài | Trực quan hóa và dự báo ngắn hạn PM₂.₅ tại Việt Nam |
 | Dữ liệu thô trong snapshot | **3.563.098 dòng** |
 | Phương pháp dự báo | Persistence, LightGBM Quantile Regression, Conformalized Quantile Regression (CQR) |
@@ -305,9 +304,6 @@ Tác vụ này có thể tạo/ghi đè tệp phân tích. Lệnh tổng `python
 | **Nguyễn Hiếu Ngân** | `3123580027` |
 | **Nguyễn Đức Quang** | `3123580037` |
 | **Trần Đoàn Phương Quyên** | `3123580039` |
-
-**Giảng viên hướng dẫn:** TS. Vũ Ngọc Thanh Sang.  
-**Đơn vị:** Khoa Toán – Ứng dụng, Trường Đại học Sài Gòn.
 
 ## 14. Nguồn dữ liệu và tài liệu
 
