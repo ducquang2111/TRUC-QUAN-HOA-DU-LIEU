@@ -1,0 +1,36 @@
+point_id,kind,province,region,seat_query,geonames_id,geonames_name,feature_code,admin1,lat,lon
+HNI,province_seat,Hà Nội,Đồng bằng sông Hồng,Hà Nội,1581130.0,Hà Nội,PPLC,Hanoi,21.0245,105.84117
+HUE,province_seat,Huế,Bắc Trung Bộ & DH miền Trung,Huế,1580240.0,Huế,PPLA,Thừa Thiên Huế,16.4619,107.59546
+LCU,province_seat,Lai Châu,Trung du & miền núi phía Bắc,Lai Châu,8456741.0,Lai Châu,PPLA,Lai Châu,22.39644,103.45824
+DBN,province_seat,Điện Biên,Trung du & miền núi phía Bắc,Điện Biên Phủ,1583477.0,Điện Biên Phủ,PPLA,Tỉnh Ðiện Biên,21.38602,103.02301
+SLA,province_seat,Sơn La,Trung du & miền núi phía Bắc,Sơn La,1567681.0,Thành Phố Sơn La,PPLA,Sơn La,21.3256,103.91882
+LSN,province_seat,Lạng Sơn,Trung du & miền núi phía Bắc,Lạng Sơn,1576633.0,Thành Phố Lạng Sơn,PPLA,Lạng Sơn,21.85264,106.76101
+QNH,province_seat,Quảng Ninh,Đồng bằng sông Hồng,Hạ Long,1580410.0,Thành Phố Hạ Long,PPLA,Quảng Ninh,20.95045,107.07336
+THA,province_seat,Thanh Hóa,Bắc Trung Bộ & DH miền Trung,Thanh Hóa,1566166.0,Thanh Hóa,PPLA,Thanh Hóa,19.8,105.76667
+NAN,province_seat,Nghệ An,Bắc Trung Bộ & DH miền Trung,Vinh,1562798.0,Vinh,PPLA,Tỉnh Nghệ An,18.67337,105.69232
+HTH,province_seat,Hà Tĩnh,Bắc Trung Bộ & DH miền Trung,Hà Tĩnh,1581047.0,Hà Tĩnh,PPLA,Hà Tĩnh,18.34282,105.90569
+CBG,province_seat,Cao Bằng,Trung du & miền núi phía Bắc,Cao Bằng,1586185.0,Thành Phố Cao Bằng,PPLA,Cao Bằng,22.66568,106.25786
+TQG,province_seat,Tuyên Quang,Trung du & miền núi phía Bắc,Tuyên Quang,1563287.0,Tuyên Quang,PPLA,Tuyen Quang,21.82356,105.21424
+LCI,province_seat,Lào Cai,Trung du & miền núi phía Bắc,Yên Bái,1560349.0,Yên Bái,PPLA2,Lao Cai,21.72288,104.9113
+TNN,province_seat,Thái Nguyên,Trung du & miền núi phía Bắc,Thái Nguyên,1566319.0,Thành Phố Thái Nguyên,PPLA,Thai Nguyen,21.59422,105.84817
+PTO,province_seat,Phú Thọ,Trung du & miền núi phía Bắc,Việt Trì,1562820.0,Việt Trì,PPLA,Phu Tho,21.32274,105.40198
+BNH,province_seat,Bắc Ninh,Đồng bằng sông Hồng,Bắc Giang,1591527.0,Bắc Giang,PPLA2,Bac Ninh,21.27307,106.1946
+HYN,province_seat,Hưng Yên,Đồng bằng sông Hồng,Hưng Yên,1580142.0,Hưng Yên,PPLA,Hung Yen,20.64637,106.05112
+HPG,province_seat,Hải Phòng,Đồng bằng sông Hồng,Hải Phòng,1581298.0,Hải Phòng,PPLA,Hai Phong,20.86481,106.68345
+QTI,province_seat,Quảng Trị,Bắc Trung Bộ & DH miền Trung,Đồng Hới,1582886.0,Đồng Hới,PPLA2,Quang Tri,17.46885,106.62226
+DNG,province_seat,Đà Nẵng,Bắc Trung Bộ & DH miền Trung,Đà Nẵng,1583992.0,Đà Nẵng,PPLA,Đà Nẵng,16.06778,108.22083
+QNI,province_seat,Quảng Ngãi,Bắc Trung Bộ & DH miền Trung,Quảng Ngãi,1568770.0,Thành phố Quảng Ngãi,PPLA,Quang Ngai,15.12047,108.79232
+GLI,province_seat,Gia Lai,Tây Nguyên,Quy Nhơn,1568574.0,Quy Nhơn,PPLA,Gia Lai,13.77648,109.22367
+KHA,province_seat,Khánh Hòa,Bắc Trung Bộ & DH miền Trung,Nha Trang,1572151.0,Nha Trang,PPLA,Khanh Hoa,12.24507,109.19432
+LDG,province_seat,Lâm Đồng,Tây Nguyên,Đà Lạt,1584071.0,Ðà Lạt,PPLA,Lam Dong,11.94646,108.44193
+DLK,province_seat,Đắk Lắk,Tây Nguyên,Buôn Ma Thuột,1586896.0,Buôn Ma Thuột,PPLA,Dak Lak,12.66747,108.03775
+HCM,province_seat,TP. Hồ Chí Minh,Đông Nam Bộ,Ho Chi Minh City,1566083.0,Thành phố Hồ Chí Minh,PPL,Thành phố Hồ Chí Minh,10.82302,106.62965
+DNI,province_seat,Đồng Nai,Đông Nam Bộ,Biên Hòa,1587923.0,Biên Hòa,PPLA,Dong Nai,10.94469,106.82432
+TNH,province_seat,Tây Ninh,Đông Nam Bộ,Tân An,1567069.0,Tân An,PPLA,Tay Ninh,10.53589,106.41366
+CTO,province_seat,Cần Thơ,Đồng bằng sông Cửu Long,Cần Thơ,1586203.0,Cần Thơ,PPLA,Cần Thơ,10.03711,105.78825
+VLG,province_seat,Vĩnh Long,Đồng bằng sông Cửu Long,Vĩnh Long,1562693.0,Vĩnh Long,PPLA,Vinh Long,10.25369,105.9722
+DTP,province_seat,Đồng Tháp,Đồng bằng sông Cửu Long,Mỹ Tho,1574023.0,Mỹ Tho,PPLA,Dong Thap,10.36004,106.35996
+CMU,province_seat,Cà Mau,Đồng bằng sông Cửu Long,Cà Mau,1586443.0,Cà Mau,PPLA,Ca Mau,9.17682,105.15242
+AGG,province_seat,An Giang,Đồng bằng sông Cửu Long,Rạch Giá,1568510.0,Rạch Giá,PPLA,An Giang,10.01245,105.08091
+OAQ7441,openaq_station,Hà Nội,Đồng bằng sông Hồng,Hanoi-7441,,,,,21.021939,105.818806
+OAQ2161292,openaq_station,Hà Nội,Đồng bằng sông Hồng,"Số 46, phố Lưu Quang Vũ-2131268",,,,,21.0152,105.7999

@@ -1,0 +1,36 @@
+point_id,grid_lat,grid_lon,req_lat,req_lon,cell_group,province,kind,shared_cell,shares_with,shares_with_province,criterion
+AGG,10.0,105.100006,10.01245,105.08091,0,An Giang,province_seat,False,,,chuỗi pm2_5 trùng hệt
+BNH,21.300003,106.20001,21.27307,106.1946,1,Bắc Ninh,province_seat,True,"HNI, OAQ7441",Hà Nội,chuỗi pm2_5 trùng hệt
+HNI,21.0,105.80002,21.0245,105.84117,1,Hà Nội,province_seat,True,"BNH, OAQ7441",Bắc Ninh,chuỗi pm2_5 trùng hệt
+OAQ7441,21.0,105.80002,21.021939,105.818806,1,Hà Nội,openaq_station,True,"BNH, HNI","Bắc Ninh, Hà Nội",chuỗi pm2_5 trùng hệt
+CBG,22.700005,106.30002,22.66568,106.25786,2,Cao Bằng,province_seat,False,,,chuỗi pm2_5 trùng hệt
+CMU,9.200005,105.20001,9.17682,105.15242,3,Cà Mau,province_seat,False,,,chuỗi pm2_5 trùng hệt
+CTO,10.0,105.80002,10.03711,105.78825,4,Cần Thơ,province_seat,False,,,chuỗi pm2_5 trùng hệt
+DBN,21.400002,103.0,21.38602,103.02301,5,Điện Biên,province_seat,False,,,chuỗi pm2_5 trùng hệt
+DLK,12.700005,108.0,12.66747,108.03775,6,Đắk Lắk,province_seat,False,,,chuỗi pm2_5 trùng hệt
+DNG,16.099998,108.20001,16.06778,108.22083,7,Đà Nẵng,province_seat,False,,,chuỗi pm2_5 trùng hệt
+DNI,10.900002,106.80002,10.94469,106.82432,8,Đồng Nai,province_seat,True,HCM,TP. Hồ Chí Minh,chuỗi pm2_5 trùng hệt
+HCM,10.800003,106.600006,10.82302,106.62965,8,TP. Hồ Chí Minh,province_seat,True,DNI,Đồng Nai,chuỗi pm2_5 trùng hệt
+DTP,10.400002,106.399994,10.36004,106.35996,9,Đồng Tháp,province_seat,True,TNH,Tây Ninh,chuỗi pm2_5 trùng hệt
+TNH,10.5,106.399994,10.53589,106.41366,9,Tây Ninh,province_seat,True,DTP,Đồng Tháp,chuỗi pm2_5 trùng hệt
+GLI,13.800003,109.20001,13.77648,109.22367,10,Gia Lai,province_seat,False,,,chuỗi pm2_5 trùng hệt
+HPG,20.900002,106.70001,20.86481,106.68345,11,Hải Phòng,province_seat,False,,,chuỗi pm2_5 trùng hệt
+HTH,18.300003,105.899994,18.34282,105.90569,12,Hà Tĩnh,province_seat,False,,,chuỗi pm2_5 trùng hệt
+HUE,16.5,107.600006,16.4619,107.59546,13,Huế,province_seat,False,,,chuỗi pm2_5 trùng hệt
+HYN,20.599998,106.100006,20.64637,106.05112,14,Hưng Yên,province_seat,False,,,chuỗi pm2_5 trùng hệt
+KHA,12.200005,109.20001,12.24507,109.19432,15,Khánh Hòa,province_seat,False,,,chuỗi pm2_5 trùng hệt
+LCI,21.700005,104.899994,21.72288,104.9113,16,Lào Cai,province_seat,False,,,chuỗi pm2_5 trùng hệt
+LCU,22.400002,103.5,22.39644,103.45824,17,Lai Châu,province_seat,False,,,chuỗi pm2_5 trùng hệt
+LDG,11.900002,108.399994,11.94646,108.44193,18,Lâm Đồng,province_seat,False,,,chuỗi pm2_5 trùng hệt
+LSN,21.900002,106.80002,21.85264,106.76101,19,Lạng Sơn,province_seat,False,,,chuỗi pm2_5 trùng hệt
+NAN,18.700005,105.70001,18.67337,105.69232,20,Nghệ An,province_seat,False,,,chuỗi pm2_5 trùng hệt
+OAQ2161292,21.0,105.80002,21.0152,105.7999,21,Hà Nội,openaq_station,True,PTO,Phú Thọ,chuỗi pm2_5 trùng hệt
+PTO,21.300003,105.399994,21.32274,105.40198,21,Phú Thọ,province_seat,True,OAQ2161292,,chuỗi pm2_5 trùng hệt
+QNH,21.0,107.100006,20.95045,107.07336,22,Quảng Ninh,province_seat,False,,,chuỗi pm2_5 trùng hệt
+QNI,15.099998,108.80002,15.12047,108.79232,23,Quảng Ngãi,province_seat,False,,,chuỗi pm2_5 trùng hệt
+QTI,17.5,106.600006,17.46885,106.62226,24,Quảng Trị,province_seat,False,,,chuỗi pm2_5 trùng hệt
+SLA,21.300003,103.899994,21.3256,103.91882,25,Sơn La,province_seat,False,,,chuỗi pm2_5 trùng hệt
+THA,19.800003,105.80002,19.8,105.76667,26,Thanh Hóa,province_seat,False,,,chuỗi pm2_5 trùng hệt
+TNN,21.599998,105.80002,21.59422,105.84817,27,Thái Nguyên,province_seat,False,,,chuỗi pm2_5 trùng hệt
+TQG,21.800003,105.20001,21.82356,105.21424,28,Tuyên Quang,province_seat,False,,,chuỗi pm2_5 trùng hệt
+VLG,10.300003,106.0,10.25369,105.9722,29,Vĩnh Long,province_seat,False,,,chuỗi pm2_5 trùng hệt

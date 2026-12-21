@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard PM2.5 Việt Nam</title>
+<meta name="claude:search" content="Dashboard trực quan hoá bụi mịn PM2.5 tại Việt Nam cho đồ án Trực quan hoá dữ liệu. Trang Quản lý môi trường so sánh số ngày vượt QCVN và WHO theo tỉnh, vùng, mùa, năm bằng bản đồ, xếp hạng, lịch nhiệt; trang Y tế trường học hiển thị dự báo ngày mai kèm khoảng bất định, PM2.5 theo giờ và mức khuyến nghị. Giao diện thang xám với một màu nhấn đỏ, biểu đồ Plotly, dữ liệu tĩnh không phải thời gian thực.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Bố cục: thanh điều hướng 3 trang → dòng "dữ liệu đến ngày" → bộ lọc → thẻ số liệu → lưới 2 cột các khung biểu đồ.
+   Một chủ đề sáng duy nhất (có chủ ý): bảng màu thang xám + một màu nhấn đã được kiểm chứng khi in đen trắng và mù màu. */
+:root{color-scheme:light;--ink:#202427;--dark:#464c53;--mid:#737a82;--light:#b3b8bc;--pale:#dee0e3;--bg:#f4f5f6;--paper:#ffffff;--accent:#a71b27;--model:#4b708b;
+  --font:'Be Vietnam Pro','Segoe UI',Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px 40px}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+header.top{background:var(--ink);color:#fff}
+header.top .in{max-width:1440px;margin:0 auto;padding:14px 20px 0;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
+.brand{font-weight:700;font-size:1.15rem;letter-spacing:.01em;padding-bottom:12px}
+.brand small{display:block;font-weight:400;font-size:.78rem;color:var(--pale)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:var(--pale);text-decoration:none;padding:9px 14px;border-radius:6px 6px 0 0;font-weight:500;font-size:.92rem;border-bottom:3px solid transparent}
+nav a:hover{color:#fff}
+nav a[aria-current="page"]{background:var(--bg);color:var(--ink);border-bottom-color:var(--accent)}
+</style>
+<header class="top"><div class="in">
+  <div class="brand">PM2.5 Việt Nam<small id="brand-sub">Đồ án Trực quan hoá dữ liệu · dữ liệu tĩnh, không phải thời gian thực</small></div>
+  <nav aria-label="Trang">
+    <a href="#quan-ly">1 · Quản lý môi trường</a>
+    <a href="#truong-hoc">2 · Y tế trường học</a>
+    <a href="#du-lieu">3 · Dữ liệu và phương pháp</a>
+  </nav>
+</div></header>
+
+<style>
+#fig-map .scatterlayer .points path,#fig-rank .bars path{cursor:pointer}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start;margin:22px 0 14px}
+.head h1{font-size:1.45rem;line-height:1.25}
+.head p{margin:4px 0 0;color:var(--mid)}
+.banner{background:var(--pale);border:1px solid var(--mid);border-radius:6px;padding:8px 12px;font-size:.84rem;line-height:1.45}
+.filters{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-bottom:14px}
+.f label,.f .lab{display:block;font-size:.76rem;font-weight:600;color:var(--dark);margin-bottom:3px}
+select{background:var(--paper);border:1px solid var(--light);border-radius:6px;padding:6px 28px 6px 10px;min-width:110px}
+.seg{display:inline-flex;border:1px solid var(--light);border-radius:6px;overflow:hidden;background:var(--paper)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;border-right:1px solid var(--light)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--paper);border:1px solid var(--pale);border-radius:8px;padding:10px 14px}
+.kpi .t{font-size:.8rem;font-weight:600;color:var(--dark)}
+.kpi .v{font-size:1.65rem;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi .v.hi{color:var(--accent)}
+.kpi .n{font-size:.75rem;color:var(--mid)}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.g-map{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.g-2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.panel{background:var(--paper);border:1px solid var(--pale);border-radius:8px;padding:12px 14px;min-width:0}
+.panel.main{border:2.5px solid var(--ink)}
+.panel.model{border:1.5px dashed var(--mid)}
+.panel h3{font-size:.95rem;line-height:1.3}
+.panel .sub{font-size:.76rem;color:var(--mid);margin:2px 0 6px}
+.small{font-size:.78rem;color:var(--mid);margin:6px 0 0}
+.acc{color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:8px}
+.warn{background:var(--paper);border:1px solid var(--mid);border-radius:6px;padding:10px 14px}
+@media (max-width:900px){.head,.g-map,.g-2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+<div id="noplotly" class="warn" hidden style="margin-top:20px">Không tải được thư viện biểu đồ Plotly. Hãy kiểm tra kết nối Internet rồi tải lại trang; nếu mở tệp trên máy không có mạng, cần có tệp <code>vendor/plotly.min.js</code> cạnh trang này.</div>
+
+<section id="page-quan-ly">
+  <div class="head">
+    <div><h1>Quản lý môi trường (User Story 1)</h1><p>So sánh PM2.5 và số ngày vượt chuẩn theo khu vực, mùa, năm để ưu tiên nơi và thời điểm can thiệp.</p></div>
+    <div class="banner" id="banner1"></div>
+  </div>
+  <div class="filters">
+    <div class="f"><label for="f-year">Năm</label><select id="f-year"></select></div>
+    <div class="f"><label for="f-season">Mùa</label><select id="f-season" title="Đông = tháng 12, 1, 2 của cùng năm dương lịch; Xuân = 3–5; Hè = 6–8; Thu = 9–11"></select></div>
+    <div class="f"><span class="lab">Ngưỡng</span><div class="seg" id="f-thr" title="QCVN 05:2023/BTNMT, TB 24 giờ: 50 µg/m³ đến hết 2025, 45 µg/m³ từ 01/01/2026. WHO 2021: 15 µg/m³."></div></div>
+    <div class="f"><span class="lab">Nguồn cho lịch nhiệt và phân phối</span><div class="seg" id="f-src"></div></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="warn" id="us1-empty" hidden></div>
+  <div id="us1-body">
+    <div class="grid g-map">
+      <div class="panel model" id="panel-map">
+        <h3>Bản đồ % ngày vượt ngưỡng · CAMS (dữ liệu mô hình)</h3>
+        <div class="sub">Kích thước và độ đậm = % ngày vượt · * = dùng chung ô lưới CAMS với tỉnh khác · vòng đỏ = tỉnh đang chọn · bấm vào một điểm để chọn tỉnh · không phải số đo</div>
+        <div id="fig-map"></div>
+        <p class="small" id="map-note"></p>
+      </div>
+      <div class="panel main" id="panel-rank">
+        <div class="row">
+          <div class="f"><span class="lab">Cấp so sánh</span><div class="seg" id="f-level"></div></div>
+          <div class="f"><label for="f-prov">Tỉnh đang chọn (tô đỏ)</label><select id="f-prov"></select></div>
+        </div>
+        <h3 id="rank-title"></h3><div class="sub" id="rank-sub"></div>
+        <div id="fig-rank"></div>
+        <p class="small" id="rank-note"></p>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="panel" id="panel-heat"><h3 id="heat-title"></h3><div class="sub" id="heat-sub"></div><div id="fig-heat"></div></div>
+      <div class="panel" id="panel-vio"><h3 id="vio-title"></h3><div class="sub" id="vio-sub"></div><div id="fig-vio"></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.caveat{border:2px dashed var(--ink);border-radius:6px;padding:8px 12px;font-size:.86rem;background:var(--paper);align-self:end}
+.rec{border:1px solid var(--ink);border-radius:6px;padding:9px 14px;margin-bottom:8px;background:var(--paper)}
+.rec.on{background:var(--ink);color:#fff;font-weight:700}
+.rec .d{font-size:.8rem;font-weight:400}
+.ans{margin:4px 0 0}
+</style>
+<section id="page-truong-hoc" hidden>
+  <div class="head">
+    <div><h1>Y tế trường học (User Story 2)</h1><p>Xem PM2.5 theo giờ và dự báo ngày mai kèm khoảng bất định để quyết định hoạt động ngoài trời.</p></div>
+    <div class="banner" id="banner2"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:minmax(200px,.45fr) minmax(0,1fr);align-items:end">
+    <div class="f"><label for="f-st2">Trạm</label><select id="f-st2" style="width:100%"></select></div>
+    <div class="caveat" id="caveat"></div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel main" id="panel-forecast"><h3 id="fc-title"></h3><div class="sub" id="fc-sub"></div><div id="fig-fc"></div><p class="ans" id="fc-answer"></p><p class="small" id="fc-note"></p></div>
+    <div class="panel" id="panel-rec"><h3>Mức khuyến nghị hoạt động ngoài trời</h3><div class="sub">Ba mức thứ tự; mức đang áp dụng có nền đen và mũi tên</div><div id="rec"></div><p class="small" id="rec-note"></p></div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel" id="panel-h72"><h3 id="h72-title"></h3><div class="sub" id="h72-sub"></div><div id="fig-h72"></div></div>
+    <div class="panel" id="panel-prof"><div class="row"><div class="f"><span class="lab">Mùa</span><div class="seg" id="f-season2"></div></div></div><h3 id="prof-title"></h3><div class="sub" id="prof-sub"></div><div id="fig-prof"></div></div>
+  </div>
+  <div class="panel" id="panel-rel">
+    <p style="margin:0 0 6px" id="rel-head"></p>
+    <div class="grid g-2" style="margin:0">
+      <div><h3>Sai số tuyệt đối trung bình theo tháng</h3><div class="sub">Chấm đặc = LightGBM · vòng rỗng = persistence · rê chuột để xem số ngày</div><div id="fig-mae"></div></div>
+      <div><h3>Độ phủ thực tế so với danh nghĩa</h3><div class="sub">Dải xám = ±5 điểm % quanh đường chéo (tiêu chí chấp nhận)</div><div id="fig-cov"></div></div>
+    </div>
+    <p class="ans" id="rel-note"></p>
+  </div>
+</section>
+
+<style>
+.about{max-width:920px}
+.about h2{font-size:1.05rem;margin:20px 0 6px}
+.about p{margin:0 0 8px}
+.tbl{overflow-x:auto}
+.about table{border-collapse:collapse;width:100%;font-size:.86rem;background:var(--paper)}
+.about th,.about td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--pale);vertical-align:top}
+.about th{border-bottom:2px solid var(--ink)}
+</style>
+<section id="page-du-lieu" class="about" hidden>
+  <div class="head" style="grid-template-columns:minmax(0,1fr)"><div><h1>Dữ liệu và phương pháp</h1></div></div>
+  <div class="banner"><b>Không phải thời gian thực.</b> <span id="about-until"></span></div>
+  <div id="team-info" hidden>
+    <h2>Nhóm thực hiện</h2>
+    <p id="team-lecturer"></p>
+    <div class="tbl"><table aria-label="Danh sách sinh viên thực hiện">
+      <thead><tr><th scope="col">Họ và tên</th><th scope="col">MSSV</th></tr></thead>
+      <tbody id="team-members"></tbody>
+    </table></div>
+  </div>
+  <h2>Nguồn dữ liệu</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Nguồn</th><th>Loại</th><th>Dùng ở</th><th>Giấy phép, ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAQ, trạm 7441 (Đại sứ quán Hoa Kỳ, AirNow)</td><td><b>Số đo</b></td><td>Trang 1 (mô tả 2016–2025)</td><td>Phạm vi công cộng (Hoa Kỳ)</td></tr>
+      <tr><td>OpenAQ, trạm 2161292 (Lưu Quang Vũ)</td><td><b>Số đo</b></td><td>Trang 1, Trang 2 (đánh giá hồi cứu)</td><td>Nhà cung cấp không ghi giấy phép</td></tr>
+      <tr><td>OpenAQ, trạm 4946812 (Nhân Chính)</td><td><b>Số đo</b></td><td>Trang 2 (chỉ trình diễn)</td><td>Không đạt C1, C2; thêm sau khi xem dữ liệu; loại thiết bị chưa xác minh</td></tr>
+      <tr><td>Open-Meteo, CAMS global</td><td><b>Mô hình</b></td><td>Trang 1 (so sánh tỉnh)</td><td>CC BY 4.0; độ phân giải thô, một số tỉnh dùng chung ô lưới</td></tr>
+      <tr><td>Open-Meteo, thời tiết tái phân tích</td><td>Mô hình tái phân tích</td><td>Đặc trưng dự báo</td><td>CC BY 4.0; công bố trễ vài ngày</td></tr>
+      <tr><td>Natural Earth (góc nhìn Việt Nam)</td><td>Ranh giới</td><td>Bản đồ</td><td>Public Domain; thể hiện quần đảo Hoàng Sa, Trường Sa</td></tr>
+    </tbody>
+  </table></div>
+  <h2>Ngưỡng</h2>
+  <p>QCVN 05:2023/BTNMT, trung bình 24 giờ: 50 µg/m³ đến hết 31/12/2025, 45 µg/m³ từ 01/01/2026; trung bình năm 25 µg/m³. WHO 2021: 15 µg/m³ (24 giờ), 5 µg/m³ (năm). Một ngày chỉ được tính khi có ít nhất 18 giờ đo. Mùa Đông gồm tháng 12, 1, 2 của cùng năm dương lịch.</p>
+  <h2>Dự báo</h2>
+  <p>Phát hành lúc 20:00 ngày D cho trung bình ngày D+1. Mô hình LightGBM phân vị, khoảng dự báo hiệu chỉnh bằng CQR; đường cơ sở là persistence (trung bình 24 giờ cuối). Hai trạm có hai mô hình riêng, sai số không gộp. Kiểm định rolling-origin, không dùng thông tin tương lai.</p>
+  <h2>Tỉnh dùng chung ô lưới CAMS (số liệu giống hệt)</h2>
+  <p id="about-shared"></p>
+  <h2>Khuyến nghị ở Trang 2</h2>
+  <p>Là quy tắc minh hoạ của đồ án, chưa được chuyên môn y tế xác nhận và chưa kiểm thử với người dùng thật.</p>
+  <h2>Màu sắc</h2>
+  <p>Thang xám cùng sắc độ kèm một màu nhấn đỏ; thứ tự mức độ mã hoá bằng độ sáng nên đọc được khi in đen trắng. Dữ liệu mô hình luôn có thêm hoa văn gạch chéo, khung nét đứt hoặc chữ ghi rõ, không chỉ dựa vào màu.</p>
+</section>
+</main>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script>window.Plotly || document.write('<script src="vendor/plotly.min.js"><\/script>');</script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

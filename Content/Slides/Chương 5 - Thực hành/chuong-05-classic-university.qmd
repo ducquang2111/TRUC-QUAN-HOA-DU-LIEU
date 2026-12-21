@@ -1,0 +1,2422 @@
+---
+title: "CHƯƠNG 5"
+subtitle: "Trực quan hóa dữ liệu thống kê và biến thiên"
+author: "Môn học: Trực quan hóa dữ liệu"
+instructor: "Giảng viên: TS. Vũ Ngọc Thanh Sang"
+lang: vi
+format:
+  revealjs:
+    theme: default
+    template-partials:
+      - title-slide.html
+    slide-number: c/t
+    transition: fade
+    background-transition: fade
+    center: false
+    controls: true
+    progress: true
+    hash: true
+    history: true
+    preview-links: auto
+    code-overflow: wrap
+    code-line-numbers: false
+    width: 1600
+    height: 900
+    margin: 0.055
+    chalkboard: true
+    scrollable: true
+    revealjs-plugins:
+      - pointer
+    pointer:
+      key: "q"
+      color: "#B2182B"
+      pointerSize: 22
+      alwaysVisible: false
+    css:
+      - ../styles/classic-university.css
+    include-after-body:
+      - ../styles/university-quiz.html
+filters:
+  - webr
+webr:
+  packages: ['ggplot2']
+  autoload-packages: true
+  show-startup-message: false
+  show-header-message: false
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    dpi: 180
+    fig.align: center
+    out.width: "100%"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+
+theme_set(
+  theme_minimal(base_size = 17) +
+    theme(
+      plot.title = element_text(face = "bold", colour = "#1D2A27", size = 20),
+      plot.subtitle = element_text(colour = "#6B746E", size = 13),
+      plot.title.position = "plot",
+      axis.title = element_text(colour = "#6B746E"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = "#E2DFD7", linewidth = .35),
+      plot.margin = margin(10, 14, 10, 10),
+      legend.position = "bottom"
+    )
+)
+
+navy <- "#244B43"    # xanh lục đậm
+teal <- "#4F766A"    # xanh lục xám
+orange <- "#7A2935"  # đỏ sẫm (tên biến giữ nguyên để tương thích các chương khác)
+muted <- "#969B96"
+red <- "#B54A4A"
+green <- "#2E7D61"
+cam <- "#D95F02"     # cam thật, dùng cho đường tham chiếu μ và đầu mút khoảng
+
+# Định dạng số kiểu Việt Nam: dấu phẩy thập phân, dấu chấm phân nhóm
+so <- function(x, d = 1) formatC(x, format = "f", digits = d,
+                                 big.mark = ".", decimal.mark = ",")
+
+# -----------------------
+# Dữ liệu phân phối
+# -----------------------
+set.seed(2026)
+n <- 420
+
+dist_data <- rbind(
+  data.frame(group = "Gần đối xứng", value = rnorm(n, 50, 10)),
+  data.frame(group = "Lệch phải", value = 35 + rgamma(n, shape = 3.2, scale = 5)),
+  data.frame(group = "Hai đỉnh", value = c(rnorm(n/2, 40, 5), rnorm(n/2, 60, 5)))
+)
+dist_data$group <- factor(dist_data$group,
+                          levels = c("Gần đối xứng", "Lệch phải", "Hai đỉnh"))
+
+# ---------------------------------------------------------------
+# Dữ liệu thật: 2.000 đơn hàng TMĐT Việt Nam
+# (trích từ data/ecommerce_delivery_vietnam.csv, nhúng dạng bảng tần số)
+# ---------------------------------------------------------------
+deliv_days  <- seq(1.0, 6.9, by = 0.1)
+deliv_count <- c(
+  139, 32, 21, 29, 42, 41, 35, 44, 44, 57, 57, 65, 58, 52, 70, 57, 58, 49, 54, 47,
+   52, 61, 47, 40, 37, 43, 44, 33, 38, 34, 37, 37, 34, 29, 26, 37, 30, 31, 35, 26,
+   23, 31, 22,  7, 15, 18, 20, 10,  6, 11,  3,  8,  5,  2,  2,  3,  6,  1,  2,  3
+)
+deliv <- data.frame(days = rep(deliv_days, deliv_count))
+
+# Tỷ lệ trễ hạn theo 16 tỉnh/thành, tính từ chính 2.000 đơn trên
+delay_by_prov <- data.frame(
+  province = c("Cần Thơ", "TP Hồ Chí Minh", "Hà Nội", "Điện Biên",
+               "Sơn La", "Đồng Nai", "Quảng Ninh", "Thừa Thiên Huế",
+               "Bình Dương", "Hải Phòng", "Khánh Hòa", "Hà Giang",
+               "Đắk Lắk", "Cà Mau", "Đà Nẵng", "Lâm Đồng"),
+  rate = c(.0211, .0385, .0397, .0431, .0472, .0492, .0504, .0504,
+           .0534, .0602, .0704, .0805, .1121, .1228, .1322, .1613),
+  stringsAsFactors = FALSE
+)
+
+# Dữ liệu mô phỏng cho các slide so sánh nhiều nhóm:
+# thời gian xử lý một đơn hàng (phút) tại 6 chi nhánh, ký hiệu A–F
+set.seed(2027)
+group_data <- do.call(rbind, lapply(LETTERS[1:6], function(g) {
+  mu <- c(48, 53, 58, 62, 67, 71)[match(g, LETTERS[1:6])]
+  sig <- c(7, 10, 6, 12, 8, 9)[match(g, LETTERS[1:6])]
+  data.frame(group = g, value = rnorm(110, mu, sig))
+}))
+
+# -----------------------
+# Sampling uncertainty
+# -----------------------
+true_mu <- 50
+true_sigma <- 10
+
+set.seed(2028)
+B <- 1000
+sample_means_25 <- replicate(B, mean(rnorm(25, true_mu, true_sigma)))
+sample_means_100 <- replicate(B, mean(rnorm(100, true_mu, true_sigma)))
+sample_means_400 <- replicate(B, mean(rnorm(400, true_mu, true_sigma)))
+sampling_df <- rbind(
+  data.frame(n = "n = 25", mean = sample_means_25),
+  data.frame(n = "n = 100", mean = sample_means_100),
+  data.frame(n = "n = 400", mean = sample_means_400)
+)
+sampling_df$n <- factor(sampling_df$n, levels = c("n = 25", "n = 100", "n = 400"))
+
+# Một mẫu để minh họa bootstrap
+set.seed(2029)
+sample_x <- rgamma(55, shape = 5, scale = 9)
+obs_mean <- mean(sample_x)
+boot_means <- replicate(2000, mean(sample(sample_x, replace = TRUE)))
+boot_ci <- quantile(boot_means, c(.025, .975))
+
+# Quantile dots: 50 phân vị cách đều của phân phối bootstrap, mỗi chấm = 2%
+qd <- data.frame(value = as.numeric(quantile(boot_means, probs = (1:50 - .5) / 50)))
+qd$bin <- cut(qd$value,
+              breaks = seq(min(qd$value) - .001, max(qd$value) + .001, length.out = 15),
+              include.lowest = TRUE, labels = FALSE)
+centers <- seq(min(qd$value), max(qd$value), length.out = 14)
+qd$x <- centers[pmax(1, pmin(14, qd$bin))]
+qd$y <- ave(qd$bin, qd$bin, FUN = seq_along)
+
+# Repeated confidence intervals
+set.seed(2030)
+R <- 80
+ci_list <- lapply(1:R, function(i) {
+  x <- rnorm(30, true_mu, true_sigma)
+  m <- mean(x)
+  se <- sd(x) / sqrt(length(x))
+  crit <- qt(.975, df = length(x) - 1)
+  data.frame(id = i, mean = m, lo = m - crit * se, hi = m + crit * se)
+})
+ci_df <- do.call(rbind, ci_list)
+ci_df$cover <- ci_df$lo <= true_mu & ci_df$hi >= true_mu
+ci_coverage <- mean(ci_df$cover)
+ci_miss <- sum(!ci_df$cover)
+
+# -----------------------
+# Forecast uncertainty
+# -----------------------
+set.seed(2031)
+t_hist <- 1:60
+y_hist <- 100 + 0.85 * t_hist + 8 * sin(2*pi*t_hist/12) + rnorm(length(t_hist), 0, 5)
+hist_df <- data.frame(t = t_hist, y = y_hist)
+
+h <- 1:18
+t_future <- max(t_hist) + h
+fc_mean <- 100 + 0.85 * t_future + 8 * sin(2*pi*t_future/12)
+fc_sd <- 5.5 * sqrt(1 + h/3)
+
+fc_df <- data.frame(
+  t = t_future,
+  h = h,
+  mean = fc_mean,
+  lo50 = fc_mean + qnorm(.25) * fc_sd,
+  hi50 = fc_mean + qnorm(.75) * fc_sd,
+  lo80 = fc_mean + qnorm(.10) * fc_sd,
+  hi80 = fc_mean + qnorm(.90) * fc_sd,
+  lo95 = fc_mean + qnorm(.025) * fc_sd,
+  hi95 = fc_mean + qnorm(.975) * fc_sd
+)
+
+# Sample forecast paths để minh họa các tương lai khả dĩ
+set.seed(2032)
+K <- 12
+paths <- do.call(rbind, lapply(1:K, function(k) {
+  innovations <- rnorm(length(h), 0, 3.4)
+  path_err <- cumsum(innovations)
+  data.frame(path = factor(k), t = t_future, value = fc_mean + path_err)
+}))
+
+# Calibration example: 80% intervals
+set.seed(2033)
+Ncal <- 120
+mu_cal <- 80 + 0.25 * (1:Ncal)
+sigma_true <- 10
+y_cal <- rnorm(Ncal, mu_cal, sigma_true)
+z80 <- qnorm(.90)
+
+make_cal <- function(label, sigma_fc) {
+  data.frame(
+    model = label,
+    id = 1:Ncal,
+    mu = mu_cal,
+    y = y_cal,
+    lo = mu_cal - z80 * sigma_fc,
+    hi = mu_cal + z80 * sigma_fc
+  )
+}
+cal_df <- rbind(
+  make_cal("Quá tự tin", 5.5),
+  make_cal("Gần hiệu chuẩn", 10),
+  make_cal("Quá thận trọng", 17)
+)
+cal_df$inside <- with(cal_df, y >= lo & y <= hi)
+cal_df$width <- cal_df$hi - cal_df$lo
+cal_summary <- aggregate(cbind(inside, width) ~ model, data = cal_df, mean)
+cal_summary$coverage <- round(100 * cal_summary$inside, 1)
+cal_summary$avg_width <- round(cal_summary$width, 1)
+cal_summary$inside <- NULL
+cov_of <- function(m) cal_summary$coverage[cal_summary$model == m]
+
+# Subset để vẽ interval-by-interval dễ đọc
+cal_plot <- subset(cal_df, id <= 24)
+```
+
+# Mở đầu
+
+## Phân phối xác suất: định nghĩa
+
+::: columns
+::: {.column width="48%"}
+::: {.card-blue}
+**Phân phối xác suất** <span class="tiny muted">(probability distribution)</span>
+
+Cho biến ngẫu nhiên $X$. Phân phối của $X$ là quy luật gán xác suất $P(X \in A)$ cho mỗi tập giá trị $A$, chẳng hạn một khoảng $[a, b]$.
+
+Phân phối được xác định hoàn toàn bởi **hàm phân phối tích lũy**
+
+$$F(x) = P(X \le x).$$
+
+*Ví dụ:* tung một con xúc xắc cân đối, $X$ là số chấm. Khi đó $P(X \in \{5, 6\}) = 2/6$ và $F(2) = P(X \le 2) = 2/6$.
+:::
+:::
+::: {.column width="48%"}
+::: {.card-teal}
+**Hai dạng thường gặp**
+
+- **Biến rời rạc** — hàm khối xác suất $p(x) = P(X = x)$, với $\sum_x p(x) = 1$.<br>
+  *Ví dụ:* với xúc xắc ở trên, $p(x) = 1/6$ cho mỗi $x = 1, \dots, 6$.
+- **Biến liên tục** — hàm mật độ $f(x) \ge 0$, với $P(a \le X \le b) = \int_a^b f(x)\,dx$; tổng diện tích dưới $f$ bằng 1.<br>
+  *Ví dụ:* thời gian chờ xe buýt phân phối đều từ 0 đến 10 phút có $f(x) = 1/10$, nên $P(2 \le X \le 5) = 3/10$; xác suất tại đúng một điểm bằng 0, chẳng hạn P(X=3)=0.
+:::
+:::
+:::
+
+::: {.card-orange}
+Phân phối xác suất mô tả **tổng thể** hoặc một **mô hình**: ta thường không biết chính xác nó, mà chỉ quan sát được một mẫu dữ liệu sinh ra từ nó.
+:::
+
+## Phân phối thực nghiệm của dữ liệu
+
+::: columns
+::: {.column width="52%"}
+::: {.card-teal}
+**Phân phối thực nghiệm** <span class="tiny muted">(empirical distribution)</span> — với $n$ quan sát $x_1, \dots, x_n$, gán trọng số $1/n$ cho mỗi quan sát; tỷ lệ quan sát rơi vào một khoảng đóng vai trò “xác suất” của khoảng đó. Hàm phân phối tích lũy thực nghiệm:
+
+$$\hat{F}_n(x) = \frac{\text{số quan sát} \le x}{n}.$$
+
+Khi mẫu được chọn ngẫu nhiên và $n$ đủ lớn, $\hat{F}_n$ xấp xỉ tốt phân phối $F$ của tổng thể (định lý Glivenko–Cantelli).
+:::
+:::
+::: {.column width="46%"}
+::: {.card-blue}
+**Ví dụ:** thời gian chờ xe buýt (phút) ghi được trong 5 lần: **2, 4, 4, 7, 9**.
+
+- Mỗi lần có trọng số $1/5 = 0{,}2$.
+- $\hat{F}_5(4) = 3/5 = 0{,}6$, vì có ba giá trị không vượt quá 4 (2, 4, 4).
+- Tỷ lệ lần chờ từ 3 đến 8 phút: 3/5 = 0,6.
+- Nếu thời gian chờ thật phân phối đều từ 0 đến 10 phút (slide trước) thì $F(4) = 0{,}4$. Với 5 quan sát, $\hat{F}_5$ còn lệch xa $F$; khi $n$ tăng, độ lệch thu hẹp dần.
+:::
+:::
+:::
+
+::: {.card-orange}
+Phân phối của một biến cho biết **biến nhận những giá trị nào, và mỗi giá trị hoặc mỗi khoảng giá trị xuất hiện với tỷ lệ bao nhiêu**. Các biểu đồ trong mục 5.1 là những cách khác nhau để vẽ phân phối thực nghiệm.
+:::
+
+## Ví dụ: phân phối thực nghiệm của 20 đơn hàng {.tight}
+
+```{r}
+#| label: ex-empirical
+#| include: false
+# Dữ liệu minh họa: số ngày giao của 20 đơn hàng
+ex <- data.frame(days = 1:6, n = c(2, 6, 5, 4, 2, 1))
+ex$p <- ex$n / sum(ex$n)
+ex$F <- cumsum(ex$p)
+```
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 6.3
+ggplot(ex, aes(days, p)) +
+  geom_col(width = .6, fill = teal) +
+  geom_col(data = subset(ex, days <= 3), width = .6, fill = navy) +
+  geom_text(aes(label = so(p, 2)), vjust = -.5, size = 5, colour = "#1D2A27") +
+  scale_x_continuous(breaks = 1:6) +
+  scale_y_continuous(limits = c(0, .36), labels = function(v) so(v, 1)) +
+  labs(title = "Tỷ lệ đơn theo số ngày giao",
+       subtitle = "Tỷ lệ = số đơn giao trong x ngày ÷ 20; cột đậm: x ≤ 3",
+       x = "Số ngày giao (x)", y = "Tỷ lệ đơn")
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 6.3
+st <- data.frame(x = c(0, ex$days, 7), F = c(0, ex$F, 1))
+ggplot(st, aes(x, F)) +
+  geom_step(colour = teal, linewidth = 1.1, direction = "hv") +
+  geom_point(data = ex, aes(days, F), colour = teal, size = 2.6) +
+  annotate("segment", x = 3, xend = 3, y = 0, yend = ex$F[3],
+           colour = navy, linetype = "dashed") +
+  annotate("segment", x = 3, xend = 0, y = ex$F[3], yend = ex$F[3],
+           colour = navy, linetype = "dashed") +
+  annotate("label", x = 3.15, y = ex$F[3] - .1, hjust = 0, size = 4.4,
+           colour = navy, label.size = 0,
+           label = paste0("Tỷ lệ đơn ≤ 3 ngày\n= ", so(ex$p[1], 2), " + ", so(ex$p[2], 2),
+                          " + ", so(ex$p[3], 2), " = ", so(ex$F[3], 2))) +
+  scale_x_continuous(breaks = 0:7, limits = c(0, 7)) +
+  scale_y_continuous(limits = c(0, 1), labels = function(v) so(v, 2)) +
+  labs(title = "Hàm phân phối tích lũy thực nghiệm",
+       subtitle = "Cộng dồn các tỷ lệ ở hình trái",
+       x = "Số ngày giao (x)", y = "Tỷ lệ đơn ≤ x")
+```
+:::
+:::
+
+::: {.card-blue}
+Hai hình mô tả **cùng một phân phối**: hình trái cho biết tỷ lệ đơn tại từng giá trị (tương ứng với $p(x)$), hình phải cộng dồn các tỷ lệ đó (tương ứng với $F(x)$) — ví dụ `r round(100 * ex$F[3])`% số đơn được giao trong vòng 3 ngày. Phân phối thực nghiệm chỉ giữ lại *giá trị* và *tần suất*; nó không giữ thứ tự thời gian mà các đơn được ghi nhận. <span class="tiny muted">(Dữ liệu minh họa.)</span>
+:::
+
+## Nhắc lại: trung bình và độ lệch chuẩn
+
+```{r}
+#| label: ex-mean-sd
+#| include: false
+x_ex  <- rep(ex$days, ex$n)
+m_ex  <- mean(x_ex)
+s_ex  <- sd(x_ex)
+```
+
+::: columns
+::: {.column width="48%"}
+::: {.card-blue}
+**Trung bình** <span class="tiny muted">(mean)</span> — tổng các giá trị chia cho số quan sát:
+
+$$\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i = \sum_x x \cdot \hat{p}(x)$$
+
+Vế phải: mỗi giá trị nhân với tỷ lệ xuất hiện của nó rồi cộng lại — trung bình được tính trực tiếp từ phân phối và là “điểm cân bằng” của phân phối.
+:::
+:::
+::: {.column width="48%"}
+::: {.card-teal}
+**Độ lệch chuẩn** <span class="tiny muted">(standard deviation, SD)</span> — khoảng cách điển hình từ các quan sát tới trung bình, cùng đơn vị với dữ liệu:
+
+$$s = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n} (x_i - \bar{x})^2}$$
+
+Chia cho $n-1$ thay vì $n$ để $s^2$ không ước lượng thấp phương sai của tổng thể.
+:::
+:::
+:::
+
+## Trung bình và độ lệch chuẩn trên ví dụ 20 đơn hàng {.tight}
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8
+#| out-width: "55%"
+#| fig-align: center
+ggplot(ex, aes(days, p)) +
+  geom_col(width = .6, fill = "#DCE7E1") +
+  annotate("segment", x = m_ex, xend = m_ex, y = 0, yend = .315, colour = orange, linewidth = 1.2) +
+  annotate("segment", x = m_ex - s_ex, xend = m_ex + s_ex, y = .33, yend = .33,
+           colour = navy, linewidth = .9, arrow = arrow(ends = "both", length = unit(.1, "in"))) +
+  annotate("text", x = m_ex, y = .355, colour = navy, size = 4.6,
+           label = paste0("x̄ ± s = ", so(m_ex, 2), " ± ", so(s_ex, 2))) +
+  scale_x_continuous(breaks = 1:6) +
+  scale_y_continuous(limits = c(0, .37), labels = function(v) so(v, 1)) +
+  labs(title = "Số ngày giao của 20 đơn hàng",
+       subtitle = "Đường đỏ sẫm: trung bình; mũi tên: ± 1 độ lệch chuẩn",
+       x = "Số ngày giao", y = "Tỷ lệ đơn")
+```
+:::
+
+::: {.card-orange}
+$\bar{x}$ = 1 × 0,10 + 2 × 0,30 + 3 × 0,25 + 4 × 0,20 + 5 × 0,10 + 6 × 0,05 = **`r so(m_ex, 2)` ngày**; $s$ ≈ **`r so(s_ex, 2)` ngày**. Quy tắc “khoảng 68% quan sát nằm trong $\bar{x} \pm s$, khoảng 95% nằm trong $\bar{x} \pm 2s$” chỉ đúng gần đúng với phân phối **gần chuẩn** (một đỉnh, đối xứng) — vì vậy hai con số này chưa đủ để mô tả một phân phối bất kỳ.
+:::
+
+## Ý nghĩa của khái niệm phân phối trong chương này
+
+| Mục | Phân phối được xét | Câu hỏi mà phân phối trả lời |
+|:---|:---|:---|
+| **5.1** | Phân phối của **dữ liệu** (phân phối thực nghiệm) | Các giá trị của biến trải ra thế nào: tâm, độ phân tán, hình dạng, phần đuôi? |
+| **5.2** | **Phân phối mẫu** của một thống kê, ví dụ trung bình mẫu | Nếu lấy một mẫu khác, ước lượng sẽ thay đổi bao nhiêu? |
+| **5.3** | **Phân phối dự báo** của một giá trị tương lai | Giá trị tương lai có thể rơi vào đâu, với xác suất bao nhiêu? |
+
+<br>
+
+::: {.card-orange}
+Mọi số tóm tắt quen thuộc — trung bình, trung vị, độ lệch chuẩn, phân vị — đều **được tính từ phân phối**. Điều ngược lại không đúng: từ vài số tóm tắt không thể khôi phục được phân phối. Vì vậy, “trực quan hóa phân phối” nghĩa là cho người xem thấy toàn bộ quy luật phân bố giá trị, thay vì chỉ một hai con số. Slide sau minh họa những gì bị mất khi chỉ báo cáo trung bình.
+:::
+
+## Các phân phối có cùng trung bình nhưng khác hình dạng
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 11
+#| out-width: "84%"
+#| fig-align: center
+means <- aggregate(value ~ group, dist_data, mean)
+ggplot(dist_data, aes(value, fill = group)) +
+  geom_histogram(bins = 30, alpha = .75, colour = "white", linewidth = .25) +
+  geom_vline(data = means, aes(xintercept = value), colour = navy, linewidth = .9) +
+  facet_wrap(~ group, nrow = 1, scales = "free_y") +
+  scale_fill_manual(values = c(navy, orange, teal)) +
+  guides(fill = "none") +
+  labs(
+    title = "Ba phân phối có trung bình xấp xỉ 50",
+    subtitle = "Đường dọc: trung bình của từng nhóm",
+    x = "Giá trị", y = "Số quan sát"
+  )
+```
+:::
+
+::: {.card-orange}
+Ba nhóm trên có trung bình gần bằng nhau (≈ 50) nhưng phân phối khác nhau: nhóm thứ nhất gần đối xứng, nhóm thứ hai lệch phải (đuôi dài kéo về phía giá trị lớn), nhóm thứ ba có hai đỉnh tách biệt. Nếu báo cáo chỉ nêu trung bình, người đọc không thể nhận ra những khác biệt này.
+:::
+
+
+# 5.1 Trực quan hóa phân phối dữ liệu
+
+## Bốn đặc trưng cần đọc trên một phân phối
+
+::: columns
+::: {.column width="24%"}
+<div class="card centered">
+<div class="num">1</div>
+<strong>TÂM</strong><br>
+<span class="tiny muted">(center)</span><br>
+Dữ liệu tập trung quanh giá trị nào?
+</div>
+:::
+::: {.column width="24%"}
+<div class="card centered">
+<div class="num">2</div>
+<strong>ĐỘ PHÂN TÁN</strong><br>
+<span class="tiny muted">(spread)</span><br>
+Các giá trị trải rộng đến đâu?
+</div>
+:::
+::: {.column width="24%"}
+<div class="card centered">
+<div class="num">3</div>
+<strong>HÌNH DẠNG</strong><br>
+<span class="tiny muted">(shape)</span><br>
+Đối xứng hay lệch, một đỉnh hay nhiều đỉnh?
+</div>
+:::
+::: {.column width="24%"}
+<div class="card centered">
+<div class="num">4</div>
+<strong>PHẦN ĐUÔI</strong><br>
+<span class="tiny muted">(tails)</span><br>
+Các giá trị ở xa tâm nhiều hay ít, kéo dài đến đâu?
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-orange}
+Trung bình và độ lệch chuẩn chỉ mô tả hai đặc trưng đầu. Chúng **không** cho biết phân phối đối xứng hay lệch, có một hay nhiều đỉnh, phần đuôi dài hay ngắn — trong khi các đặc điểm này thường ảnh hưởng trực tiếp đến cách diễn giải dữ liệu và quyết định rút ra từ đó.
+:::
+
+## Minh họa bốn kiểu khác biệt giữa các phân phối
+
+::: {.centered}
+```{r}
+#| fig-height: 3.0
+#| fig-width: 12
+#| out-width: "88%"
+#| fig-align: center
+set.seed(2036)
+four <- rbind(
+  data.frame(khia_canh = "1 · Khác về tâm",          value = rnorm(400, 42, 8)),
+  data.frame(khia_canh = "2 · Khác về độ phân tán",  value = rnorm(400, 50, 20)),
+  data.frame(khia_canh = "3 · Khác về hình dạng",    value = c(rnorm(200, 38, 5), rnorm(200, 62, 5))),
+  data.frame(khia_canh = "4 · Khác về phần đuôi",    value = 30 + rgamma(400, shape = 2, scale = 10))
+)
+four$khia_canh <- factor(four$khia_canh, levels = unique(four$khia_canh))
+four_mean <- tapply(four$value, four$khia_canh, mean)
+four_sd   <- tapply(four$value, four$khia_canh, sd)
+v3 <- four$value[four$khia_canh == levels(four$khia_canh)[3]]
+n_mid <- sum(v3 >= 48 & v3 <= 52)
+
+ggplot(four, aes(value)) +
+  geom_histogram(bins = 26, fill = teal, colour = "white", linewidth = .25) +
+  facet_wrap(~ khia_canh, nrow = 1, scales = "free_y") +
+  labs(
+    title = "Bốn kiểu khác biệt giữa các phân phối",
+    subtitle = "Hình 2, 3 và 4 có trung bình xấp xỉ 50 nhưng khác nhau về độ phân tán, số đỉnh và phần đuôi",
+    x = "Giá trị", y = "Số quan sát"
+  )
+```
+:::
+
+::: {.card-blue}
+Hình 1 dịch sang trái so với ba hình còn lại (trung bình ≈ `r so(four_mean[1], 0)`) — đây là khác biệt **duy nhất** mà trung bình phát hiện được. Hình 2 có tâm gần như hình 3 và hình 4 nhưng độ lệch chuẩn lớn hơn rõ rệt (≈ `r so(four_sd[2], 0)` so với `r so(four_sd[3], 0)`–`r so(four_sd[4], 0)`). Ở hình 3, dữ liệu dồn về hai cụm: chỉ `r n_mid` trên 400 quan sát nằm trong khoảng 48–52, tức là **rất ít quan sát nằm gần giá trị trung bình**. Hình 4 tập trung phần lớn dữ liệu ở bên trái và có một đuôi dài về bên phải.
+:::
+
+## Histogram và khái niệm bin
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8
+#| out-width: "58%"
+#| fig-align: center
+x_demo <- subset(dist_data, group == "Hai đỉnh")
+ggplot(x_demo, aes(value)) +
+  geom_histogram(bins = 16, fill = teal, colour = "white", linewidth = .3) +
+  labs(
+    title = "Histogram của một biến có hai đỉnh (16 bin)",
+    subtitle = "Chiều cao mỗi cột là số quan sát rơi vào khoảng giá trị tương ứng",
+    x = "Giá trị", y = "Số quan sát"
+  )
+```
+:::
+
+::: {.card-blue}
+**Bin** — mỗi khoảng giá trị bằng nhau mà trục hoành được chia ra; **bin width** là bề rộng của mỗi khoảng. Ví dụ: nếu thời gian giao hàng nằm trong khoảng 1,0–7,0 ngày và được chia thành 12 bin thì mỗi bin rộng 0,5 ngày; cột đầu tiên cho biết số đơn được giao trong 1,0–1,5 ngày.
+:::
+
+<div class="source">Wilke (2019), Fundamentals of Data Visualization, Ch. 7.</div>
+
+## Ảnh hưởng của số bin đến hình dạng histogram {.tight}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.2
+ggplot(x_demo, aes(value)) +
+  geom_histogram(bins = 5, fill = teal, colour = "white") +
+  labs(title = "5 bin", subtitle = "Quá thô: khe trũng giữa hai đỉnh gần như biến mất", x = NULL, y = NULL)
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.2
+ggplot(x_demo, aes(value)) +
+  geom_histogram(bins = 42, fill = teal, colour = "white") +
+  labs(title = "42 bin", subtitle = "Quá mịn: dao động ngẫu nhiên tạo ra nhiều đỉnh nhỏ", x = NULL, y = NULL)
+```
+:::
+:::
+
+::: {.card-orange}
+Cùng một dữ liệu hai đỉnh: với 5 bin, khe trũng ở giữa gần như không còn nhận ra và phân phối trông như chỉ có một vùng tập trung; với 42 bin, các dao động ngẫu nhiên tạo ra nhiều đỉnh nhỏ không phản ánh cấu trúc thật. Vì vậy, trước khi kết luận về hình dạng phân phối, nên thử một vài giá trị bin width khác nhau.
+:::
+
+## Density plot: ước lượng mật độ bằng hàm hạt nhân
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 6.3
+pts <- c(38, 41, 42, 45, 55, 58, 60, 63)
+bw_k <- 3
+xg <- seq(25, 76, length.out = 300)
+kern <- do.call(rbind, lapply(seq_along(pts), function(i)
+  data.frame(id = i, x = xg, y = dnorm(xg, pts[i], bw_k) / length(pts))))
+dens_sum <- aggregate(y ~ x, kern, sum)
+ggplot() +
+  geom_line(data = kern, aes(x, y, group = id), colour = teal, linewidth = .6, alpha = .8) +
+  geom_line(data = dens_sum, aes(x, y), colour = navy, linewidth = 1.3) +
+  geom_rug(data = data.frame(x = pts), aes(x), colour = orange, linewidth = 1, length = unit(.06, "npc")) +
+  labs(title = "Cách dựng đường mật độ",
+       subtitle = "8 điểm dữ liệu (vạch đỏ); mỗi điểm một hạt nhân (đường mảnh);\ntổng các hạt nhân là đường mật độ (đường đậm)",
+       x = "Giá trị", y = "Mật độ")
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 6.3
+ggplot(x_demo, aes(value)) +
+  geom_density(fill = teal, alpha = .35, linewidth = 1.1, colour = navy) +
+  labs(
+    title = "Density plot của dữ liệu hai đỉnh",
+    subtitle = "Diện tích dưới đường cong bằng 1; trục tung là mật độ,\nkhông phải số quan sát",
+    x = "Giá trị", y = "Mật độ"
+  )
+```
+:::
+:::
+
+::: {.card-blue}
+**Ước lượng mật độ hạt nhân** <span class="tiny muted">(kernel density estimate)</span> — đặt một đường cong nhỏ hình chuông (**hạt nhân**, kernel) tại mỗi điểm dữ liệu rồi cộng tất cả lại. **Bandwidth** là bề rộng của mỗi hạt nhân, quyết định mức độ làm mượt; vai trò của nó tương tự bin width trong histogram. Density plot cho một đường cong liên tục, dễ chồng nhiều nhóm lên nhau, nhưng hình dạng đường cong phụ thuộc vào bandwidth được chọn chứ không chỉ vào dữ liệu.
+:::
+
+## So sánh bandwidth nhỏ và bandwidth lớn
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.3
+ggplot(x_demo, aes(value)) +
+  geom_density(adjust = .45, fill = orange, alpha = .3, colour = orange, linewidth = 1) +
+  labs(title = "Bandwidth nhỏ (adjust = 0,45)", subtitle = "Nhiều gợn sóng cục bộ", x = NULL, y = NULL)
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.3
+ggplot(x_demo, aes(value)) +
+  geom_density(adjust = 3, fill = teal, alpha = .3, colour = teal, linewidth = 1) +
+  labs(title = "Bandwidth lớn (adjust = 3)", subtitle = "Quá mượt: hai đỉnh nhập thành một", x = NULL, y = NULL)
+```
+:::
+:::
+
+::: {.card-blue}
+Trong ggplot2, tham số `adjust` nhân bandwidth mặc định với một hệ số. Cùng một dữ liệu, bandwidth quá nhỏ làm xuất hiện các gợn không có thật, còn bandwidth quá lớn xóa mất cấu trúc hai đỉnh.
+:::
+
+## So sánh histogram và density plot
+
+| Nhu cầu đọc hình | Histogram | Density plot |
+|:---|:---:|:---:|
+| Thấy trực tiếp **số quan sát** | ✓ | |
+| Thấy hình dạng liên tục, dễ so sánh | | ✓ |
+| Cỡ mẫu nhỏ | thường minh bạch hơn | dễ tạo vẻ mượt giả |
+| Tham số phải tự chọn | bin width | bandwidth |
+| Chồng nhiều nhóm lên nhau | dễ rối | dùng được, nhưng phần chồng lấn vẫn khó đọc |
+
+<br>
+
+::: {.card-orange}
+Hai loại biểu đồ bổ sung cho nhau: histogram hiển thị trực tiếp số quan sát nên minh bạch hơn khi cỡ mẫu nhỏ; density plot cho đường cong liên tục nên thuận tiện khi chồng nhiều nhóm. Việc chọn loại nào phụ thuộc vào **nhiệm vụ đọc hình, cỡ mẫu và cấu trúc cần làm nổi bật**.
+:::
+
+## Hiệu ứng biên của density plot
+
+::: {.card-red}
+Vì mỗi điểm dữ liệu được gắn một hạt nhân, các điểm nằm sát một **giới hạn tự nhiên** (chẳng hạn 0) sẽ làm một phần mật độ “tràn” sang vùng giá trị không thể xảy ra. Với biến chỉ nhận giá trị dương và lệch phải — thời gian chờ, mức lương, nồng độ bụi — đường mật độ kéo xuống dưới 0, còn mật độ thật ngay sát 0 lại bị ước lượng thấp.
+:::
+
+::: {.centered}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 11
+#| out-width: "80%"
+#| fig-align: center
+set.seed(2040)
+wait <- data.frame(value = rgamma(150, shape = 1.2, scale = 4))
+# Ước lượng không hiệu chỉnh: density() của base R vẽ cả phần tràn ra ngoài phạm vi dữ liệu
+d0 <- density(wait$value)
+kde_df <- data.frame(x = d0$x, y = d0$y,
+                     kieu = "Không hiệu chỉnh: density() của base R")
+kieu_lv <- c("Không hiệu chỉnh: density() của base R",
+             "Hiệu chỉnh biên: geom_density(bounds = c(0, Inf))")
+kde_df$kieu <- factor(kde_df$kieu, levels = kieu_lv)
+wait$kieu <- factor(kieu_lv[2], levels = kieu_lv)
+ggplot() +
+  annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf, fill = red, alpha = .10) +
+  geom_area(data = kde_df, aes(x, y), fill = teal, alpha = .3, colour = navy, linewidth = 1) +
+  geom_density(data = wait, aes(value), bounds = c(0, Inf),
+               fill = teal, alpha = .3, colour = navy, linewidth = 1) +
+  geom_vline(xintercept = 0, colour = red, linetype = "dashed") +
+  facet_wrap(~ kieu, nrow = 1, drop = FALSE) +
+  labs(title = "Thời gian chờ mô phỏng (phút), n = 150",
+       subtitle = "Vùng tô đỏ: giá trị âm, không thể xảy ra",
+       x = "Thời gian chờ (phút)", y = "Mật độ")
+```
+:::
+
+## Xử lý hiệu ứng biên
+
+::: columns
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>Cách xử lý</strong>
+
+- ghi rõ giới hạn tự nhiên của biến trong chú thích;
+- dùng ước lượng có hiệu chỉnh biên, ví dụ `geom_density(bounds = c(0, Inf))` (ggplot2 ≥ 3.4);
+- biến đổi dữ liệu (ví dụ lấy log) trước khi ước lượng.
+
+<span class="small muted">Lưu ý: `geom_density()` mặc định chỉ vẽ trong phạm vi dữ liệu, nên phần tràn dưới 0 bị **ẩn đi chứ không được sửa** — đường cong vẫn bị kéo xuống ở sát biên.</span>
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Histogram ít gặp vấn đề này hơn</strong><br>
+Mỗi cột chỉ đếm các quan sát thật trong bin của nó. Chỉ cần đặt mép bin trùng với giới hạn tự nhiên (ví dụ `boundary = 0`), histogram sẽ không đặt quan sát nào vào vùng giá trị âm.
+</div>
+:::
+:::
+
+## ECDF: hàm phân phối tích lũy thực nghiệm
+
+::: {.centered}
+```{r}
+#| fig-height: 3.0
+#| fig-width: 8.5
+#| out-width: "56%"
+#| fig-align: center
+ggplot(x_demo, aes(value)) +
+  stat_ecdf(geom = "step", linewidth = 1.15, colour = teal) +
+  geom_hline(yintercept = c(.25, .5, .75), linetype = "dashed", colour = muted) +
+  labs(
+    title = "ECDF của dữ liệu hai đỉnh",
+    subtitle = "Tại mỗi giá trị x, trục tung là tỷ lệ quan sát nhỏ hơn hoặc bằng x",
+    x = "Giá trị", y = "Tỷ lệ tích lũy"
+  )
+```
+:::
+
+::: {.card-blue}
+**ECDF** <span class="tiny muted">(empirical cumulative distribution function)</span> — đường bậc thang tăng dần từ 0 đến 1; mỗi quan sát làm đường tăng thêm 1/n. ECDF không cần chọn bin width hay bandwidth, nên hình vẽ chỉ phụ thuộc vào dữ liệu. Đoạn dốc ứng với vùng có nhiều quan sát; đoạn thoải ứng với vùng ít quan sát — ở đây là khe trũng giữa hai đỉnh, quanh giá trị 50.
+:::
+
+## Cách đọc ECDF {.tight}
+
+::: columns
+::: {.column width="56%"}
+```{r}
+#| fig-height: 3.9
+#| fig-width: 7.4
+p3  <- mean(deliv$days <= 3)
+q90 <- as.numeric(quantile(deliv$days, .9))
+ggplot(deliv, aes(days)) +
+  stat_ecdf(geom = "step", linewidth = 1.1, colour = teal) +
+  annotate("segment", x = 3, xend = 3, y = 0, yend = p3, colour = navy, linetype = "dashed",
+           arrow = arrow(length = unit(.12, "in"))) +
+  annotate("segment", x = 3, xend = 1, y = p3, yend = p3, colour = navy, linetype = "dashed",
+           arrow = arrow(length = unit(.12, "in"))) +
+  annotate("segment", x = 1, xend = q90, y = .9, yend = .9, colour = orange, linetype = "dashed",
+           arrow = arrow(length = unit(.12, "in"))) +
+  annotate("segment", x = q90, xend = q90, y = .9, yend = 0, colour = orange, linetype = "dashed",
+           arrow = arrow(length = unit(.12, "in"))) +
+  annotate("label", x = 3.1, y = p3 - .08, label = paste0("x = 3 → ", so(p3, 2)),
+           hjust = 0, colour = navy, size = 4.6, label.size = 0) +
+  annotate("label", x = q90 - .1, y = .97, label = paste0("0,90 → x ≈ ", so(q90, 1)),
+           hjust = 1, colour = orange, size = 4.6, label.size = 0) +
+  scale_x_continuous(breaks = 1:7) +
+  labs(title = "ECDF thời gian giao hàng của 2.000 đơn",
+       x = "Số ngày giao hàng", y = "Tỷ lệ đơn tích lũy")
+```
+:::
+::: {.column width="42%"}
+<div class="card-blue">
+<strong>Từ giá trị → tỷ lệ</strong> <span class="tiny muted">(đường xanh)</span><br>
+“Bao nhiêu phần trăm số đơn được giao trong vòng 3 ngày?”
+</div>
+
+<div class="card-teal">
+<strong>Từ tỷ lệ → phân vị</strong> <span class="tiny muted">(đường đỏ sẫm)</span><br>
+“90% số đơn được giao trong vòng bao nhiêu ngày?” — tức phân vị 90.
+</div>
+:::
+:::
+
+::: {.card-orange}
+Với 2.000 đơn trong `data/ecommerce_delivery_vietnam.csv`: gióng từ x = 3 ngày lên đường ECDF rồi sang trục tung được `r so(p3, 2)` — tức khoảng `r round(100 * p3)`% số đơn được giao trong vòng 3 ngày. Ngược lại, gióng từ y = 0,90 sang đường ECDF rồi xuống trục hoành được x ≈ `r so(q90, 1)` — tức 90% số đơn được giao trong vòng `r so(q90, 1)` ngày. Với histogram, cả hai câu hỏi này chỉ trả lời được gián tiếp, bằng cách cộng dồn chiều cao các cột.
+:::
+
+## So sánh nhiều nhóm bằng ECDF
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+ggplot(dist_data, aes(value, colour = group)) +
+  stat_ecdf(geom = "step", linewidth = 1.05) +
+  scale_colour_manual(values = c(navy, orange, cam)) +
+  labs(
+    title = "ECDF của ba nhóm có trung bình xấp xỉ 50",
+    subtitle = "Đường nằm càng thấp và càng lệch sang phải thì nhóm đó càng có nhiều giá trị lớn",
+    x = "Giá trị", y = "Tỷ lệ tích lũy", colour = NULL
+  )
+```
+:::
+
+::: {.card-blue}
+Cách đọc: tại cùng một ngưỡng x, đường nằm thấp hơn ứng với nhóm có ít quan sát ≤ x hơn, tức nhóm đó có xu hướng nhận giá trị lớn hơn. Ba đường cắt nhau gần giá trị 50 vì có trung vị gần nhau, nhưng độ dốc khác nhau: đường nhóm “Hai đỉnh” thoải hẳn quanh 50 (khe trũng, ít quan sát), còn đường nhóm “Lệch phải” bắt đầu muộn, tăng rất dốc trong khoảng 40–50 rồi thoải dần về bên phải (đuôi dài).
+:::
+
+## Boxplot: tóm tắt phân phối bằng trung vị và tứ phân vị
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "60%"
+#| fig-align: center
+ggplot(group_data, aes(group, value)) +
+  geom_boxplot(width = .6, fill = "#E8F0EC", colour = navy, outlier.colour = orange) +
+  labs(
+    title = "Thời gian xử lý đơn tại 6 chi nhánh (dữ liệu mô phỏng)",
+    subtitle = "Mỗi hộp tóm tắt 110 quan sát; điểm đỏ sẫm là điểm ngoại lai tiềm tàng",
+    x = "Chi nhánh", y = "Thời gian xử lý đơn (phút)"
+  )
+```
+:::
+
+<div class="source">Wilke (2019), Ch. 9: boxplot nén phân phối thành vài con số nên phù hợp khi phải so sánh nhiều nhóm cùng lúc.</div>
+
+## Cấu tạo của một boxplot
+
+::: {.centered}
+```{r}
+#| fig-height: 2.9
+#| fig-width: 11
+#| out-width: "85%"
+#| fig-align: center
+set.seed(2041)
+bx <- c(rgamma(60, shape = 4, scale = 5), 58, 66)
+q  <- quantile(bx, c(.25, .5, .75))
+iqr <- q[3] - q[1]
+w_lo <- min(bx[bx >= q[1] - 1.5 * iqr])
+w_hi <- max(bx[bx <= q[3] + 1.5 * iqr])
+lab_y <- 1.42
+ggplot(data.frame(x = bx, y = 1), aes(x, y)) +
+  geom_boxplot(width = .35, fill = "#E8F0EC", colour = navy, outlier.colour = orange,
+               outlier.size = 3, orientation = "y") +
+  annotate("text", x = c(q[1], q[2], q[3]), y = lab_y,
+           label = c("Q1", "Trung vị", "Q3"), colour = navy, fontface = "bold", size = 5) +
+  annotate("segment", x = q[1], xend = q[3], y = .72, yend = .72, colour = teal,
+           arrow = arrow(ends = "both", length = unit(.08, "in"))) +
+  annotate("text", x = mean(q[c(1, 3)]), y = .62, label = "IQR = Q3 − Q1", colour = teal, size = 4.6) +
+  annotate("text", x = c(w_lo, w_hi), y = 1.25, label = c("đầu whisker", "đầu whisker"),
+           colour = muted, size = 4.2) +
+  annotate("text", x = 62, y = 1.25, label = "ngoại lai tiềm tàng", colour = orange, size = 4.2) +
+  scale_y_continuous(NULL, breaks = NULL, limits = c(.55, 1.5)) +
+  labs(title = "Boxplot của 62 quan sát mô phỏng", x = "Thời gian xử lý (phút)")
+```
+:::
+
+::: {.card-blue}
+**Q1, Q3** — tứ phân vị dưới và trên: 25% và 75% số quan sát nhỏ hơn các giá trị này; hộp chứa 50% quan sát ở giữa. **IQR** <span class="tiny muted">(interquartile range)</span> = Q3 − Q1. Trong boxplot kiểu Tukey, **whisker** kéo đến quan sát xa nhất còn nằm trong phạm vi **1,5 × IQR** tính từ mép hộp — vì vậy whisker không nhất thiết dài đúng 1,5 × IQR. Các điểm nằm ngoài whisker được vẽ riêng và gọi là **điểm ngoại lai tiềm tàng** <span class="tiny muted">(potential outliers)</span>: chúng là những điểm cần kiểm tra lại, không mặc nhiên là dữ liệu sai.
+:::
+
+## Ba cách diễn giải một điểm ngoại lai
+
+::: columns
+::: {.column width="31%"}
+<div class="card-red">
+<strong>Lỗi dữ liệu</strong><br><br>
+Nhập sai, sai đơn vị, cảm biến hỏng.<br><br>
+<em>Ví dụ:</em> một đơn ghi 250 ngày giao hàng vì người nhập điền nhầm ngày đặt.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Hiện tượng hiếm nhưng có thật</strong><br><br>
+Một quan sát đúng, chỉ là cực trị.<br><br>
+<em>Ví dụ:</em> đơn gửi ra đảo đúng đợt bão, giao mất 12 ngày.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Một nhóm con bị trộn vào</strong><br><br>
+Dữ liệu chứa hai cơ chế khác nhau.<br><br>
+<em>Ví dụ:</em> các đơn hàng cồng kềnh đi đường bộ liên tỉnh nằm lẫn với đơn nội thành.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-orange}
+Biểu đồ chỉ giúp phát hiện những điểm cần kiểm tra. Để xác định một điểm thuộc trường hợp nào, cần **kiến thức lĩnh vực** <span class="tiny muted">(domain knowledge)</span> và thường phải đối chiếu với bản ghi gốc.
+:::
+
+## Violin plot: đường mật độ của từng nhóm
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+ggplot(group_data, aes(group, value)) +
+  geom_violin(fill = "#EEF2ED", colour = teal, linewidth = .8, trim = TRUE) +
+  geom_boxplot(width = .13, fill = "white", outlier.shape = NA, linewidth = .65) +
+  labs(
+    title = "Violin plot lồng boxplot",
+    subtitle = "Bề ngang của violin tại mỗi mức giá trị tỷ lệ với mật độ ước lượng",
+    x = "Chi nhánh", y = "Thời gian xử lý đơn (phút)"
+  )
+```
+:::
+
+::: {.card-blue}
+Mỗi violin là đường mật độ của một nhóm, vẽ đối xứng qua trục dọc: chỗ phình rộng là vùng tập trung nhiều quan sát, chỗ thắt hẹp là vùng ít quan sát. Boxplot nhỏ lồng bên trong bổ sung trung vị và tứ phân vị. Violin cho biết hình dạng phân phối nhiều hơn boxplot, nhưng hình dạng đó vẫn phụ thuộc vào bandwidth.
+:::
+
+## Hạn chế của violin plot khi cỡ mẫu nhỏ {.tight}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 4.6
+#| fig-width: 6.3
+set.seed(2042)
+v15 <- data.frame(value = rnorm(15, 55, 9))
+v15b <- rbind(transform(v15, bw = "adjust = 0,5"), transform(v15, bw = "adjust = 1,5"))
+v15b$bw <- factor(v15b$bw, levels = c("adjust = 0,5", "adjust = 1,5"))
+ggplot(v15b, aes(bw, value)) +
+  geom_violin(data = subset(v15b, bw == "adjust = 0,5"), adjust = .5,
+              fill = "#EEF2ED", colour = teal, linewidth = .8) +
+  geom_violin(data = subset(v15b, bw == "adjust = 1,5"), adjust = 1.5,
+              fill = "#EEF2ED", colour = teal, linewidth = .8) +
+  geom_jitter(width = .05, height = 0, colour = navy, size = 2.2, alpha = .7) +
+  labs(title = "Cùng 15 quan sát, hai mức bandwidth",
+       x = NULL, y = "Giá trị")
+```
+:::
+::: {.column width="50%"}
+::: {.card-red}
+Đường viền của violin là **kết quả ước lượng**, không phải đường biên đo được. Với cỡ mẫu nhỏ, chỉ cần đổi bandwidth là hình dạng thay đổi rõ: bên trái có nhiều chỗ phình, bên phải chỉ còn một — dù dữ liệu hoàn toàn giống nhau.
+:::
+
+<strong>Để tránh hiểu lầm</strong>
+
+- ghi rõ cỡ mẫu `n` của từng nhóm;
+- vẽ chồng các điểm dữ liệu thô khi có thể;
+- dùng cùng quy tắc bandwidth cho mọi nhóm khi so sánh;
+- không diễn giải các gợn nhỏ như cấu trúc thật.
+
+<span class="small muted">Violin plot phù hợp khi cần xem phân phối có mấy đỉnh, số nhóm không quá nhiều và cỡ mẫu mỗi nhóm đủ lớn.</span>
+:::
+:::
+
+## Strip plot
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+small_groups <- subset(group_data, group %in% c("A", "B", "C"))  # 3 chi nhánh đầu
+ggplot(small_groups, aes(group, value)) +
+  geom_jitter(width = .12, height = 0, alpha = .35, size = 1.6, colour = teal) +
+  stat_summary(fun = median, geom = "point", size = 4, colour = orange) +
+  labs(
+    title = "Điểm dữ liệu thô kèm trung vị (điểm đỏ sẫm lớn)",
+    subtitle = "Mỗi điểm là một đơn hàng; 110 đơn mỗi chi nhánh",
+    x = "Chi nhánh", y = "Thời gian xử lý đơn (phút)"
+  )
+```
+:::
+
+::: {.card-blue}
+**Jitter** — dịch ngẫu nhiên mỗi điểm một khoảng nhỏ theo chiều ngang để các điểm có cùng giá trị không chồng lên nhau; vị trí theo chiều dọc vẫn giữ nguyên giá trị thật. Strip plot cho thấy trực tiếp cỡ mẫu, các cụm và những quan sát bất thường — những thông tin bị lược bỏ khi chỉ vẽ số tóm tắt. Khi n rất lớn, các điểm chồng lấn nhiều và hình trở nên khó đọc.
+:::
+
+## Raincloud plot: kết hợp mật độ, số tóm tắt và dữ liệu thô
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.5
+#| out-width: "70%"
+#| fig-align: center
+rain <- subset(group_data, group %in% c("B", "D", "F"))  # 3 chi nhánh cách quãng
+rain$gid <- as.numeric(factor(rain$group))
+cloud <- do.call(rbind, lapply(split(rain, rain$gid), function(d) {
+  de <- density(d$value)
+  data.frame(gid = d$gid[1], x = de$x, top = d$gid[1] + .12 + .5 * de$y / max(de$y))
+}))
+set.seed(2043)
+rain$yj <- rain$gid - .2 + runif(nrow(rain), -.07, .07)
+ggplot() +
+  geom_ribbon(data = cloud, aes(x = x, ymin = gid + .12, ymax = top, group = gid),
+              fill = "#DCE7E1", colour = teal, linewidth = .6) +
+  geom_boxplot(data = rain, aes(x = value, y = gid, group = gid), orientation = "y",
+               width = .1, fill = "white", outlier.shape = NA, linewidth = .6) +
+  geom_point(data = rain, aes(x = value, y = yj), colour = navy, alpha = .3, size = 1.2) +
+  scale_y_continuous(breaks = 1:3, labels = c("B", "D", "F")) +
+  labs(
+    title = "Raincloud plot cho 3 chi nhánh",
+    subtitle = "Trên: nửa đường mật độ (“đám mây”); giữa: boxplot; dưới: điểm thô (“mưa”)",
+    x = "Thời gian xử lý đơn (phút)", y = "Chi nhánh"
+  )
+```
+:::
+
+<div class="source">Allen et al. (2019; bản cập nhật 2021), Raincloud plots: kết hợp dữ liệu thô, đường mật độ và thống kê tóm tắt trong một hình.</div>
+
+## Đánh đổi giữa lượng thông tin và tải nhận thức
+
+::: {.card-orange}
+Kết hợp đường mật độ, boxplot và điểm thô cung cấp nhiều thông tin nhưng cũng làm tăng **tải nhận thức** <span class="tiny muted">(cognitive load)</span> — lượng thông tin người xem phải xử lý cùng lúc: người xem phải hiểu ba cách mã hóa trước khi rút ra kết luận đầu tiên. Với người xem chưa quen biểu đồ thống kê, một boxplot đơn giản hoặc histogram theo từng nhóm thường truyền đạt nhanh hơn.
+:::
+
+<br>
+
+| Bối cảnh | Lựa chọn thường phù hợp |
+|:---|:---|
+| Người xem có chuyên môn, ít nhóm, cỡ mẫu vừa phải | Raincloud plot hoặc violin plot kèm điểm thô |
+| Nhiều nhóm cần so sánh cùng lúc | Boxplot, hoặc ECDF nếu người xem đã quen |
+| Người xem phổ thông, cần thông điệp nhanh | Boxplot đơn giản hoặc histogram theo nhóm |
+
+## Phân phối lệch phải: trung bình lớn hơn trung vị
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+mean_d <- mean(deliv$days)
+median_d <- median(deliv$days)
+ggplot(deliv, aes(days)) +
+  geom_histogram(binwidth = .2, boundary = 1, fill = teal, colour = "white") +
+  geom_vline(xintercept = mean_d, colour = orange, linewidth = 1.2) +
+  geom_vline(xintercept = median_d, colour = navy, linewidth = 1.2, linetype = "dashed") +
+  annotate("text", x = mean_d, y = Inf, label = paste("Trung bình =", so(mean_d, 2)),
+           vjust = 1.8, hjust = -.06, colour = orange, fontface = "bold") +
+  annotate("text", x = median_d, y = Inf, label = paste("Trung vị =", so(median_d, 2)),
+           vjust = 3.4, hjust = 1.06, colour = navy, fontface = "bold") +
+  labs(
+    title = "Thời gian giao hàng của 2.000 đơn hàng trực tuyến",
+    subtitle = paste0("Đuôi bên phải kéo trung bình lên cao hơn trung vị ",
+                      so(mean_d - median_d, 2), " ngày"),
+    x = "Số ngày giao hàng", y = "Số đơn"
+  )
+```
+:::
+
+::: {.card-blue}
+**Lệch phải** <span class="tiny muted">(right-skewed)</span> — phần lớn giá trị tập trung ở bên trái, đuôi dài kéo sang phải. Các giá trị lớn ở đuôi kéo trung bình lên, trong khi trung vị hầu như không bị ảnh hưởng. Dạng phân phối này thường gặp ở các biến thời gian chờ: có giới hạn dưới tự nhiên (không thể âm) nhưng không có giới hạn trên rõ ràng.
+:::
+
+<div class="source">Dữ liệu: <code>data/ecommerce_delivery_vietnam.csv</code>.</div>
+
+## Phân phối đa đỉnh và khả năng tồn tại nhóm con
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(subset(dist_data, group == "Hai đỉnh"), aes(value)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 30,
+                 fill = "#E8F0EC", colour = "white") +
+  geom_density(colour = navy, linewidth = 1.15) +
+  labs(
+    title = "Hai đỉnh có thể ứng với hai cơ chế sinh dữ liệu",
+    subtitle = "Biểu đồ gợi ý giả thuyết, chưa chứng minh được nguyên nhân",
+    x = "Giá trị", y = "Mật độ"
+  )
+```
+:::
+
+::: {.card-blue}
+**Đa đỉnh** <span class="tiny muted">(multimodality)</span> — phân phối có từ hai vùng tập trung trở lên. Nhiều đỉnh thường gợi ý dữ liệu được gộp từ các nhóm có cơ chế khác nhau. Chẳng hạn, nếu gộp đơn nội thành (thường giao trong 1–2 ngày) với đơn liên tỉnh (thường 4–5 ngày), phân phối thời gian giao hàng có thể có hai đỉnh. Khi thấy nhiều đỉnh, nên tìm biến phân nhóm và vẽ riêng từng nhóm, thay vì báo cáo một trung bình chung rơi vào khe trũng giữa hai đỉnh — nơi có rất ít quan sát.
+:::
+
+## Thứ tự sắp xếp khi so sánh nhiều nhóm {.tight}
+
+```{r}
+#| fig-height: 4.6
+#| fig-width: 5.5
+#| layout-ncol: 2
+dp <- delay_by_prov
+pct <- function(v) paste0(so(v * 100, 0), "%")
+
+# Mức đầu tiên của factor nằm ở dưới cùng trục y → đảo ngược để A nằm trên cùng
+dp$alpha_order <- factor(dp$province, levels = rev(sort(dp$province)))
+ggplot(dp, aes(rate, alpha_order)) +
+  geom_col(fill = muted, width = .7) +
+  scale_x_continuous(labels = pct) +
+  labs(title = "Xếp theo bảng chữ cái", x = "Tỷ lệ giao trễ", y = NULL)
+
+# Xếp tăng dần → tỉnh có tỷ lệ cao nhất nằm trên cùng
+dp$rate_order <- factor(dp$province, levels = dp$province[order(dp$rate)])
+ggplot(dp, aes(rate, rate_order)) +
+  geom_col(fill = navy, width = .7) +
+  scale_x_continuous(labels = pct) +
+  labs(title = "Xếp theo giá trị", x = "Tỷ lệ giao trễ", y = NULL)
+```
+
+<div class="source">Tỷ lệ giao trễ tại 16 tỉnh/thành, tính từ 2.000 đơn trong <code>data/ecommerce_delivery_vietnam.csv</code>. Hai hình dùng cùng dữ liệu, chỉ khác thứ tự: khi xếp theo giá trị, tỉnh có tỷ lệ giao trễ cao nhất nằm ngay dòng trên cùng; khi xếp theo bảng chữ cái, người xem phải so sánh độ dài của cả 16 thanh.</div>
+
+## Bảng chọn biểu đồ phân phối theo nhiệm vụ
+
+| Nhiệm vụ đọc hình | Lựa chọn nên bắt đầu | Điều cần lưu ý |
+|---|---|---|
+| Hình dạng của một biến | Histogram / density plot | bin width / bandwidth |
+| Phân vị và tỷ lệ tích lũy | ECDF | người xem mới thường chưa quen |
+| So sánh nhiều nhóm cùng lúc | Boxplot | che mất đa đỉnh |
+| So sánh hình dạng giữa vài nhóm | Violin plot / density plot | làm mượt và chồng lấn |
+| Giữ lại từng quan sát thô | Strip plot có jitter / raincloud plot | rối mắt khi `n` lớn |
+| Câu hỏi về phần đuôi hoặc về ngưỡng | ECDF | cần hướng dẫn cách đọc |
+
+## Kiểm tra nhanh mục 5.1 {.smaller .tight}
+
+```{=html}
+<div class="quiz-container" data-correct="A" data-explanation="Chính xác! Boxplot chỉ tóm tắt dữ liệu bằng trung vị, hai tứ phân vị Q1, Q3 và hai đầu whisker. Một phân phối có hai đỉnh tách biệt nằm hai bên trung vị vẫn có thể cho ra boxplot gần giống một phân phối một đỉnh, vì khe trũng ở giữa không làm thay đổi các số tóm tắt này. Violin plot kèm điểm thô hoặc raincloud plot (nửa đường mật độ + boxplot + điểm thô) cho thấy được khe trũng đó. Tuy nhiên, các biểu đồ này làm tăng tải nhận thức, nên khi phải so sánh nhiều nhóm, boxplot hoặc ECDF vẫn có thể là lựa chọn hiệu quả hơn.">
+  <div class="quiz-badge">CÂU HỎI 01 / 03</div>
+  <div class="quiz-prompt">
+    Vì sao boxplot truyền thống có thể che giấu một phân phối hai đỉnh (bimodal distribution), và cách biểu diễn nào khắc phục tốt nhược điểm này?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Vì boxplot chỉ tóm tắt bằng trung vị, Q1, Q3 và hai đầu whisker nên không hiển thị được khe trũng giữa hai đỉnh; có thể dùng raincloud plot hoặc violin plot kèm điểm thô</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Vì boxplot luôn tự động ép dữ liệu về phân phối chuẩn; cần đổi sang biểu đồ tròn (pie chart)</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Vì boxplot chỉ áp dụng cho biến định tính; cần vẽ biểu đồ cột kèm thanh sai số SE</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Vì boxplot xóa bỏ hoàn toàn các giá trị ngoại lai; chỉ nên đọc bảng số liệu thô</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 5.2 Biểu diễn sự không chắc chắn trong thống kê mẫu
+
+## Độ biến thiên của dữ liệu và độ bất định của ước lượng
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Độ biến thiên giữa các quan sát</strong><br>
+<span class="tiny muted">(variability)</span><br><br>
+Các cá thể trong dữ liệu khác nhau bao nhiêu?<br><br>
+Đo bằng: độ lệch chuẩn SD, khoảng tứ phân vị IQR, hoặc chính phân phối của dữ liệu.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-orange">
+<strong>Độ bất định của ước lượng</strong><br>
+<span class="tiny muted">(uncertainty of the estimate)</span><br><br>
+Từ một mẫu, ta ước lượng được đại lượng của tổng thể chính xác đến đâu?<br><br>
+Đo bằng: sai số chuẩn SE, khoảng tin cậy, phân phối bootstrap.
+</div>
+:::
+:::
+
+::: {.card-orange}
+Ví dụ: đo chiều cao của 400 sinh viên, được trung bình 165 cm và độ lệch chuẩn 8 cm. Con số **8 cm** mô tả các sinh viên khác nhau bao nhiêu. **Sai số chuẩn** của trung bình bằng SD ÷ √n = 8 ÷ √400 = **0,4 cm** — mô tả mức chính xác của con số 165 cm khi dùng để ước lượng chiều cao trung bình của toàn bộ sinh viên. Nếu đo 1.600 sinh viên, độ lệch chuẩn vẫn xấp xỉ 8 cm, còn sai số chuẩn giảm còn 0,2 cm.
+:::
+
+<div class="source">Wilke (2019), Ch. 16; Hullman et al. (2019).</div>
+
+## Từ tổng thể đến mẫu và ước lượng
+
+<div class="flow">
+  <div class="node">TỔNG THỂ<br><span class="muted small">Không quan sát được toàn bộ</span></div><div class="arrow">→</div>
+  <div class="node">MẪU<br><span class="muted small">Một lần thu dữ liệu</span></div><div class="arrow">→</div>
+  <div class="node">THỐNG KÊ MẪU<br><span class="muted small">Trung bình, tỷ lệ…</span></div><div class="arrow">→</div>
+  <div class="node">PHÂN PHỐI MẪU<br><span class="muted small">Nếu lặp lại việc lấy mẫu</span></div>
+</div>
+
+<br>
+
+::: {.card-orange}
+**Phân phối mẫu** <span class="tiny muted">(sampling distribution)</span> — phân phối của một thống kê (chẳng hạn trung bình mẫu) khi lặp lại việc lấy mẫu nhiều lần từ cùng một tổng thể. Trong thực tế ta thường chỉ có một mẫu và một con số ước lượng, nhưng con số đó chịu **độ bất định do lấy mẫu**: nếu lấy một mẫu khác, ta sẽ nhận được một con số khác.
+:::
+
+## Trung bình mẫu thay đổi qua từng lần lấy mẫu
+
+::: {.centered}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 8.5
+#| out-width: "65%"
+#| fig-align: center
+show_means <- data.frame(mean = sample_means_25)
+ggplot(show_means, aes(mean)) +
+  geom_histogram(bins = 28, fill = teal, colour = "white") +
+  geom_vline(xintercept = true_mu, colour = cam, linewidth = 1.2) +
+  labs(
+    title = "Phân phối mẫu của trung bình khi n = 25",
+    subtitle = "1.000 mẫu, mỗi mẫu 25 quan sát; đường cam: trung bình tổng thể μ = 50",
+    x = "Trung bình mẫu", y = "Số lần xuất hiện"
+  )
+```
+:::
+
+## Ảnh hưởng của cỡ mẫu tới độ ổn định của ước lượng
+
+::: {.centered}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 8.5
+#| out-width: "65%"
+#| fig-align: center
+ggplot(sampling_df, aes(mean, fill = n, colour = n)) +
+  geom_density(alpha = .28, linewidth = .9) +
+  geom_vline(xintercept = true_mu, colour = cam, linetype = "dashed", linewidth = 1) +
+  scale_fill_manual(values = c(orange, teal, navy)) +
+  scale_colour_manual(values = c(orange, teal, navy)) +
+  labs(
+    title = "Phân phối mẫu của trung bình với n = 25, 100 và 400",
+    subtitle = "Sai số chuẩn tỷ lệ với 1/√n: n tăng 4 lần thì sai số chuẩn giảm một nửa",
+    x = "Trung bình mẫu", y = "Mật độ", fill = NULL, colour = NULL
+  )
+```
+:::
+
+## Phân biệt độ lệch chuẩn, sai số chuẩn và khoảng tin cậy
+
+| Đại lượng | Công thức | Mô tả | Khi n tăng |
+|---|---|---|---|
+| **SD** — độ lệch chuẩn | $s=\sqrt{\tfrac{1}{n-1}\sum(x_i-\bar{x})^2}$ | độ biến thiên giữa các quan sát | **không** tự động giảm |
+| **SE** — sai số chuẩn | $SE=\dfrac{s}{\sqrt{n}}$ | độ bất định của chính ước lượng (ở đây là $\bar{x}$) | giảm tỷ lệ với $1/\sqrt{n}$ |
+| **CI** — khoảng tin cậy | $\bar{x}\pm t_{\alpha/2,\,n-1}\cdot SE$ | ước lượng dạng khoảng, dựa trên quy trình lấy mẫu | hẹp lại khi n tăng |
+
+<div class="source">Hệ quả của $\sqrt{n}$: muốn thanh sai số hẹp đi <strong>một nửa</strong>, cần cỡ mẫu <strong>gấp bốn</strong>. Với khoảng 95% và n lớn, thường dùng 1,96 thay cho $t_{\alpha/2,\,n-1}$.</div>
+
+<br>
+
+::: {.card-red}
+Nếu thanh sai số không ghi rõ đang biểu diễn **SD, SE hay khoảng tin cậy**, người xem không thể diễn giải đúng: trên cùng một dữ liệu, ba loại thanh này có độ dài chênh nhau nhiều lần.
+:::
+
+## Ba loại thanh sai số trên cùng một dữ liệu
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+err_demo <- data.frame(
+  group = c("A", "B", "C"),
+  mean = c(52, 58, 61),
+  sd = c(12, 11, 15),
+  se = c(2.4, 2.2, 3.0)   # SE = SD / √25
+)
+err_demo$ci <- 1.96 * err_demo$se
+
+bars <- rbind(
+  data.frame(err_demo, kind = "± 1 SD: độ phân tán của các quan sát", half = err_demo$sd),
+  data.frame(err_demo, kind = "± 1 SE: độ bất định của trung bình",   half = err_demo$se),
+  data.frame(err_demo, kind = "95% CI: ± 1,96 × SE",                  half = err_demo$ci)
+)
+bars$kind <- factor(bars$kind, levels = unique(bars$kind))
+
+ggplot(bars, aes(group, mean)) +
+  geom_errorbar(aes(ymin = mean - half, ymax = mean + half),
+                width = .12, colour = teal, linewidth = 1) +
+  geom_point(size = 3.4, colour = navy) +
+  facet_wrap(~ kind, labeller = label_wrap_gen(width = 22)) +
+  labs(
+    title = "Ba loại thanh sai số cho cùng ba trung bình (n = 25 mỗi nhóm)",
+    subtitle = "Thanh SD dài gấp 5 lần thanh SE, vì SE = SD / √25",
+    x = "Chi nhánh", y = "Trung bình ước lượng"
+  )
+```
+:::
+
+## Ý nghĩa của khoảng tin cậy 95%
+
+::: {.card-blue}
+Theo cách diễn giải tần suất cổ điển, **95%** là đặc tính của **quy trình**, không phải của một khoảng cụ thể: nếu lặp lại việc lấy mẫu rồi dựng khoảng rất nhiều lần trong cùng điều kiện và cùng giả định, khoảng **95% số khoảng dựng được** sẽ chứa tham số thật.
+:::
+
+<br>
+
+::: {.card-red}
+Vì vậy không nên đọc một khoảng đã quan sát thành “có 95% xác suất tham số nằm trong khoảng này”. Tham số là một giá trị cố định: nó hoặc nằm trong, hoặc nằm ngoài khoảng vừa dựng, chỉ có điều ta không biết trường hợp nào. Phát biểu xác suất trực tiếp về tham số chỉ hợp lệ trong khuôn khổ thống kê Bayes, với một định nghĩa xác suất khác.
+:::
+
+<div class="source">Belia et al. (2005): ngay cả nhà nghiên cứu có đào tạo thống kê cũng thường diễn giải sai khoảng tin cậy và thanh sai số. Cumming & Finch (2005): các quy tắc đọc khoảng tin cậy trên hình.</div>
+
+## Tám mươi khoảng tin cậy dựng từ 80 mẫu độc lập
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(ci_df, aes(y = id, x = mean, colour = cover)) +
+  geom_segment(aes(x = lo, xend = hi, yend = id), linewidth = .65) +
+  geom_point(aes(x = mean), size = 1.5) +
+  geom_vline(xintercept = true_mu, colour = navy, linewidth = 1) +
+  scale_colour_manual(values = c(`TRUE` = teal, `FALSE` = red)) +
+  guides(colour = "none") +
+  labs(
+    title = paste0("Tỷ lệ phủ quan sát được qua 80 lần lấy mẫu: ", so(100 * ci_coverage, 1), "%"),
+    subtitle = "Mỗi hàng là một mẫu mới (n = 30); màu đỏ: khoảng không chứa μ",
+    x = "Trung bình mẫu và khoảng tin cậy 95%", y = "Lần lấy mẫu"
+  )
+```
+:::
+
+::: {.card-blue}
+**Tỷ lệ phủ** <span class="tiny muted">(coverage)</span> — tỷ lệ số khoảng thực sự chứa giá trị thật của tham số. Mô phỏng này lấy 80 mẫu độc lập từ cùng một tổng thể có μ = 50; mỗi mẫu cho một khoảng khác nhau. Theo kỳ vọng, khoảng 4 trên 80 khoảng (5%) sẽ không chứa μ. Lần mô phỏng này có `r ci_miss` khoảng không chứa μ — chênh lệch so với con số kỳ vọng 4 cũng là một biểu hiện của độ bất định do lấy mẫu.
+:::
+
+## Đọc khoảng tin cậy như một dải giá trị liên tục {.tight}
+
+::: {.centered}
+```{r}
+#| fig-height: 2.5
+#| fig-width: 10
+#| out-width: "70%"
+#| fig-align: center
+est <- 4.1; se_c <- (8.5 - (-0.3)) / (2 * 1.96)
+cg <- data.frame(x = seq(est - 4 * se_c, est + 4 * se_c, length.out = 400))
+cg$y <- dnorm(cg$x, est, se_c)
+ggplot(cg, aes(x, y)) +
+  geom_area(data = subset(cg, x >= -0.3 & x <= 8.5), fill = teal, alpha = .3) +
+  geom_line(colour = teal, linewidth = 1) +
+  geom_vline(xintercept = 0, colour = red, linetype = "dashed") +
+  geom_vline(xintercept = est, colour = navy) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs(title = "Ước lượng 4,1%; khoảng tin cậy 95%: −0,3% đến 8,5%",
+       subtitle = "Vùng tô: khoảng tin cậy 95%; nét đứt đỏ: mức tăng bằng 0",
+       x = "Mức tăng doanh thu (%)")
+```
+:::
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red">
+<strong>Tư duy vách đá</strong> <span class="tiny muted">(cliff thinking)</span><br>
+Biến một dải bất định liên tục thành quyết định có/không chỉ vì một đầu mút vừa vượt qua ngưỡng. <em>Ví dụ:</em> vì đầu dưới −0,3% vừa qua số 0 nên kết luận “chiến dịch không có tác dụng”, trong khi ước lượng điểm là +4,1%.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>Cách đọc phù hợp hơn</strong><br>
+Mức tương thích với dữ liệu giảm dần khi đi xa ước lượng điểm, không rơi đột ngột về 0 tại hai đầu mút. Với ví dụ này: mức tăng khả dĩ nhất là khoảng 4%, dữ liệu chưa đủ để loại trừ khả năng “không tăng”, nên hợp lý hơn là thu thêm dữ liệu thay vì kết luận dứt khoát.
+</div>
+:::
+:::
+
+## Mức chồng lấn giữa hai khoảng tin cậy và giới hạn của nó
+
+::: {.card-orange}
+Không có quy tắc chung nào cho phép suy ra “có hay không có khác biệt” chỉ từ mức chồng lấn của hai khoảng tin cậy. Kết luận còn phụ thuộc vào loại khoảng, mức phụ thuộc giữa hai ước lượng, cỡ mẫu của từng nhóm và câu hỏi suy diễn cụ thể.
+:::
+
+<br>
+
+::: {.card-teal}
+Cách làm phù hợp hơn: dựng khoảng tin cậy cho **chính hiệu số** giữa hai nhóm rồi đọc trực tiếp trên khoảng đó, thay vì so hai khoảng riêng lẻ bằng mắt. Với hai ước lượng độc lập, hai khoảng 95% chồng lên nhau một phần **vẫn có thể** ứng với một hiệu số khác 0 có ý nghĩa thống kê; vì vậy “chồng nhau” không đồng nghĩa với “không khác nhau”.
+:::
+
+<br>
+
+<div class="flow">
+  <div class="node">CÂU HỎI</div><div class="arrow">→</div>
+  <div class="node">HIỆU SỐ CẦN SO SÁNH</div><div class="arrow">→</div>
+  <div class="node">ĐỘ BẤT ĐỊNH CỦA CHÍNH HIỆU SỐ ĐÓ</div>
+</div>
+
+<div class="source">Schenker & Gentleman (2001): đánh giá khác biệt bằng mức chồng lấn của hai khoảng là một phép kiểm định bảo thủ và không tương đương với kiểm định trên hiệu số.</div>
+
+## Cột kèm thanh sai số so với dữ liệu thô {.tight}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.3
+two <- subset(group_data, group %in% c("B", "D"))  # 2 chi nhánh
+stat_two2 <- do.call(rbind, lapply(split(two$value, two$group), function(x) {
+  data.frame(mean = mean(x), se = sd(x) / sqrt(length(x)))
+}))
+stat_two2$group <- rownames(stat_two2)
+rownames(stat_two2) <- NULL
+ggplot(stat_two2, aes(group, mean)) +
+  geom_col(fill = teal, width = .55) +
+  geom_errorbar(aes(ymin = mean - 1.96*se, ymax = mean + 1.96*se), width = .12) +
+  labs(title = "Cột + khoảng tin cậy 95%", x = "Chi nhánh", y = "Thời gian xử lý (phút)")
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 6.3
+ggplot(two, aes(group, value)) +
+  geom_jitter(width = .09, height = 0, alpha = .25, size = 1.3, colour = teal) +
+  geom_point(data = stat_two2, aes(group, mean), inherit.aes = FALSE, colour = orange, size = 4) +
+  geom_errorbar(data = stat_two2, aes(x = group, ymin = mean - 1.96*se, ymax = mean + 1.96*se),
+                inherit.aes = FALSE, width = .10, colour = navy) +
+  labs(title = "Dữ liệu thô + ước lượng + khoảng tin cậy", x = "Chi nhánh", y = "Thời gian xử lý (phút)")
+```
+:::
+:::
+
+::: {.card-orange}
+Hai hình dùng **cùng một dữ liệu**. Hình trái chỉ cho biết hai trung bình và độ bất định của chúng. Hình phải còn cho thấy cỡ mẫu của mỗi nhóm, mức chồng lấn lớn giữa hai phân phối và một số quan sát cực trị ở hai đầu — những thông tin cần thiết để đánh giá mức khác biệt giữa hai chi nhánh có ý nghĩa thực tế hay không.
+:::
+
+## Bootstrap: xấp xỉ phân phối mẫu bằng cách lấy mẫu lại
+
+<div class="flow">
+  <div class="node">MẪU ĐÃ QUAN SÁT</div><div class="arrow">→</div>
+  <div class="node">LẤY LẠI CÓ HOÀN LẠI</div><div class="arrow">→</div>
+  <div class="node">TÍNH LẠI THỐNG KÊ</div><div class="arrow">→</div>
+  <div class="node">PHÂN PHỐI BOOTSTRAP</div>
+</div>
+
+<br>
+
+::: {.card-blue}
+**Bootstrap** — lấy mẫu lại có hoàn lại từ chính mẫu đã có, mỗi lần tạo một mẫu mới cùng cỡ rồi tính lại thống kê; phân phối của hàng nghìn giá trị thu được xấp xỉ phân phối mẫu. Ví dụ ở slide sau: từ 55 quan sát, lấy lại 2.000 lần và mỗi lần tính một trung bình. Cách này hữu ích khi không có công thức sai số chuẩn đơn giản, nhưng nó **không** khắc phục được mẫu bị chệch, dữ liệu phụ thuộc lẫn nhau hay mẫu không đại diện cho tổng thể.
+:::
+
+<div class="source">Tài liệu gói `boot` của R; Efron & Tibshirani (1993).</div>
+
+## Phân phối bootstrap của trung bình
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.0
+#| out-width: "68%"
+#| fig-align: center
+boot_df <- data.frame(mean = boot_means)
+ggplot(boot_df, aes(mean)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 35, fill = "#E8F0EC", colour = "white") +
+  geom_density(colour = teal, linewidth = 1.1) +
+  geom_vline(xintercept = obs_mean, colour = navy, linewidth = 1) +
+  geom_vline(xintercept = boot_ci, colour = cam, linetype = "dashed", linewidth = 1) +
+  labs(
+    title = "2.000 trung bình bootstrap từ một mẫu 55 quan sát",
+    subtitle = "Nét liền xanh: trung bình của mẫu gốc; nét đứt cam: hai đầu khoảng 95% theo phân vị",
+    x = "Trung bình của mẫu bootstrap", y = "Mật độ"
+  )
+```
+:::
+
+::: {.card-blue}
+**Khoảng bootstrap theo phân vị** — lấy phân vị 2,5% và 97,5% của các trung bình bootstrap làm hai đầu khoảng; ở đây được [`r so(boot_ci[1], 1)`; `r so(boot_ci[2], 1)`] quanh trung bình mẫu `r so(obs_mean, 1)`.
+:::
+
+## Khoảng ước lượng và biểu diễn phân phối đầy đủ
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Biểu diễn bằng khoảng</strong>
+
+- gọn, chiếm ít diện tích;
+- dễ quét mắt qua nhiều nhóm;
+- quen thuộc với hầu hết người đọc;
+- nhưng thu gọn toàn bộ hình dạng thành hai đầu mút.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>Biểu diễn bằng phân phối</strong>
+
+- cho thấy độ bất đối xứng và phần đuôi;
+- hỗ trợ trả lời câu hỏi dạng xác suất;
+- tốn diện tích và đòi hỏi người xem quen với biểu đồ thống kê hơn.
+</div>
+:::
+:::
+
+## Quantile dotplot: biểu diễn xác suất bằng số chấm {.advanced}
+
+::: {.centered}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 8.5
+#| out-width: "65%"
+#| fig-align: center
+ggplot(qd, aes(x, y)) +
+  geom_point(size = 4.2, shape = 21, fill = teal, colour = "white", stroke = .3) +
+  geom_vline(xintercept = obs_mean, colour = orange, linewidth = 1) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs(
+    title = "50 chấm, mỗi chấm ứng với 2% xác suất",
+    subtitle = "Ví dụ: có 5 chấm nằm bên trái một ngưỡng → xác suất dưới ngưỡng đó khoảng 10%",
+    x = "Giá trị khả dĩ của trung bình", y = NULL
+  )
+```
+:::
+
+::: {.card-blue}
+Cách dựng: lấy 50 phân vị cách đều (1%, 3%, …, 99%) của phân phối bootstrap ở slide trước, vẽ mỗi phân vị thành một chấm rồi xếp chồng các chấm có giá trị gần nhau. Người xem trả lời câu hỏi xác suất bằng cách **đếm chấm** thay vì ước lượng diện tích dưới đường cong.
+:::
+
+<div class="source">Fernandes et al. (CHI 2018): quantile dotplot và biểu đồ tích lũy giúp người dùng ra quyết định tốt hơn trong bài toán chờ xe buýt.</div>
+
+## Hypothetical Outcome Plots (HOPs) {.advanced}
+
+::: {.centered}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 10
+#| out-width: "75%"
+#| fig-align: center
+set.seed(2034)
+hop <- do.call(rbind, lapply(1:12, function(k) {
+  samp <- sample(sample_x, replace = TRUE)
+  data.frame(draw = factor(k), value = samp)
+}))
+ggplot(hop, aes(value)) +
+  geom_histogram(bins = 14, fill = teal, colour = "white") +
+  facet_wrap(~ draw, ncol = 4) +
+  labs(
+    title = "12 kết cục giả định — phiên bản tĩnh của HOPs",
+    subtitle = "Mỗi ô là một mẫu bootstrap rút từ cùng 55 quan sát",
+    x = "Giá trị", y = NULL
+  ) +
+  theme(axis.text.y = element_blank())
+```
+:::
+
+::: {.card-blue}
+**HOPs** — thay vì vẽ một khoảng hay một đường mật độ, ta lần lượt hiển thị nhiều kết cục có thể xảy ra, mỗi khung hình một kết cục; người xem cảm nhận độ bất định qua mức thay đổi giữa các khung hình. Dạng gốc của HOPs là hoạt hình; lưới hình nhỏ ở trên chỉ là phiên bản tĩnh để trình bày trên slide.
+:::
+
+<div class="source">Hullman, Resnick & Adar (2015); Wilke (2019), Ch. 16.4.</div>
+
+## Ba nguyên nhân khiến trực quan hóa độ bất định trở nên khó
+
+::: columns
+::: {.column width="31%"}
+<div class="card-red">
+<strong>Đọc thành tất định</strong><br>
+<span class="tiny muted">(deterministic construal)</span><br><br>
+Người xem hiểu mép một dải hoặc một vùng tô thành “ranh giới thật”.<br><br>
+<em>Ví dụ:</em> mép ngoài của “nón bão” bị hiểu là ranh giới vùng an toàn, trong khi nó chỉ thể hiện một mức xác suất.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Năng lực đọc xác suất khác nhau</strong><br><br>
+Cùng một con số xác suất được người xem hiểu theo nhiều cách.<br><br>
+<em>Ví dụ:</em> “xác suất mưa 30%” thường bị hiểu thành “mưa trên 30% diện tích” hoặc “mưa trong 30% thời gian”.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Bối cảnh ra quyết định</strong><br><br>
+Thiết kế tốt cho việc ước lượng giá trị chưa chắc tốt cho việc ra quyết định.<br><br>
+<em>Ví dụ:</em> hình giúp đọc chính xác mức tồn kho trung bình có thể không hữu ích khi câu hỏi là “xác suất hết hàng là bao nhiêu?”.
+</div>
+:::
+:::
+
+<div class="source">Hullman et al. (2019), In Pursuit of Error; các nghiên cứu về trực quan hóa độ bất định của Kale và cộng sự.</div>
+
+## Sáu câu hỏi kiểm tra trước khi vẽ độ bất định
+
+1. **Đại lượng nào đang bất định?** Một quan sát, một tham số, đầu ra của mô hình, hay một kết cục tương lai?
+2. **Độ bất định đến từ đâu?** Lấy mẫu, đo đạc, mô hình, hay kịch bản giả định?
+3. **Hình vẽ đang mã hóa đại lượng nào?** SD, SE, khoảng tin cậy, phân vị, phân phối hậu nghiệm (posterior, trong thống kê Bayes), hay khoảng dự báo?
+4. Người xem cần một **ước lượng**, một **xác suất**, hay một **ngưỡng để ra quyết định**?
+5. Cách vẽ có vô tình tạo ra một **ranh giới cứng** hoặc cảm giác chắc chắn không có thật không?
+6. Có thể cho thấy cả **phân phối** thay vì chỉ hai đầu mút không?
+
+## Thực hành nhanh 5.2 — biểu diễn độ bất định {.tight}
+
+<div class="question">Ba tình huống, ba nhóm người xem khác nhau:</div>
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Tình huống 1 · Bài báo khoa học</strong><br><br>
+So sánh ước lượng hiệu ứng của 12 nhóm can thiệp trong một hình duy nhất.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Tình huống 2 · Bảng thông tin công cộng</strong><br><br>
+Người dân cần hiểu thời gian chờ ở bến xe buýt có thể dao động ra sao.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Tình huống 3 · Quyết định vận hành</strong><br><br>
+Quản lý kho cần biết xác suất nhu cầu vượt quá một ngưỡng tồn kho.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-orange}
+**Yêu cầu:** với mỗi tình huống, chọn **một** cách biểu diễn trong số: ước lượng điểm kèm khoảng tin cậy, quantile dotplot, ECDF, đường mật độ, các mẫu rút ra hoặc HOPs; rồi viết **hai câu**: một câu nêu ưu điểm, một câu nêu hạn chế.
+
+**Mẫu cho tình huống 1:** chọn ước lượng điểm kèm khoảng tin cậy 95%, xếp 12 nhóm theo giá trị ước lượng. *Ưu điểm:* so sánh nhanh 12 nhóm trong ít diện tích và đúng quy ước trình bày của tạp chí. *Hạn chế:* không thấy hình dạng phân phối, không đọc được xác suất, và người đọc dễ rơi vào tư duy vách đá ở hai đầu mút.
+:::
+
+## Kiểm tra nhanh mục 5.2 {.smaller .tight}
+
+```{=html}
+<div class="quiz-container" data-correct="A" data-explanation="Chính xác! Độ lệch chuẩn (SD) đo mức biến thiên giữa các quan sát riêng lẻ. Sai số chuẩn (SE = SD/√n) và khoảng tin cậy 95% đo độ bất định của ước lượng trung bình do lấy mẫu. Khi cỡ mẫu n tăng, SD tiến về độ lệch chuẩn của tổng thể, còn SE và bề rộng khoảng tin cậy thu hẹp dần.">
+  <div class="quiz-badge">CÂU HỎI 02 / 03</div>
+  <div class="quiz-prompt">
+    Khi vẽ biểu đồ cột hoặc biểu đồ điểm kèm thanh sai số (error bar), khác biệt cơ bản nhất giữa độ lệch chuẩn (SD) và sai số chuẩn của trung bình (SE) là gì?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">SD đo độ phân tán giữa các quan sát; SE đo độ bất định (độ chính xác) của trung bình mẫu khi dùng để ước lượng trung bình tổng thể</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">SD luôn nhỏ hơn SE vì công thức tính SD phải chia cho căn bậc hai của cỡ mẫu n</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">SD và SE đồng nghĩa và có thể dùng thay thế cho nhau tùy lựa chọn thẩm mỹ của người thiết kế</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">SD chỉ áp dụng cho dữ liệu dự báo tương lai, còn SE chỉ áp dụng cho dữ liệu khảo sát trong quá khứ</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 5.3 Trực quan hóa độ tin cậy trong các mô hình dự báo
+
+::: {.card-blue}
+**Lưu ý cho các hình minh họa trong mục 5.3:** dữ liệu dự báo và các khoảng dự báo ở đây được **mô phỏng để học cách đọc hình**, không phải kết quả của một mô hình dự báo cụ thể. Trong thực tế, khoảng dự báo phải được sinh ra từ một mô hình hoặc quy trình phù hợp và phải được kiểm tra mức hiệu chuẩn.
+:::
+
+## Dự báo điểm và phân phối dự báo
+
+::: columns
+::: {.column width="42%"}
+<div class="card-blue centered">
+<div class="num">152</div>
+<strong>Dự báo điểm</strong><br>
+<span class="tiny muted">(point forecast)</span><br><br>
+Một giá trị duy nhất, thường là trung bình hoặc trung vị của phân phối dự báo.
+</div>
+:::
+::: {.column width="54%"}
+<div class="card-teal">
+<strong>Phân phối dự báo</strong> <span class="tiny muted">(forecast distribution)</span><br><br>
+Phân phối của **các giá trị tương lai khả dĩ**, xét dưới một mô hình cụ thể, các giả định của mô hình đó và lượng thông tin đang có.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-orange}
+Con số 152 không cho biết giá trị thực tế có thể nằm trong khoảng 130–174 hay chỉ trong khoảng 148–156. Hai trường hợp này dẫn đến hai quyết định tồn kho khác nhau, vì vậy dự báo điểm cần đi kèm thông tin về độ bất định.
+:::
+
+<div class="source">Hyndman & Athanasopoulos, FPP3 §5.5.</div>
+
+## Chuỗi lịch sử và dự báo điểm
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.0
+#| out-width: "68%"
+#| fig-align: center
+ggplot() +
+  geom_line(data = hist_df, aes(t, y), colour = navy, linewidth = .9) +
+  geom_line(data = fc_df, aes(t, mean), colour = orange, linewidth = 1.1) +
+  geom_vline(xintercept = max(t_hist), linetype = "dashed", colour = muted) +
+  labs(
+    title = "Chuỗi lịch sử 60 kỳ và dự báo điểm cho 18 kỳ tiếp theo",
+    subtitle = "Đường đỏ sẫm: dự báo điểm; hình chưa cho biết giá trị tương lai có thể dao động đến đâu",
+    x = "Thời gian (kỳ)", y = "Giá trị"
+  )
+```
+:::
+
+## Dự báo điểm kèm khoảng dự báo 80% và 95%
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+ggplot() +
+  geom_ribbon(data = fc_df, aes(t, ymin = lo95, ymax = hi95), fill = teal, alpha = .13) +
+  geom_ribbon(data = fc_df, aes(t, ymin = lo80, ymax = hi80), fill = teal, alpha = .23) +
+  geom_line(data = hist_df, aes(t, y), colour = navy, linewidth = .85) +
+  geom_line(data = fc_df, aes(t, mean), colour = orange, linewidth = 1.1) +
+  geom_vline(xintercept = max(t_hist), linetype = "dashed", colour = muted) +
+  labs(
+    title = "Dự báo điểm kèm khoảng dự báo 80% và 95%",
+    subtitle = "Dải đậm: khoảng dự báo 80%; dải nhạt bao bên ngoài: khoảng dự báo 95%",
+    x = "Thời gian (kỳ)", y = "Giá trị"
+  )
+```
+:::
+
+<div class="source">FPP3 §5.5: khoảng dự báo thường được hiển thị bằng các vùng tô màu quanh đường dự báo điểm.</div>
+
+## Phân biệt khoảng tin cậy và khoảng dự báo
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Khoảng tin cậy</strong> <span class="tiny muted">(confidence interval)</span><br><br>
+Độ bất định quanh một **tham số hoặc một ước lượng** — ví dụ giá trị trung bình của y tại một giá trị x cho trước.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-orange">
+<strong>Khoảng dự báo</strong> <span class="tiny muted">(prediction interval)</span><br><br>
+Độ bất định của **một quan sát tương lai cụ thể**; luôn rộng hơn khoảng tin cậy vì phải tính thêm phần biến thiên ngẫu nhiên của chính quan sát đó.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-red}
+Trong dự báo, không nên gọi mọi dải tô màu là “dải tin cậy”. Chú thích cần ghi rõ ba điều: đó là **khoảng dự báo**, mức phủ là bao nhiêu phần trăm, và khoảng được tạo ra bằng cách nào.
+:::
+
+## Dải mặc định của `geom_smooth(se = TRUE)` {.smaller}
+
+```{r}
+#| fig-height: 4.0
+#| fig-width: 11
+set.seed(2099)
+reg <- data.frame(x = runif(90, 0, 10))
+reg$y <- 12 + 2.4 * reg$x + rnorm(90, 0, 4.5)
+
+fit  <- lm(y ~ x, data = reg)
+grid <- data.frame(x = seq(0, 10, length.out = 120))
+ci   <- as.data.frame(predict(fit, grid, interval = "confidence"))
+pi_  <- as.data.frame(predict(fit, grid, interval = "prediction"))
+
+bands <- rbind(
+  data.frame(grid, fit = ci$fit,  lo = ci$lwr,  hi = ci$upr,
+             kind = "Khoảng tin cậy 95% cho ĐƯỜNG hồi quy"),
+  data.frame(grid, fit = pi_$fit, lo = pi_$lwr, hi = pi_$upr,
+             kind = "Khoảng dự báo 95% cho MỘT quan sát mới")
+)
+bands$kind <- factor(bands$kind, levels = unique(bands$kind))
+
+ggplot(bands, aes(x)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = teal, alpha = .28) +
+  geom_point(data = reg, aes(x, y), size = 1.7, alpha = .55, colour = muted) +
+  geom_line(aes(y = fit), colour = orange, linewidth = 1.1) +
+  facet_wrap(~ kind) +
+  labs(x = "x", y = "y")
+```
+
+::: columns
+::: {.column width="49%"}
+<div class="card-red">
+Dải xám mà `geom_smooth()` vẽ mặc định (`se = TRUE`) là **khoảng tin cậy của đường hồi quy** — tương ứng với panel trái. Nó thể hiện độ bất định về *giá trị trung bình* của y tại mỗi x, và thu hẹp dần khi n tăng.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-teal">
+**Khoảng dự báo** <span class="tiny muted">(panel phải)</span> trả lời câu hỏi khác: *một quan sát mới sẽ rơi vào đâu?* Nó tính thêm độ phân tán của chính dữ liệu, nên **rộng hơn nhiều** và không thu hẹp về 0 dù n lớn đến đâu.
+</div>
+:::
+:::
+
+::: {.fragment .card-orange}
+Đây là một nhầm lẫn thường gặp khi dùng ggplot2: thấy dải hẹp quanh đường hồi quy rồi kết luận mô hình dự báo từng quan sát rất chính xác. Trong R, hai loại khoảng được tính bằng `predict(fit, newdata, interval = "confidence")` và `predict(fit, newdata, interval = "prediction")`.
+:::
+
+## Bề rộng khoảng dự báo theo tầm dự báo
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+width_df <- data.frame(
+  h = h,
+  width80 = fc_df$hi80 - fc_df$lo80,
+  width95 = fc_df$hi95 - fc_df$lo95
+)
+ratio_12 <- width_df$width95[12] / width_df$width95[1]
+width_long <- rbind(
+  data.frame(h = width_df$h, level = "80%", width = width_df$width80),
+  data.frame(h = width_df$h, level = "95%", width = width_df$width95)
+)
+ggplot(width_long, aes(h, width, colour = level)) +
+  geom_line(linewidth = 1.1) +
+  scale_colour_manual(values = c(`80%` = teal, `95%` = orange)) +
+  labs(
+    title = "Bề rộng khoảng dự báo tăng theo tầm dự báo",
+    subtitle = "Ở nhiều mô hình, sai số của các kỳ cộng dồn nên độ bất định tăng dần",
+    x = "Tầm dự báo h (số kỳ tính từ hiện tại)", y = "Bề rộng khoảng", colour = "Mức phủ"
+  )
+```
+:::
+
+::: {.card-blue}
+**Tầm dự báo** <span class="tiny muted">(forecast horizon)</span> — số kỳ tính từ thời điểm dự báo tới kỳ được dự báo. Dự báo doanh số tháng sau là h = 1, dự báo cho 12 tháng nữa là h = 12; trong hình, dải 95% ở h = 12 rộng gấp khoảng `r so(ratio_12, 1)` lần so với ở h = 1.
+:::
+
+## Fan chart: nhiều khoảng dự báo lồng nhau
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.2
+#| out-width: "70%"
+#| fig-align: center
+ggplot() +
+  geom_ribbon(data = fc_df, aes(t, ymin = lo95, ymax = hi95), fill = teal, alpha = .10) +
+  geom_ribbon(data = fc_df, aes(t, ymin = lo80, ymax = hi80), fill = teal, alpha = .19) +
+  geom_ribbon(data = fc_df, aes(t, ymin = lo50, ymax = hi50), fill = teal, alpha = .34) +
+  geom_line(data = hist_df, aes(t, y), colour = navy, linewidth = .8) +
+  geom_line(data = fc_df, aes(t, mean), colour = orange, linewidth = 1.1) +
+  labs(
+    title = "Fan chart: khoảng dự báo 50%, 80% và 95%",
+    subtitle = "Dải đậm nhất: khoảng trung tâm 50%; các dải ngoài nhạt dần ứng với mức phủ cao hơn",
+    x = "Thời gian (kỳ)", y = "Giá trị"
+  )
+```
+:::
+
+## Ba thành phần cần đọc trên một fan chart
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Đường trung tâm</strong><br><br>
+Một con số tóm tắt của phân phối dự báo — thường là trung bình hoặc trung vị, chứ không phải “kết quả chắc chắn sẽ xảy ra”.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Các dải lồng nhau</strong><br><br>
+Các khoảng dự báo trung tâm với mức phủ khác nhau: dải 50% nằm trong dải 80%, dải 80% nằm trong dải 95%.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Độ loe theo thời gian</strong><br><br>
+Cho biết độ bất định thay đổi ra sao khi tầm dự báo xa dần.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-red}
+Mép ngoài của dải 95% không phải một “giới hạn tuyệt đối”: nếu mô hình được hiệu chuẩn tốt, khoảng 5% số lần giá trị thực tế vẫn nằm ngoài dải này.
+:::
+
+## Diễn giải khoảng dự báo theo tỷ lệ phủ
+
+::: {.card-teal}
+Một **khoảng dự báo 80%** được thiết kế để chứa giá trị thực tế khoảng 80% số lần, xét trên nhiều lần dự báo trong điều kiện phù hợp với mô hình — chứ không phải “chắc chắn 80%” cho riêng lần dự báo đang xem.
+:::
+
+<br>
+
+<div class="question centered">Vậy một lần giá trị thực tế nằm ngoài khoảng 80% có chứng tỏ mô hình kém không?</div>
+
+::: {.card-orange}
+Không. Với 20 lần dự báo, một khoảng 80% hoạt động đúng như thiết kế sẽ có khoảng 4 lần giá trị thực tế nằm ngoài. Ngược lại, nếu trên một chuỗi dài giá trị thực tế gần như không bao giờ nằm ngoài, khoảng đó có thể đang quá rộng. Vì vậy, chất lượng của khoảng dự báo chỉ đánh giá được trên nhiều lần dự báo — nội dung của slide tiếp theo.
+:::
+
+## Hiệu chuẩn: mức phủ danh nghĩa so với thực tế
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+cal_show <- subset(cal_plot, model == "Gần hiệu chuẩn")
+ggplot(cal_show, aes(y = id)) +
+  geom_segment(aes(x = lo, xend = hi, yend = id), colour = teal, linewidth = .9) +
+  geom_point(aes(x = y, colour = inside), size = 2.5) +
+  scale_colour_manual(values = c(`TRUE` = navy, `FALSE` = red)) +
+  guides(colour = "none") +
+  labs(
+    title = "24 khoảng dự báo 80% đầu tiên và giá trị thực tế",
+    subtitle = "Điểm đỏ: giá trị thực tế nằm ngoài khoảng — vẫn xảy ra khi khoảng được thiết kế đúng",
+    x = "Khoảng dự báo và giá trị thực tế", y = "Lần dự báo"
+  )
+```
+:::
+
+::: {.card-blue}
+**Hiệu chuẩn** <span class="tiny muted">(calibration)</span> — mức khớp giữa **mức phủ danh nghĩa** mà khoảng công bố (ở đây là 80%) và **mức phủ thực tế** đếm được khi đối chiếu với các giá trị đã xảy ra. Hiệu chuẩn tốt nghĩa là hai con số này gần nhau.
+:::
+
+## Ba mô hình cùng mức phủ danh nghĩa 80%
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 8
+#| out-width: "58%"
+#| fig-align: center
+cal_summary_plot <- cal_summary
+cal_summary_plot$model <- factor(cal_summary_plot$model,
+                                 levels = c("Quá tự tin", "Gần hiệu chuẩn", "Quá thận trọng"))
+ggplot(cal_summary_plot, aes(model, coverage, fill = model)) +
+  geom_col(width = .62) +
+  geom_hline(yintercept = 80, linetype = "dashed", colour = navy) +
+  scale_fill_manual(values = c(red, teal, muted)) +
+  guides(fill = "none") +
+  ylim(0, 100) +
+  labs(
+    title = "Mức phủ thực tế của các khoảng dự báo 80%",
+    subtitle = "Đường đứt nét: mức phủ danh nghĩa 80%",
+    x = NULL, y = "Mức phủ thực tế (%)"
+  )
+```
+:::
+
+::: {.card-blue}
+Mô phỏng: cùng 120 giá trị thực tế và cùng dự báo điểm, ba mô hình chỉ khác nhau ở độ rộng khoảng. “Quá tự tin” giả định độ lệch chuẩn của sai số là 5,5 — nhỏ hơn giá trị thật 10; “Gần hiệu chuẩn” dùng đúng 10; “Quá thận trọng” dùng 17. Mức phủ thực tế lần lượt là `r so(cov_of("Quá tự tin"), 1)`%, `r so(cov_of("Gần hiệu chuẩn"), 1)`% và `r so(cov_of("Quá thận trọng"), 1)`%.
+:::
+
+## Độ sắc: bề rộng trung bình của khoảng dự báo
+
+::: {.centered}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 7.5
+#| out-width: "55%"
+#| fig-align: center
+ggplot(cal_summary_plot, aes(model, avg_width, fill = model)) +
+  geom_col(width = .62) +
+  scale_fill_manual(values = c(red, teal, muted)) +
+  guides(fill = "none") +
+  labs(
+    title = "Bề rộng trung bình của khoảng dự báo",
+    subtitle = "Khoảng hẹp chỉ có giá trị khi mức phủ thực tế đạt mức danh nghĩa",
+    x = NULL, y = "Bề rộng trung bình"
+  )
+```
+:::
+
+::: {.card-orange}
+**Độ sắc** <span class="tiny muted">(sharpness)</span> — mức độ hẹp của khoảng dự báo. Nguyên tắc kinh điển của dự báo xác suất là **tối đa hóa độ sắc với điều kiện đã hiệu chuẩn đúng** <span class="tiny muted">(maximize sharpness subject to calibration)</span>: chỉ thu hẹp khoảng khi mức phủ thực tế vẫn đạt mức danh nghĩa. Đối chiếu hai hình: mô hình “Quá tự tin” có khoảng hẹp nhất nhưng mức phủ thực tế chỉ khoảng `r so(cov_of("Quá tự tin"), 0)`%, nên độ hẹp đó không phản ánh một dự báo tốt.
+:::
+
+<div class="source">Gneiting, Balabdaoui & Raftery (2007); Gneiting & Raftery (2007).</div>
+
+## Ba tình huống kết hợp hiệu chuẩn và độ sắc
+
+::: columns
+::: {.column width="31%"}
+<div class="card-red">
+<strong>Quá hẹp</strong><br><br>
+Trông rất sắc nhưng mức phủ thực tế thấp hơn danh nghĩa → mô hình **tự tin quá mức**; người dùng gặp kết quả bất ngờ nhiều hơn họ nghĩ.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Hiệu chuẩn đúng và đủ sắc</strong><br><br>
+Mức phủ thực tế bám sát mức danh nghĩa, đồng thời khoảng vẫn đủ hẹp để hỗ trợ ra quyết định.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Quá rộng</strong><br><br>
+Mức phủ đạt hoặc vượt danh nghĩa nhưng khoảng rộng đến mức không loại trừ được phương án nào → mô hình **thận trọng quá mức**.
+</div>
+:::
+:::
+
+## Phân phối dự báo không nhất thiết đối xứng
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.5
+#| out-width: "72%"
+#| fig-align: center
+set.seed(2035)
+asym <- data.frame(
+  value = c(rnorm(500, 0, 1), rgamma(500, shape = 2.5, rate = .7) - 1.5),
+  type = rep(c("Đối xứng", "Lệch phải"), each = 500)
+)
+asym$type <- factor(asym$type, levels = c("Đối xứng", "Lệch phải"))
+ggplot(asym, aes(value, fill = type)) +
+  geom_density(alpha = .32) +
+  scale_fill_manual(values = c(teal, orange)) +
+  facet_wrap(~ type, scales = "free") +
+  guides(fill = "none") +
+  labs(
+    title = "Phân phối dự báo có thể lệch",
+    subtitle = "Thường gặp khi mô hình ước lượng trên thang log, với biến đếm hoặc mô hình phi tuyến",
+    x = "Giá trị tương lai khả dĩ", y = "Mật độ"
+  )
+```
+:::
+
+<div class="source">FPP3 §5.6: khi mô hình được ước lượng trên thang đã biến đổi (ví dụ thang log), việc chuyển kết quả về thang gốc làm phân phối dự báo và khoảng dự báo trở nên bất đối xứng.</div>
+
+## Biểu diễn một phân phối dự báo bất đối xứng
+
+::: {.card-red}
+Nếu phân phối dự báo lệch, cách vẽ “trung bình ± một hằng số” sẽ che mất rủi ro ở phần đuôi dài và có thể tạo ra một cận dưới không thể xảy ra — chẳng hạn doanh số âm hay thời gian chờ âm.
+:::
+
+<br>
+
+::: columns
+::: {.column width="48%"}
+<strong>Cách biểu diễn phù hợp hơn</strong>
+
+- khoảng dựng từ phân vị của phân phối dự báo;
+- fan chart dựa trên các phân vị đó;
+- đường mật độ hoặc nửa đường mật độ khi cần đọc hình dạng;
+- các quỹ đạo mô phỏng (sample paths, xem slide sau) khi sự phụ thuộc giữa các kỳ là quan trọng.
+:::
+::: {.column width="48%"}
+<strong>Bốn điều cần kiểm tra</strong>
+
+- biến có bắt buộc không âm không;
+- có giới hạn trên về năng lực hay về vật lý không;
+- mô hình có được ước lượng trên thang đã biến đổi không;
+- phần đuôi cực trị biến động ra sao.
+:::
+:::
+
+## Sample paths: các quỹ đạo tương lai khả dĩ
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.2
+#| out-width: "70%"
+#| fig-align: center
+ggplot() +
+  geom_line(data = hist_df, aes(t, y), colour = navy, linewidth = .85) +
+  geom_line(data = paths, aes(t, value, group = path), colour = teal, alpha = .28, linewidth = .8) +
+  geom_line(data = fc_df, aes(t, mean), colour = orange, linewidth = 1.15) +
+  labs(
+    title = "Mười hai quỹ đạo tương lai mô phỏng",
+    subtitle = "Mỗi đường mảnh là một quỹ đạo trọn vẹn cho 18 kỳ; đường đỏ sẫm: dự báo điểm",
+    x = "Thời gian (kỳ)", y = "Giá trị"
+  )
+```
+:::
+
+::: {.card-blue}
+Fan chart chỉ cho biết phạm vi khả dĩ tại **từng kỳ riêng lẻ**. Sample paths cho biết thêm các kỳ liên tiếp biến động **cùng nhau** như thế nào — ví dụ, nếu một kỳ đã thấp thì kỳ sau cũng có xu hướng thấp. Thông tin này cần thiết khi quan tâm đến tổng nhiều kỳ, chẳng hạn tổng nhu cầu của cả quý.
+:::
+
+## Backtest: đối chiếu khoảng dự báo với giá trị thực tế
+
+::: {.centered}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 9.2
+#| out-width: "70%"
+#| fig-align: center
+back <- subset(cal_df, model == "Gần hiệu chuẩn")
+back <- back[1:55, ]
+ggplot(back, aes(id)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = teal, alpha = .18) +
+  geom_line(aes(y = mu), colour = orange, linewidth = .9) +
+  geom_point(aes(y = y, colour = inside), size = 1.8) +
+  scale_colour_manual(values = c(`TRUE` = navy, `FALSE` = red)) +
+  guides(colour = "none") +
+  labs(
+    title = "55 lần dự báo liên tiếp với khoảng dự báo 80%",
+    subtitle = "Dải xanh: khoảng dự báo; điểm đỏ: giá trị thực tế nằm ngoài khoảng",
+    x = "Lần dự báo (theo thứ tự thời gian)", y = "Giá trị thực tế"
+  )
+```
+:::
+
+::: {.card-blue}
+**Backtest** — áp dụng mô hình cho các thời điểm trong quá khứ, mỗi lần chỉ dùng dữ liệu có trước thời điểm đó, rồi so dự báo với giá trị đã thực sự xảy ra. Ngoài tỷ lệ điểm nằm ngoài khoảng, cần xem các điểm đó phân bố rải rác hay dồn thành cụm theo thời gian; dồn cụm là dấu hiệu mô hình đã bỏ sót một cơ chế, chẳng hạn một thay đổi về mùa vụ hoặc chính sách.
+:::
+
+## Năm sai lầm khi truyền đạt độ bất định — lỗi 1–3 {.smaller}
+
+<div class="kicker">Tổng hợp mục 5.3 · phần 1</div>
+
+| # | Sai lầm | Hệ quả | Cách khắc phục |
+|---|---|---|---|
+| 1 | Chỉ vẽ **dự báo điểm** | Một đường tương lai duy nhất tạo cảm giác kết quả đã được xác định | Hiển thị khoảng dự báo cùng dự báo điểm, nhất là khi quyết định phụ thuộc vào rủi ro, năng lực sản xuất, mức tồn kho an toàn hay một ngưỡng |
+| 2 | Dải **không ghi mức phủ** | Vùng tô không cho biết là 80%, 90% hay 95%, cũng không cho biết là khoảng tin cậy hay khoảng dự báo → người xem không biết nó biểu diễn gì | Chú thích tối thiểu: *dự báo điểm kèm khoảng dự báo trung tâm 80% và 95%, sinh từ [mô hình] trên [thang đo]* |
+| 3 | Màu và độ mờ làm **đảo thứ tự** mức bất định | Dải 95% ngoài cùng lại đậm nhất, kéo mắt về vùng cực trị thay vì vùng khả dĩ nhất | Dải trung tâm đậm nhất, các dải ngoài nhạt dần nhưng vẫn đủ tương phản — đúng nguyên tắc bảng màu tuần tự ở Chương 4 |
+
+## Năm sai lầm khi truyền đạt độ bất định — lỗi 4–5 {.smaller}
+
+<div class="kicker">Tổng hợp mục 5.3 · phần 2</div>
+
+| # | Sai lầm | Hệ quả | Cách khắc phục |
+|---|---|---|---|
+| 4 | **Cắt cụt** khoảng ở biên mà không nói lý do | Với biến đếm, tỷ lệ hay xác suất vốn có biên tự nhiên, việc cắt thủ công ở 0 hoặc 100% làm thay đổi ý nghĩa của mức phủ | Dùng mô hình hoặc phép biến đổi phù hợp với miền giá trị của dữ liệu, hoặc ghi rõ cách ràng buộc và cách chuyển về thang gốc |
+| 5 | **Một dải chung cho mọi tầm dự báo** | Độ bất định thực tế tăng theo tầm dự báo; dải có bề rộng cố định truyền đạt sai mức rủi ro | Để bề rộng dải thay đổi theo phân phối sai số dự báo của từng tầm |
+
+<div class="source">Lỗi 4 dựa trên FPP3 §5.6 và §13.3: phép biến đổi và các biên tự nhiên của dữ liệu ảnh hưởng tới phân phối dự báo.</div>
+
+## Thực hành nhanh 5.3 — phản biện biểu đồ dự báo {.tight}
+
+<div class="question">Một bảng thông tin dự báo doanh số có các đặc điểm sau:</div>
+
+- một đường màu đỏ cho dự báo 12 tháng tới;
+- một vùng xám rộng cố định ±50 triệu đồng quanh đường dự báo ở mọi tháng;
+- chú thích không cho biết vùng xám là loại khoảng gì và có mức phủ bao nhiêu;
+- mép dưới của vùng xám được gọi là “kịch bản xấu nhất”;
+- doanh số không thể âm nhưng ở các tháng thấp điểm, vùng xám kéo xuống dưới 0;
+- không có thông tin về mức phủ thực tế khi backtest.
+
+<br>
+
+::: {.card-orange}
+**Yêu cầu:** nêu **5 vấn đề**, mỗi vấn đề viết theo ba phần — *vấn đề → vì sao sai → cách sửa* — rồi xếp chúng theo thứ tự ưu tiên khắc phục.
+
+**Mẫu (vấn đề 1):** *Vùng xám không ghi mức phủ.* → *Vì sao sai:* người xem không biết đó là 80% hay 95%, là khoảng tin cậy hay khoảng dự báo, nên không thể suy ra bất kỳ xác suất nào từ hình. → *Cách sửa:* ghi trong chú thích “khoảng dự báo trung tâm 80% và 95%” kèm tên mô hình sinh ra khoảng.
+:::
+
+## Kiểm tra nhanh mục 5.3 {.smaller .tight}
+
+```{=html}
+<div class="quiz-container" data-correct="B" data-explanation="Chính xác! Một khoảng 80% được hiệu chuẩn tốt (well-calibrated) phải chứa giá trị thực tế khoảng 80% số lần khi xét trên nhiều lần dự báo. Nếu thực tế chỉ đạt 55% thì khoảng đang quá hẹp so với độ bất định thật — mô hình tự tin quá mức. Vì vậy không thể đánh giá dự báo chỉ bằng độ hẹp của dải: một dải hẹp nhưng sai mức phủ kém hơn một dải rộng hơn nhưng đúng mức phủ. Nguyên tắc của Gneiting và cộng sự (2007) là 'maximize sharpness subject to calibration' — tối đa hóa độ sắc với điều kiện đã hiệu chuẩn đúng. Phương án A sai vì đó là mô tả của khoảng quá rộng (mức phủ vượt 80%). Phương án C nhầm khoảng dự báo với khoảng tin cậy: khoảng tin cậy của đường hồi quy thu hẹp khi n tăng, còn khoảng dự báo thì không, vì nó phải chứa cả độ phân tán của chính dữ liệu. Phương án D sai vì mức phủ được đánh giá bằng backtest trên nhiều kỳ, không suy ra được từ một lần dự báo.">
+  <div class="quiz-badge">CÂU HỎI 03 / 03</div>
+  <div class="quiz-prompt">
+    Một nhóm phân tích backtest mô hình dự báo của mình và thấy: khoảng dự báo 80% chỉ chứa giá trị thực tế <strong>55%</strong> số lần. Kết luận đúng là gì?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Mô hình quá thận trọng: dải quá rộng nên cần thu hẹp lại để tăng độ sắc</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Mô hình tự tin quá mức: dải quá hẹp so với độ bất định thật, cần nới rộng trước khi xét đến độ sắc</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Không có vấn đề gì: khoảng dự báo luôn hẹp lại khi cỡ mẫu huấn luyện tăng, 55% là bình thường</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Không thể kết luận: mức phủ của một khoảng dự báo chỉ đánh giá được trên đúng một kỳ dự báo</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+## Câu hỏi cuối buổi
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>1.</strong><br><br>
+Khi nào ECDF trả lời câu hỏi về phân phối tốt hơn histogram?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>2.</strong><br><br>
+Tại sao độ lệch chuẩn và khoảng tin cậy 95% không thể dùng thay cho nhau?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>3.</strong><br><br>
+Một mô hình có khoảng dự báo 95% rất hẹp nhưng chỉ chứa giá trị thực tế 60% số lần. Mô hình đó “tự tin” hay “đáng tin”?
+</div>
+:::
+:::
+
+
+# Luyện tập & Thảo luận
+ 
+## Dữ liệu thực hành — mức lương ngành Data & AI {.smaller}
+ 
+<div class="kicker">Thực hành Chương 5 · thu nhập chuyên viên dữ liệu toàn cầu, 2020–2023</div>
+ 
+::: columns
+::: {.column width="55%"}
+<div class="card-blue">
+<strong>Bối cảnh bộ dữ liệu</strong><br>
+3.755 bản ghi khảo sát thu nhập của người làm nghề dữ liệu và AI (kỹ sư, nhà khoa học, chuyên viên phân tích dữ liệu…) trên toàn cầu, giai đoạn 2020–2023, đã quy đổi mức lương năm về USD (`salary_in_usd`).
+ 
+<span class="tiny muted">Bộ dữ liệu có độ biến thiên lớn (SD ≈ 63.000 USD), phân phối lệch phải ở mức vừa phải và 63 điểm ngoại lai tiềm tàng ở đuôi trên theo quy tắc 1,5 × IQR. Lưu ý: 1.171 dòng (khoảng 31%) trùng lặp hoàn toàn với một dòng khác.</span>
+</div>
+:::
+::: {.column width="45%"}
+<div class="card-teal">
+<strong>File dùng để làm bài</strong>
+ 
+- `data_science_salaries.csv` — kèm theo tài liệu môn học
+ 
+<strong style="display:inline-block;margin-top:6px">Nguồn gốc số liệu (công khai)</strong>
+ 
+- [Khảo sát lương ngành Data & AI — ai-jobs.net](https://ai-jobs.net/salaries/)
+</div>
+:::
+:::
+ 
+::: {.card-orange}
+Đọc file bằng **công cụ tùy chọn**. Trang nguồn ai-jobs.net cập nhật liên tục nên bản tải mới có **nhiều dòng hơn** file môn học; mọi con số đối chiếu trong đề bài đều tính trên file `data/data_science_salaries.csv`.
+:::
+ 
+## Từ điển biến của bộ dữ liệu lương {.smaller}
+ 
+| Tên cột | Ý nghĩa |
+|:---|:---|
+| `job_title` | Chức danh — Data Scientist, Machine Learning Engineer, Data Analyst… |
+| `experience_level` | Cấp bậc — `EN` mới vào nghề, `MI` trung cấp, `SE` cao cấp, `EX` quản lý điều hành |
+| `employment_type` | Loại hình việc làm — `FT` toàn thời gian, `PT` bán thời gian, `CT` hợp đồng, `FL` tự do |
+| `salary_in_usd` | Thu nhập năm quy đổi về USD |
+| `remote_ratio` | Tỷ lệ làm việc từ xa — 0, 50 hoặc 100 |
+| `company_size` | Quy mô công ty — `S` dưới 50, `M` 50–250, `L` trên 250 nhân sự |
+| *Các cột khác* | `work_year` (2020–2023); `salary` và `salary_currency` — lương theo đơn vị tiền gốc, **không** dùng để so sánh giữa các dòng; `employee_residence`, `company_location` — mã quốc gia |
+ 
+## Bài tập 1 — Chọn biểu đồ phân phối {.smaller .tight}
+ 
+::: columns
+::: {.column width="50%"}
+<div class="card-orange">
+<strong>Tình huống 1: Độ lệch và độ nhạy của số đo vị trí</strong><br><br>
+Đường mật độ của `salary_in_usd` có đuôi kéo dài sang phải (lệch phải).
+ 
+1. Tính trung bình và trung vị của `salary_in_usd` cho toàn bộ dữ liệu và riêng cấp `EN`. Ở đâu hai số đo chênh nhau nhiều hơn? Khi đó, số đo nào phản ánh đúng hơn mức thu nhập tiêu biểu, vì sao?
+2. Nếu một giám đốc nhân sự chỉ vẽ một cột có chiều cao bằng **trung bình**, kèm thanh sai số chuẩn SE, người xem có nguy cơ hiểu sai điều gì về phân phối lương thực tế?
+ 
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>Tình huống 2: Giới hạn của boxplot và chi phí của raincloud plot</strong><br><br>
+So sánh phân phối thu nhập giữa cấp bậc `SE` và `EX`.
+ 
+- Boxplot kiểu Tukey tóm tắt dữ liệu bằng trung vị, Q1, Q3 và hai đầu whisker — là quan sát xa nhất còn nằm trong phạm vi 1,5 × IQR, **không** phải giá trị nhỏ nhất và lớn nhất. Vì sao một phân phối hai đỉnh và một phân phối một đỉnh có thể cho ra hai boxplot giống hệt nhau?
+- Vì sao raincloud plot khắc phục được nhược điểm đó, và trong trường hợp nào nó lại **kém** hơn một boxplot đơn giản hay một đường ECDF? *(Xem lại slide “Đánh đổi giữa lượng thông tin và tải nhận thức”.)*
+</div>
+:::
+:::
+ 
+::: {.card-blue}
+**Câu 3 — liên hệ với mục 5.2 và 5.3.** Nhóm nhân sự muốn công bố một con số “mức lương dự kiến cho vị trí Data Analyst năm tới”. Yêu cầu: chỉ ra ba đại lượng khác nhau có thể đi kèm con số đó — độ lệch chuẩn của lương, khoảng tin cậy của mức lương trung bình, và khoảng dự báo cho lương của **một** người cụ thể — rồi cho biết đại lượng nào phù hợp với một ứng viên đang cân nhắc nhận việc, và vì sao.
+:::
+ 
+## Bài tập 2 — Phân phối và độ bất định {.smaller .tight}
+ 
+::: {.panel-tabset}
+ 
+### Đề bài
+::: columns
+::: {.column width="50%"}
+<div class="card-blue">
+<strong>Nhiệm vụ 1 — So sánh phân phối lương giữa bốn cấp bậc</strong>
+ 
+1. Lọc bốn chức danh phổ biến trong cột `job_title`: `Data Scientist`, `Data Engineer`, `Data Analyst`, `Machine Learning Engineer` (lọc đúng tên; `ML Engineer` là một chức danh khác).
+2. Xếp các mức của `experience_level` theo trình tự thăng tiến `EN` → `MI` → `SE` → `EX`, **không** dùng thứ tự bảng chữ cái mặc định.
+3. Vẽ một biểu đồ so sánh **phân phối** của `salary_in_usd` giữa bốn cấp bậc, sao cho người xem đọc được cả hình dạng phân phối lẫn các số tóm tắt (trung vị và tứ phân vị).
+4. Ghi rõ cỡ mẫu của từng cấp bậc ngay trên hình; chú ý cấp `EX` chỉ có rất ít quan sát.
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>Nhiệm vụ 2 — Biểu diễn độ bất định của ước lượng</strong>
+ 
+1. Với bốn chức danh ở trên, tính lương trung bình, độ lệch chuẩn và sai số chuẩn ($SE = SD/\sqrt{n}$).
+2. Dựng khoảng tin cậy 95% theo $\bar{x} \pm 1{,}96 \times SE$.
+3. Vẽ một hình biểu diễn **ước lượng điểm kèm khoảng tin cậy** cho bốn chức danh, xếp theo giá trị ước lượng.
+4. Trả lời bằng 2–3 câu: khoảng tin cậy của chức danh nào rộng nhất? Bề rộng đó chủ yếu do cỡ mẫu nhỏ hay do lương của chức danh đó vốn biến thiên mạnh? Nêu cách kiểm chứng.
+5. File có nhiều dòng trùng lặp hoàn toàn. Ghi rõ em có loại chúng hay không, và kết luận ở câu 4 có thay đổi không.
+</div>
+:::
+:::
+ 
+::: {.card-orange}
+Bài được chấm theo **thông tin người xem đọc được từ hình** và **lập luận cho lựa chọn cách biểu diễn**, không theo thư viện hay ngôn ngữ lập trình. Tên viết dạng `mã` trong đề là **tên cột trong file dữ liệu**, không phải tên hàm của một thư viện cụ thể.
+:::
+ 
+### Ô thực hành R trực tiếp (tùy chọn)
+ 
+<span class="tiny muted">Ô này chạy ngay trong trình duyệt bằng WebR, dùng dữ liệu mô phỏng có cùng cỡ mẫu, trung bình và độ lệch chuẩn theo cấp bậc với dữ liệu lương thật, để luyện cú pháp mà không cần tải file. Bài nộp vẫn phải làm trên file `data/data_science_salaries.csv` bằng công cụ tùy chọn.</span>
+ 
+```{webr-r}
+#| autorun: false
+# Ô WebR này chỉ có base R + ggplot2 — KHÔNG có tidyverse/dplyr.
+# Dùng aggregate(), tapply(), subset() thay cho group_by()/summarise().
+library(ggplot2)
+ 
+# 1. Dữ liệu mô phỏng: lương theo 4 cấp bậc, có cùng cỡ mẫu, trung bình
+#    và độ lệch chuẩn với file data/data_science_salaries.csv
+set.seed(2026)
+levels_exp <- c("EN", "MI", "SE", "EX")
+n_each     <- c(320, 805, 2516, 114)
+mean_each  <- c(78546, 104526, 153051, 194931)
+sd_each    <- c(52225, 54388, 56896, 70662)
+ 
+demo <- do.call(rbind, lapply(seq_along(levels_exp), function(i) {
+  shape <- (mean_each[i] / sd_each[i])^2      # phân phối gamma: lệch phải, luôn dương
+  scale <- sd_each[i]^2 / mean_each[i]
+  data.frame(
+    experience_level = levels_exp[i],
+    salary_in_usd    = round(rgamma(n_each[i], shape = shape, scale = scale))
+  )
+}))
+demo$experience_level <- factor(demo$experience_level, levels = levels_exp)
+ 
+# 2. Xem cấu trúc dữ liệu
+head(demo, 3)
+table(demo$experience_level)
+ 
+# 3. Viết code ở đây. Gợi ý khởi đầu:
+# ggplot(demo, aes(experience_level, salary_in_usd)) +
+#   geom_violin(fill = "#3D6B5D", alpha = 0.5) +
+#   geom_boxplot(width = 0.15, fill = "white", outlier.shape = NA)
+ 
+```
+ 
+:::
+
+# Tài liệu tham khảo
+
+## Tài liệu tham khảo {.smaller}
+
+1. **Claus O. Wilke (2019).** *Fundamentals of Data Visualization*. Ch. 7, 9, 16.
+   https://clauswilke.com/dataviz/
+
+2. **John W. Tukey (1977).** *Exploratory Data Analysis*. Addison-Wesley.
+
+3. **Micah Allen et al. (2019; updated 2021).** “Raincloud plots: a multi-platform tool for robust data visualization.” *Wellcome Open Research*.
+   https://doi.org/10.12688/wellcomeopenres.15191.2
+
+4. **ggplot2 documentation — `stat_ecdf()`, `geom_density()`, distribution geoms.**
+   https://ggplot2.tidyverse.org/reference/stat_ecdf.html
+   https://ggplot2.tidyverse.org/reference/geom_density.html
+
+## Độ bất định và suy diễn thống kê {.smaller .tight}
+
+5. **Jessica Hullman, Xiaoli Qiao, Michael Correll, Alex Kale & Matthew Kay (2019).** “In Pursuit of Error: A Survey of Uncertainty Visualization Evaluation.” *IEEE TVCG*, 25(1).
+   https://doi.org/10.1109/TVCG.2018.2864889
+
+6. **Michael Fernandes, Logan Walls, Sean Munson, Jessica Hullman & Matthew Kay (2018).** “Uncertainty Displays Using Quantile Dotplots or CDFs Improve Transit Decision-Making.” *CHI 2018*.
+   https://doi.org/10.1145/3173574.3173718
+
+7. **Jessica Hullman, Paul Resnick & Eytan Adar (2015).** “Hypothetical Outcome Plots Outperform Error Bars and Violin Plots for Inferences about Reliability of Variable Ordering.” *PLOS ONE*.
+   https://doi.org/10.1371/journal.pone.0142444
+
+8. **Geoff Cumming & Sue Finch (2005).** “Inference by Eye: Confidence Intervals and How to Read Pictures of Data.” *American Psychologist*, 60(2), 170–180.
+   https://doi.org/10.1037/0003-066X.60.2.170
+
+9. **Sarah Belia, Fiona Fidler, Jennifer Williams & Geoff Cumming (2005).** “Researchers Misunderstand Confidence Intervals and Standard Error Bars.” *Psychological Methods*, 10(4), 389–396.
+   https://doi.org/10.1037/1082-989X.10.4.389
+
+10. **Nathaniel Schenker & Jane F. Gentleman (2001).** “On Judging the Significance of Differences by Examining the Overlap Between Confidence Intervals.” *The American Statistician*, 55(3), 182–186.
+    https://doi.org/10.1198/000313001317097960
+
+11. **Bradley Efron & Robert J. Tibshirani (1993).** *An Introduction to the Bootstrap*. Chapman & Hall. — và tài liệu gói `boot` của R:
+    https://stat.ethz.ch/R-manual/R-devel/library/boot/html/boot.html
+
+## Độ bất định trong dự báo {.smaller}
+
+12. **Rob J. Hyndman & George Athanasopoulos.** *Forecasting: Principles and Practice, 3rd ed.* §§5.5, 5.6, 5.9, 13.3.
+    https://otexts.com/fpp3/
+
+13. **Tilmann Gneiting, Fadoua Balabdaoui & Adrian E. Raftery (2007).** “Probabilistic Forecasts, Calibration and Sharpness.” *JRSS B*, 69(2), 243–268.
+    https://doi.org/10.1111/j.1467-9868.2007.00587.x
+
+14. **Tilmann Gneiting & Adrian E. Raftery (2007).** “Strictly Proper Scoring Rules, Prediction, and Estimation.” *JASA*, 102(477), 359–378.
+    https://doi.org/10.1198/016214506000001437

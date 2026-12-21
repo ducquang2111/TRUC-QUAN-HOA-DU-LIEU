@@ -1,0 +1,33 @@
+{
+ "hourly_rows": 111387,
+ "daily_rows": 4644,
+ "weather_daily_rows": 57125,
+ "cams_daily_rows": 55685,
+ "stations": {
+  "7441": {
+   "hours": 73751,
+   "obs_hours": 51027,
+   "interp_hours": 1899,
+   "valid_days": 2080,
+   "hampel": 354,
+   "stuck": 271
+  },
+  "2161292": {
+   "hours": 25058,
+   "obs_hours": 17476,
+   "interp_hours": 104,
+   "valid_days": 661,
+   "hampel": 31,
+   "stuck": 0
+  },
+  "4946812": {
+   "hours": 12578,
+   "obs_hours": 10072,
+   "interp_hours": 1095,
+   "valid_days": 372,
+   "hampel": 13,
+   "stuck": 0
+  }
+ },
+ "undocumented_columns": []
+}

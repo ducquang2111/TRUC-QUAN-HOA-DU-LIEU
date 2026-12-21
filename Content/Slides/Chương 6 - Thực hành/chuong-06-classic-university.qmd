@@ -1,0 +1,2921 @@
+---
+title: "CHƯƠNG 6"
+subtitle: "Phân tích khám phá dữ liệu"
+author: "Môn học: Trực quan hóa dữ liệu"
+instructor: "Giảng viên: TS. Vũ Ngọc Thanh Sang"
+lang: vi
+format:
+  revealjs:
+    theme: default
+    template-partials:
+      - title-slide.html
+    slide-number: c/t
+    transition: fade
+    background-transition: fade
+    center: false
+    controls: true
+    progress: true
+    hash: true
+    history: true
+    preview-links: auto
+    code-overflow: wrap
+    code-line-numbers: false
+    width: 1600
+    height: 900
+    margin: 0.055
+    chalkboard: true
+    scrollable: true
+    revealjs-plugins:
+      - pointer
+    pointer:
+      key: "q"
+      color: "#B2182B"
+      pointerSize: 22
+      alwaysVisible: false
+    css:
+      - ../styles/classic-university.css
+    include-after-body:
+      - ../styles/university-quiz.html
+filters:
+  - webr
+webr:
+  packages: ['ggplot2']
+  autoload-packages: true
+  show-startup-message: false
+  show-header-message: false
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    dpi: 180
+    fig.align: center
+    out.width: "100%"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+
+theme_set(
+  theme_minimal(base_size = 17) +
+    theme(
+      plot.title = element_text(face = "bold", colour = "#1D2A27", size = 20),
+      plot.subtitle = element_text(colour = "#6B746E", size = 13),
+      plot.title.position = "plot",   # căn tiêu đề theo mép hình, tránh bị cắt ở bản đồ
+      axis.title = element_text(colour = "#6B746E"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = "#E2DFD7", linewidth = .35),
+      plot.margin = margin(10, 14, 10, 10),
+      legend.position = "bottom"
+    )
+)
+
+navy <- "#244B43"
+teal <- "#4F766A"
+orange <- "#7A2935"
+muted <- "#969B96"
+red <- "#B54A4A"
+green <- "#2E7D61"
+cam <- "#D95F02"     # cam thật, dùng khi chú thích hình gọi là “màu cam”
+
+# Định dạng số kiểu Việt Nam: dấu phẩy thập phân, dấu chấm phân nhóm
+so <- function(x, d = 1) formatC(x, format = "f", digits = d,
+                                 big.mark = ".", decimal.mark = ",")
+
+# ============================================================
+# 1) DỮ LIỆU EDA TỔNG HỢP
+# ============================================================
+set.seed(6061)
+n <- 900
+
+eda <- data.frame(
+  id = seq_len(n),
+  segment = sample(c("Cá nhân", "Gia đình", "Doanh nghiệp nhỏ"),
+                   n, replace = TRUE, prob = c(.46, .36, .18)),
+  channel = sample(c("Ứng dụng", "Cửa hàng", "Web"),
+                   n, replace = TRUE, prob = c(.53, .27, .20)),
+  age = pmin(72, pmax(18, round(rnorm(n, 38, 12)))),
+  income = round(exp(rnorm(n, log(18), .48)), 1)
+)
+
+segment_effect <- c("Cá nhân" = 0, "Gia đình" = 5.5, "Doanh nghiệp nhỏ" = 12)
+channel_effect <- c("Ứng dụng" = 5, "Cửa hàng" = 1, "Web" = 3)
+
+eda$spend <- round(
+  10 + .55 * eda$income + .18 * eda$age +
+    segment_effect[eda$segment] +
+    channel_effect[eda$channel] +
+    rnorm(n, 0, 7), 1
+)
+
+eda$satisfaction <- pmin(
+  10, pmax(
+    1, round(6.2 + .045 * eda$spend - .025 * eda$age + rnorm(n, 0, 1.4), 1)
+  )
+)
+
+eda$segment <- factor(
+  eda$segment,
+  levels = c("Cá nhân", "Gia đình", "Doanh nghiệp nhỏ")
+)
+eda$channel <- factor(eda$channel, levels = c("Ứng dụng", "Web", "Cửa hàng"))
+
+# Thêm một số outlier và lỗi dữ liệu có chủ đích
+eda$spend[sample(seq_len(n), 4)] <- c(122, 134, 145, 170)
+eda$age[sample(seq_len(n), 2)] <- c(17, 83)
+
+# ============================================================
+# 2) MISSINGNESS CÓ CẤU TRÚC
+# ============================================================
+set.seed(6062)
+eda_miss <- eda
+
+# Income thiếu nhiều hơn ở nhóm tuổi trẻ -> missingness liên hệ biến quan sát.
+p_inc_miss <- plogis(-3.0 + .055 * (33 - eda_miss$age))
+inc_miss <- runif(n) < p_inc_miss
+
+# Satisfaction thiếu nhiều hơn ở cửa hàng và khi spend thấp.
+p_sat_miss <- plogis(-2.8 +
+                       .75 * (eda_miss$channel == "Cửa hàng") +
+                       .035 * (32 - eda_miss$spend))
+sat_miss <- runif(n) < p_sat_miss
+
+# Spend thiếu một ít ngẫu nhiên + một block theo channel.
+p_spend_miss <- .025 + .055 * (eda_miss$channel == "Web")
+spend_miss <- runif(n) < p_spend_miss
+
+eda_miss$income[inc_miss] <- NA
+eda_miss$satisfaction[sat_miss] <- NA
+eda_miss$spend[spend_miss] <- NA
+
+# Tóm tắt missingness
+miss_vars <- c("age", "income", "spend", "satisfaction", "segment", "channel")
+miss_summary <- data.frame(
+  variable = miss_vars,
+  n_missing = sapply(eda_miss[miss_vars], function(x) sum(is.na(x)))
+)
+miss_summary$pct_missing <- 100 * miss_summary$n_missing / n
+miss_summary$variable <- factor(
+  miss_summary$variable,
+  levels = miss_summary$variable[order(miss_summary$pct_missing)]
+)
+
+# Missingness matrix dạng long cho subset 160 records
+ids_show <- seq_len(160)
+miss_matrix <- do.call(
+  rbind,
+  lapply(seq_along(miss_vars), function(j) {
+    v <- miss_vars[j]
+    data.frame(
+      id = ids_show,
+      variable = v,
+      missing = is.na(eda_miss[ids_show, v])
+    )
+  })
+)
+miss_matrix$variable <- factor(miss_matrix$variable, levels = rev(miss_vars))
+
+# Missingness theo group
+miss_by_channel <- do.call(
+  rbind,
+  lapply(levels(eda_miss$channel), function(ch) {
+    z <- eda_miss[eda_miss$channel == ch, ]
+    data.frame(
+      channel = ch,
+      variable = c("income", "spend", "satisfaction"),
+      pct = 100 * c(
+        mean(is.na(z$income)),
+        mean(is.na(z$spend)),
+        mean(is.na(z$satisfaction))
+      )
+    )
+  })
+)
+
+# Mẫu combination của ba missing indicators
+miss_combo <- transform(
+  eda_miss,
+  inc_miss = is.na(income),
+  spend_miss = is.na(spend),
+  sat_miss = is.na(satisfaction)
+)
+combo_key <- with(
+  miss_combo,
+  paste0(
+    ifelse(inc_miss, "Thu nhập", ""),
+    ifelse(inc_miss & (spend_miss | sat_miss), " + ", ""),
+    ifelse(spend_miss, "Chi tiêu", ""),
+    ifelse(spend_miss & sat_miss, " + ", ""),
+    ifelse(sat_miss, "Hài lòng", "")
+  )
+)
+combo_key[combo_key == ""] <- "Không khuyết ô nào"
+combo_df <- as.data.frame(sort(table(combo_key), decreasing = TRUE))
+names(combo_df) <- c("pattern", "n")
+combo_df <- head(combo_df, 7)
+combo_df$pattern <- factor(combo_df$pattern, levels = rev(combo_df$pattern))
+
+# ============================================================
+# 3) SIMPSON'S PARADOX MINI-DATA
+# Nhóm tuổi × số giờ dùng ứng dụng × điểm hài lòng.
+# Nhóm trẻ dùng nhiều giờ hơn nhưng chấm điểm thấp hơn (quan hệ tổng thể âm);
+# trong TỪNG nhóm tuổi, dùng nhiều hơn lại đi kèm điểm cao hơn (quan hệ dương).
+# ============================================================
+set.seed(6063)
+age_groups <- c("18–34 tuổi", "35–54 tuổi", "55+ tuổi")
+simpson <- do.call(
+  rbind,
+  lapply(age_groups, function(g) {
+    xcenter <- c("18–34 tuổi" = 75, "35–54 tuổi" = 50, "55+ tuổi" = 25)[g]
+    ybase <- c("18–34 tuổi" = 33, "35–54 tuổi" = 56, "55+ tuổi" = 80)[g]
+    x <- rnorm(75, xcenter, 6)
+    y <- ybase + .55 * (x - xcenter) + rnorm(75, 0, 4.5)
+    data.frame(group = g, x = x, y = y)
+  })
+)
+simpson$group <- factor(simpson$group, levels = age_groups)
+
+# ============================================================
+# 4) TIME SERIES
+# ============================================================
+set.seed(6064)
+dates <- seq(as.Date("2020-01-01"), by = "month", length.out = 84)
+t <- seq_along(dates)
+month <- as.integer(format(dates, "%m"))
+
+ts_df <- data.frame(
+  date = dates,
+  t = t,
+  month = month,
+  year = factor(format(dates, "%Y"))
+)
+ts_df$value <- 95 + .62 * t +
+  13 * sin(2*pi*(month - 1)/12) +
+  5 * cos(2*pi*(month - 1)/6) +
+  rnorm(length(t), 0, 5)
+
+# shock / regime change
+ts_df$value[ts_df$date >= as.Date("2024-07-01")] <-
+  ts_df$value[ts_df$date >= as.Date("2024-07-01")] + 13
+
+# gaps
+ts_gap <- ts_df
+ts_gap$value[ts_gap$date %in% as.Date(c("2022-08-01", "2022-09-01", "2025-03-01"))] <- NA
+
+# Seasonal-subseries summaries
+season_means <- aggregate(value ~ month, ts_df, mean)
+
+# ---------------------------------------------------------------
+# Dữ liệu thật: PM2.5 trung bình tháng tại Hà Nội, 2018–2023
+# (trích từ data/vietnam_air_climate.csv, nhúng sẵn để không phụ thuộc file)
+# ---------------------------------------------------------------
+pm_hanoi <- data.frame(
+  year  = factor(rep(2018:2023, each = 12)),
+  month = rep(1:12, times = 6),
+  pm25  = c(
+    56.3, 54.6, 45.6, 36.1, 32.7, 21.5, 14.1, 19.0, 27.7, 37.1, 49.5, 58.8,
+    61.7, 52.7, 47.0, 42.5, 25.1, 17.2, 19.4, 18.2, 25.9, 38.2, 47.1, 61.1,
+    61.0, 54.7, 53.7, 38.4, 28.1, 16.9, 13.3, 21.0, 24.2, 40.9, 52.0, 53.9,
+    59.5, 60.7, 50.9, 41.3, 32.2, 18.5, 15.0, 17.7, 32.2, 38.1, 49.9, 56.1,
+    57.4, 60.5, 53.6, 43.2, 24.0, 19.3, 16.4, 20.6, 25.4, 37.8, 44.8, 58.3,
+    63.0, 52.8, 53.4, 38.7, 29.6, 24.0, 14.1, 22.9, 28.0, 35.2, 48.5, 56.2
+  )
+)
+
+# lag data
+lag1_df <- data.frame(
+  lag = head(ts_df$value, -1),
+  current = tail(ts_df$value, -1)
+)
+
+# ACF computed with base R
+acf_obj <- acf(ts_df$value, plot = FALSE, lag.max = 24)
+acf_df <- data.frame(
+  lag = as.numeric(acf_obj$lag[-1]),
+  acf = as.numeric(acf_obj$acf[-1])
+)
+
+# Multiple series
+set.seed(6065)
+series_df <- do.call(
+  rbind,
+  lapply(LETTERS[1:9], function(g) {
+    trend <- runif(1, .15, .75)
+    amp <- runif(1, 3, 12)
+    base <- runif(1, 60, 125)
+    data.frame(
+      date = dates,
+      series = g,
+      value = base + trend*t +
+        amp*sin(2*pi*(month-1)/12 + runif(1, -.5, .5)) +
+        rnorm(length(t), 0, 4)
+    )
+  })
+)
+
+# ============================================================
+# 5) SPATIAL SYNTHETIC POLYGONS — KHÔNG CẦN sf
+# ============================================================
+grid_n <- 4
+cell_meta <- expand.grid(col = 1:grid_n, row = 1:grid_n)
+cell_meta$id <- seq_len(nrow(cell_meta))
+cell_meta$region <- paste0("K", sprintf("%02d", cell_meta$id))
+
+set.seed(6066)
+cell_meta$population <- round(runif(nrow(cell_meta), 9000, 80000))
+spatial_signal <- with(cell_meta,
+                       .35*col - .25*row + .5*sin(col + row))
+cell_meta$rate_true <- plogis(-3.1 + .34*spatial_signal)
+cell_meta$events <- rpois(
+  nrow(cell_meta),
+  lambda = cell_meta$population * cell_meta$rate_true
+)
+cell_meta$rate_per_1000 <- 1000 * cell_meta$events / cell_meta$population
+
+# Một vùng thiếu dữ liệu
+cell_meta$rate_display <- cell_meta$rate_per_1000
+cell_meta$rate_display[cell_meta$region == "K14"] <- NA
+
+# Polygon long data
+sp_poly <- do.call(
+  rbind,
+  lapply(seq_len(nrow(cell_meta)), function(i) {
+    r <- cell_meta[i, ]
+    x0 <- r$col - 1
+    x1 <- r$col
+    y0 <- r$row - 1
+    y1 <- r$row
+    data.frame(
+      id = r$id,
+      region = r$region,
+      x = c(x0, x1, x1, x0, x0),
+      y = c(y0, y0, y1, y1, y0),
+      events = r$events,
+      population = r$population,
+      rate_per_1000 = r$rate_per_1000,
+      rate_display = r$rate_display
+    )
+  })
+)
+
+# Điểm sự kiện cho point map
+set.seed(6067)
+pts <- do.call(
+  rbind,
+  lapply(seq_len(nrow(cell_meta)), function(i) {
+    r <- cell_meta[i, ]
+    m <- max(2, round(r$events / 40))   # mỗi chấm ≈ 40 ca
+    data.frame(
+      x = runif(m, r$col - 1 + .08, r$col - .08),
+      y = runif(m, r$row - 1 + .08, r$row - .08),
+      region = r$region
+    )
+  })
+)
+
+# Classification demo: quantile bins vs equal-width bins
+cell_meta$equal_bin <- cut(
+  cell_meta$rate_per_1000,
+  breaks = seq(min(cell_meta$rate_per_1000),
+               max(cell_meta$rate_per_1000),
+               length.out = 5),
+  include.lowest = TRUE,
+  labels = c("Thấp", "Khá thấp", "Khá cao", "Cao")
+)
+qs <- unique(quantile(cell_meta$rate_per_1000, probs = seq(0, 1, .25)))
+if (length(qs) == 5) {
+  cell_meta$quantile_bin <- cut(
+    cell_meta$rate_per_1000,
+    breaks = qs,
+    include.lowest = TRUE,
+    labels = c("Q1", "Q2", "Q3", "Q4")
+  )
+} else {
+  rank_q <- rank(cell_meta$rate_per_1000, ties.method = "first")
+  q_index <- pmin(4L, floor((rank_q - 1) * 4 / length(rank_q)) + 1L)
+  cell_meta$quantile_bin <- factor(
+    q_index, levels = 1:4, labels = c("Q1", "Q2", "Q3", "Q4")
+  )
+}
+
+# Gắn class bằng match để giữ nguyên thứ tự vertices của từng polygon
+sp_poly$equal_bin <- cell_meta$equal_bin[
+  match(sp_poly$region, cell_meta$region)
+]
+sp_poly$quantile_bin <- cell_meta$quantile_bin[
+  match(sp_poly$region, cell_meta$region)
+]
+
+# ============================================================
+# 6) CATEGORICAL x CATEGORICAL
+# ============================================================
+catcat <- as.data.frame(table(eda$segment, eda$channel))
+names(catcat) <- c("segment", "channel", "n")
+catcat$within_segment <- ave(
+  catcat$n, catcat$segment,
+  FUN = function(z) 100*z/sum(z)
+)
+```
+
+# Mở đầu
+
+## Định nghĩa phân tích khám phá dữ liệu - EDA
+
+::: {.card-teal}
+**Phân tích khám phá dữ liệu** <span class="tiny muted">(exploratory data analysis — EDA)</span> là quá trình tiếp cận, phân tích và trực quan hóa tập dữ liệu nhằm hiểu rõ cấu trúc dữ liệu, phát hiện các quy luật, kiểm tra các giả định và phát hiện các điểm bất thường trước khi áp dụng vào các mô hình học máy hay thống kê.
+:::
+<br>
+
+<div class="flow">
+  <div class="node">CÂU HỎI</div><div class="arrow">→</div>
+  <div class="node">TRỰC QUAN HÓA</div><div class="arrow">→</div>
+  <div class="node">QUAN SÁT</div><div class="arrow">→</div>
+  <div class="node">CÂU HỎI MỚI</div><div class="arrow">↺</div>
+</div>
+
+<br>
+
+::: {.card-blue .small}
+**Ví dụ.** Chi tiêu trung bình của 900 khách hàng là 36 đơn vị → histogram cho thấy bốn khách hàng chi từ 122 đến 170, tách biệt khỏi phần còn lại → câu hỏi mới: các khách hàng này thuộc nhóm nào, và các giá trị này có được ghi nhận đúng không?
+:::
+
+<div class="source">Wickham, Çetinkaya-Rundel & Grolemund, R for Data Science 2e, Ch. 10.</div>
+
+# 6.1 Phân tích biến đơn lẻ và mối quan hệ giữa các biến
+
+## Phương sai
+
+::: columns
+::: {.column width="42%"}
+<div class="card-blue">
+<strong>Phương sai</strong> <span class="tiny muted">(variance)</span> đo mức độ phân tán của **một** biến quanh giá trị trung bình:
+
+$$s_x^2 = \frac{1}{n-1}\sum_{i=1}^{n}(x_i - \bar{x})^2$$
+
+- Mỗi đoạn ngang là một **độ lệch** $x_i - \bar{x}$; bình phương để độ lệch âm, dương không triệt tiêu.
+- **Độ lệch chuẩn** $s = \sqrt{s^2}$ có cùng đơn vị với dữ liệu nên dễ diễn giải hơn.
+
+<em>Ví dụ:</em> chi tiêu của 900 khách hàng có trung bình `r so(mean(eda$spend), 1)` và độ lệch chuẩn $s$ = `r so(sd(eda$spend), 1)`.
+</div>
+:::
+::: {.column width="56%"}
+```{r}
+#| fig-height: 5
+#| fig-width: 7.6
+#| out-width: "100%"
+# Hai nhóm cùng trung bình 36, khác độ phân tán: rescale để s đúng bằng 3 và 10
+set.seed(6065)
+k <- 14
+z <- as.numeric(scale(rnorm(k)))
+var_lab <- c("A · Phân tán hẹp: s² = 9 (s = 3)",
+             "B · Phân tán rộng: s² = 100 (s = 10)")
+var_df <- data.frame(
+  grp = factor(rep(var_lab, each = k), levels = var_lab),
+  i = rep(seq_len(k), 2),
+  x = 36 + c(3 * z, 10 * z)
+)
+var_df$side <- ifelse(var_df$x >= 36, "Trên trung bình", "Dưới trung bình")
+
+ggplot(var_df, aes(y = i)) +
+  geom_vline(xintercept = 36, linetype = "dashed", colour = navy, linewidth = .7) +
+  geom_segment(aes(x = 36, xend = x, yend = i, colour = side), linewidth = 1) +
+  geom_point(aes(x = x, colour = side), size = 2.8) +
+  annotate("text", x = 36, y = k + 2.8, label = " x̄ = 36", colour = navy,
+           fontface = "bold", size = 4.6, hjust = 0) +
+  facet_wrap(~ grp, ncol = 1) +
+  scale_colour_manual(values = c("Trên trung bình" = teal, "Dưới trung bình" = cam),
+                      name = "Độ lệch so với trung bình") +
+  scale_y_continuous(limits = c(0.5, k + 3.6)) +
+  labs(x = "Chi tiêu (đơn vị)", y = NULL) +
+  theme(axis.text.y = element_blank(), panel.grid.major.y = element_blank(),
+        strip.text = element_text(face = "bold", size = 14, hjust = 0))
+```
+:::
+:::
+
+::: {.card .small}
+**Giới hạn:** phương sai không mô tả **hình dạng** phân phối (độ lệch, số đỉnh, phần đuôi) — vẫn cần histogram hoặc boxplot.
+:::
+
+## Hiệp phương sai {.tight}
+
+::: {.centered}
+```{r}
+#| fig-height: 2.8
+#| fig-width: 11.5
+#| out-width: "68%"
+#| fig-align: center
+# Ba mức tương quan; màu điểm = dấu của tích độ lệch (x - x̄)(y - ȳ)
+set.seed(6066)
+m <- 60
+cov_names <- c("A · Cùng chiều", "B · Không rõ chiều", "C · Ngược chiều")
+cov_df <- do.call(rbind, Map(function(rho, nm) {
+  x <- rnorm(m)
+  y <- rho * x + sqrt(1 - rho^2) * rnorm(m)
+  x <- 50 + 10 * x
+  y <- 30 + 6 * y
+  data.frame(panel = paste0(nm, ": cov(x, y) = ", so(cov(x, y), 1)),
+             x = x, y = y, mx = mean(x), my = mean(y),
+             sign = ifelse((x - mean(x)) * (y - mean(y)) > 0, "Tích > 0", "Tích < 0"))
+}, c(.8, 0, -.8), cov_names))
+cov_df$panel <- factor(cov_df$panel, levels = unique(cov_df$panel))
+cov_mean <- unique(cov_df[c("panel", "mx", "my")])
+cov_quad <- merge(
+  unique(cov_df["panel"]),
+  data.frame(x = c(Inf, -Inf, -Inf, Inf), y = c(Inf, Inf, -Inf, -Inf),
+             hj = c(1.6, -.6, -.6, 1.6), vj = c(1.3, 1.3, -.4, -.4),
+             lab = c("+", "−", "+", "−"))
+)
+
+ggplot(cov_df, aes(x, y)) +
+  geom_vline(data = cov_mean, aes(xintercept = mx), linetype = "dashed", colour = muted) +
+  geom_hline(data = cov_mean, aes(yintercept = my), linetype = "dashed", colour = muted) +
+  geom_text(data = cov_quad, aes(x, y, label = lab, hjust = hj, vjust = vj,
+                                 colour = ifelse(lab == "+", "Tích > 0", "Tích < 0")),
+            size = 8, fontface = "bold", show.legend = FALSE) +
+  geom_point(aes(colour = sign), size = 2.2, alpha = .85) +
+  facet_wrap(~ panel, scales = "free") +
+  scale_colour_manual(values = c("Tích > 0" = teal, "Tích < 0" = cam)) +
+  labs(x = "x", y = "y") +
+  theme(strip.text = element_text(face = "bold", size = 13, hjust = 0),
+        legend.position = "none")
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-teal small">
+<strong>Hiệp phương sai</strong> <span class="tiny muted">(covariance)</span> đo mức độ **hai** biến định lượng thay đổi cùng chiều:
+
+$$s_{xy} = \frac{1}{n-1}\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})$$
+
+Điểm **xanh** (góc +) góp tích dương, điểm **cam** (góc −) góp tích âm; tổng quyết định dấu của $s_{xy}$.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-orange small">
+<strong>Từ hiệp phương sai đến hệ số tương quan</strong>
+
+$s_{xy}$ phụ thuộc đơn vị đo: đổi chi tiêu từ nghìn đồng sang triệu đồng, $s_{xy}$ nhỏ đi 1.000 lần dù quan hệ không đổi. Chuẩn hóa $r = s_{xy}/(s_x s_y) \in [-1, 1]$ cho hệ số Pearson, không phụ thuộc đơn vị.<br>
+<em>Ví dụ:</em> thu nhập và chi tiêu: $r$ = `r so(cor(eda$income, eda$spend), 2)`.
+
+**Giới hạn:** cả $s_{xy}$ và $r$ chỉ đo quan hệ **tuyến tính** giữa hai biến **định lượng**.
+</div>
+:::
+:::
+
+## Kiểm tra dữ liệu trước khi trực quan hóa
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<div class="num">1</div>
+<strong>CẤU TRÚC</strong>
+
+Số dòng, số cột, kiểu dữ liệu của từng cột.
+
+<span class="small"><em>Ví dụ:</em> cột tuổi bị đọc thành chữ vì có ô ghi "35 tuổi" thay vì 35.</span>
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<div class="num">2</div>
+<strong>TÍNH HỢP LỆ</strong>
+
+Giá trị có nằm trong khoảng có thể xảy ra không.
+
+<span class="small"><em>Ví dụ:</em> tuổi 183; ngày giao hàng trước ngày đặt hàng; một mã khách hàng xuất hiện hai lần.</span>
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<div class="num">3</div>
+<strong>TÍNH ĐẦY ĐỦ</strong>
+
+Ô trống, khoảng thời gian hoặc nhóm bị thiếu số liệu.
+
+<span class="small"><em>Ví dụ:</em> cột thu nhập trống 5%; tháng 3/2025 không có dòng nào.</span>
+</div>
+:::
+:::
+
+::: {.card .small}
+**Đơn vị quan sát** — đối tượng mà một dòng dữ liệu mô tả. Nếu mỗi dòng là một **đơn hàng**, cộng cột giá trị cho ra doanh thu. Nếu mỗi dòng là một **sản phẩm trong đơn hàng**, thì phí giao hàng (ghi ở cấp đơn hàng) bị lặp lại trên mọi dòng của đơn đó, và phép cộng sẽ tính trùng.
+:::
+
+## Điểm ngoại lai: phát hiện mới hay lỗi dữ liệu
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(eda, aes(age)) +
+  geom_histogram(binwidth = 3, boundary = 0, fill = teal, colour = "white") +
+  geom_vline(xintercept = c(18, 72), linetype = "dashed", colour = orange) +
+  labs(
+    title = "Phân phối tuổi khách hàng",
+    subtitle = "Nét đứt: khoảng 18–72 tuổi dự kiến; hai giá trị 17 và 83 nằm ngoài khoảng này",
+    x = "Tuổi", y = "Số quan sát"
+  )
+```
+:::
+
+::: {.card-red}
+**Điểm ngoại lai** <span class="tiny muted">(outlier)</span> — quan sát nằm xa phần lớn dữ liệu. Dữ liệu ngoại lại có thể thuộc hai trường hợp: (1) giá trị bất thường có thể xảy ra trong thực tế (2) và giá trị không thể xảy ra. Ví dụ ở hình trên: tuổi 17 có thể là tài khoản do phụ huynh đăng ký, tuổi 83 có thể là khách hàng thật, còn tuổi 183 chắc chắn là lỗi nhập liệu.
+:::
+
+## Biến phân loại: danh nghĩa và thứ bậc
+
+::: {.centered}
+```{r}
+#| fig-height: 2.7
+#| fig-width: 12
+#| out-width: "78%"
+#| fig-align: center
+library(patchwork)
+sat_lv <- c("Thấp (1–4)", "Trung bình (5–7)", "Cao (8–10)")
+sat_grp <- cut(eda$satisfaction, c(0, 4.95, 7.95, 10), labels = sat_lv)
+p_nom <- ggplot(as.data.frame(table(channel = eda$channel)),
+                aes(reorder(channel, -Freq), Freq)) +
+  geom_col(fill = teal, width = .6) +
+  geom_text(aes(label = Freq), vjust = -0.4, colour = navy, size = 4.8) +
+  expand_limits(y = 560) +
+  labs(title = "A · danh nghĩa: kênh giao dịch",
+       subtitle = "Không có thứ tự → sắp theo số đếm giảm dần", x = NULL, y = "Số khách hàng")
+p_ord <- ggplot(as.data.frame(table(level = sat_grp)), aes(level, Freq)) +
+  geom_col(fill = navy, width = .6) +
+  geom_text(aes(label = Freq), vjust = -0.4, colour = navy, size = 4.8) +
+  expand_limits(y = 560) +
+  labs(title = "B · Thứ bậc: mức hài lòng",
+       subtitle = "Có thứ tự → giữ nguyên thứ tự thấp → cao", x = NULL, y = NULL)
+p_nom + p_ord
+```
+:::
+
+::: columns
+::: {.column width="44%"}
+<div class="card-blue small">
+**Biến phân loại** <span class="tiny muted">(categorical variable)</span> nhận giá trị là **tên nhóm**, không phải con số đo được. Không tính được trung bình của tên nhóm, nên biến phân loại được tóm tắt bằng cách **đếm** số quan sát trong mỗi nhóm.
+</div>
+:::
+::: {.column width="54%"}
+<div class="card-teal small">
+- **danh nghĩa** <span class="tiny muted">(nominal)</span>: các nhóm không có thứ tự, như kênh giao dịch. Sắp các cột theo số đếm để dễ so sánh (hình A).
+- **Thứ bậc** <span class="tiny muted">(ordinal)</span>: các nhóm có thứ tự tự nhiên, như mức hài lòng. Giữ đúng thứ tự đó, vì thứ tự mang thông tin (hình B).
+</div>
+:::
+:::
+
+## Biến phân loại: tần số và tỷ lệ
+
+```{r}
+#| include: false
+segment_counts <- as.data.frame(table(eda$segment))
+names(segment_counts) <- c("segment", "n")
+segment_counts$pct <- 100 * segment_counts$n / sum(segment_counts$n)
+seg_n <- setNames(segment_counts$n, segment_counts$segment)
+seg_pct <- setNames(segment_counts$pct, segment_counts$segment)
+```
+
+::: columns
+::: {.column width="46%"}
+<div class="card-blue small">
+- **Tần số** <span class="tiny muted">(frequency)</span> $n_k$ — số quan sát thuộc nhóm $k$.
+- **Tỷ lệ** <span class="tiny muted">(relative frequency)</span> — phần trăm quan sát thuộc nhóm $k$; tổng các tỷ lệ luôn bằng 100%:
+
+$$p_k = \frac{n_k}{n} \times 100\%$$
+
+<em>Ví dụ:</em> `r seg_n[["Gia đình"]]` trong `r n` khách hàng thuộc nhóm gia đình → $p$ = `r seg_n[["Gia đình"]]` / `r n` = `r so(seg_pct[["Gia đình"]], 1)`%.
+</div>
+:::
+::: {.column width="52%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 7.4
+#| out-width: "100%"
+ggplot(segment_counts, aes(reorder(segment, n), n)) +
+  geom_col(fill = teal, width = .66) +
+  geom_text(aes(label = paste0("n = ", n, "  (", so(pct, 1), "%)")),
+            hjust = -0.06, colour = navy, size = 5) +
+  coord_flip() +
+  expand_limits(y = max(segment_counts$n) * 1.42) +
+  labs(title = "Số khách hàng theo nhóm",
+       subtitle = "Thanh dài = tần số; nhãn = tần số và tỷ lệ",
+       x = NULL, y = "Số khách hàng")
+```
+:::
+:::
+
+::: {.card-teal .small}
+**Đọc biểu đồ:** nhóm cá nhân chiếm gần một nửa (`r so(seg_pct[["Cá nhân"]], 1)`%), nhóm doanh nghiệp nhỏ chỉ có `r seg_n[["Doanh nghiệp nhỏ"]]` người (`r so(seg_pct[["Doanh nghiệp nhỏ"]], 1)`%). Hệ quả: số liệu tính riêng cho nhóm doanh nghiệp nhỏ dựa trên ít quan sát nên kém ổn định hơn; khi so sánh các nhóm có quy mô chênh lệch, dùng **tỷ lệ** thay vì số đếm.
+:::
+
+## Kiểm tra nhãn của biến phân loại trước khi vẽ
+
+::: {.centered}
+```{r}
+#| fig-height: 3
+#| fig-width: 11.5
+#| out-width: "78%"
+#| fig-align: center
+# Minh họa: cột "tỉnh thành" nhập tay, chưa làm sạch
+city_raw <- data.frame(
+  label = c("TP. Hồ Chí Minh", "Hà Nội", "ha noi", "HN", "Đà Nẵng", "Cần Thơ", "Huế"),
+  n = c(128, 96, 21, 14, 47, 3, 2),
+  clean = c("TP. Hồ Chí Minh", "Hà Nội", "Hà Nội", "Hà Nội", "Đà Nẵng", "Khác", "Khác")
+)
+city_clean <- aggregate(n ~ clean, city_raw, sum)
+city_plot <- rbind(
+  data.frame(panel = "A · Trước khi làm sạch: 7 nhãn", label = city_raw$label, n = city_raw$n,
+             hl = city_raw$clean == "Hà Nội"),
+  data.frame(panel = "B · Sau khi làm sạch: 4 nhóm", label = city_clean$clean, n = city_clean$n,
+             hl = city_clean$clean == "Hà Nội")
+)
+city_plot$key <- paste(city_plot$panel, city_plot$label)
+city_plot$key <- factor(city_plot$key, levels = city_plot$key[order(city_plot$n)])
+
+ggplot(city_plot, aes(n, key, fill = hl)) +
+  geom_col(width = .7) +
+  geom_text(aes(label = n), hjust = -0.2, colour = navy, size = 4.6) +
+  facet_wrap(~ panel, scales = "free_y") +
+  scale_y_discrete(labels = function(k) sub("^[AB] · [^:]+: [0-9] (nhãn|nhóm) ", "", k)) +
+  scale_fill_manual(values = c(`TRUE` = cam, `FALSE` = teal), guide = "none") +
+  expand_limits(x = 155) +
+  labs(x = "Số khách hàng", y = NULL) +
+  theme(strip.text = element_text(face = "bold", size = 14, hjust = 0))
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-orange small">
+<strong>1 · Một nhóm, nhiều cách viết</strong>
+
+"Hà Nội", "ha noi", "HN" là cùng một nơi nhưng bị đếm thành ba nhóm (màu cam, hình A), nên Hà Nội trông ít hơn TP. Hồ Chí Minh. Sau khi gộp (hình B) thì ngược lại. Cần thống nhất chữ hoa/thường, dấu và tên viết tắt trước khi đếm.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-blue small">
+<strong>2 · Nhóm quá hiếm</strong>
+
+Cần Thơ (3) và Huế (2) có quá ít quan sát để so sánh: thêm hay bớt một khách hàng cũng làm tỷ lệ thay đổi lớn. Gộp các nhóm hiếm thành nhóm **"Khác"** và ghi chú rõ trên biểu đồ.
+</div>
+:::
+:::
+
+## Lựa chọn biểu đồ theo kiểu biến
+
+Kiểu của hai biến quyết định câu hỏi có thể đặt ra và loại biểu đồ phù hợp. Các slide tiếp theo đi lần lượt qua từng dòng của bảng.
+
+| Cặp biến | Câu hỏi khám phá | Biểu đồ thường dùng |
+|---|---|---|
+| Định lượng × Định lượng | quan hệ có dạng gì, mạnh hay yếu; có điểm ngoại lai không | scatter plot (thêm đường xu hướng); ma trận tương quan khi có nhiều biến |
+| Phân loại × Định lượng | phân phối có khác nhau giữa các nhóm không | boxplot, violin plot |
+| Phân loại × Phân loại | cơ cấu có khác nhau giữa các nhóm không | heatmap bảng chéo, thanh 100% |
+| Định lượng × Thời gian | xu hướng, mùa, thay đổi đột ngột | time plot, seasonal plot |
+| Biến bất kỳ × Không gian | ở đâu, tập trung ở đâu, vùng nào khác biệt | point map, choropleth |
+
+## Hệ số tương quan Pearson:
+
+```{r}
+#| include: false
+# Ví dụ dùng chung cho Pearson và Spearman: giờ tự học/tuần và điểm thi của 5 sinh viên
+sp_x <- c(1, 2, 3, 5, 20)
+sp_y <- c(4, 6.5, 6, 7.5, 8)
+```
+
+::: columns
+::: {.column style="flex: 0 0 37%;"}
+<div class="card-blue small">
+**Hệ số tương quan Pearson** <span class="tiny muted">(Pearson correlation coefficient)</span> đo mức độ hai biến định lượng cùng nằm trên một **đường thẳng**:
+
+$$\begin{aligned} r &= \frac{s_{xy}}{s_x\, s_y} \\ &= \frac{\sum (x_i-\bar{x})(y_i-\bar{y})}{\sqrt{\sum (x_i-\bar{x})^2}\,\sqrt{\sum (y_i-\bar{y})^2}} \end{aligned}$$
+
+- **Tử số:** tổng tích độ lệch, như trong hiệp phương sai — cho biết **chiều** của quan hệ.
+- **Mẫu số:** tích hai độ lệch chuẩn — loại bỏ **đơn vị đo**, đưa $r$ về $[-1, 1]$.
+</div>
+:::
+::: {.column}
+<div class="card-teal small">
+**Ví dụ:** giờ tự học mỗi tuần ($x$) và điểm thi ($y$) của 5 sinh viên; $\bar{x} = 6{,}2$, $\bar{y} = 6{,}4$.
+
+| | $x$ | $y$ | $x-\bar{x}$ | $y-\bar{y}$ | tích | $(x-\bar{x})^2$ | $(y-\bar{y})^2$ |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| An | 1 | 4,0 | −5,2 | −2,4 | 12,48 | 27,04 | 5,76 |
+| Bình | 2 | 6,5 | −4,2 | 0,1 | −0,42 | 17,64 | 0,01 |
+| Chi | 3 | 6,0 | −3,2 | −0,4 | 1,28 | 10,24 | 0,16 |
+| Dũng | 5 | 7,5 | −1,2 | 1,1 | −1,32 | 1,44 | 1,21 |
+| Hà | 20 | 8,0 | 13,8 | 1,6 | 22,08 | 190,44 | 2,56 |
+| **Tổng** | | | | | **34,10** | **246,80** | **9,70** |
+
+$r = \dfrac{34{,}10}{\sqrt{246{,}80}\times\sqrt{9{,}70}} = \dfrac{34{,}10}{48{,}93} \approx$ **`r so(cor(sp_x, sp_y), 2)`** — học nhiều hơn đi kèm điểm cao hơn.
+</div>
+:::
+:::
+
+## Đọc hệ số tương quan Pearson
+
+::: {.centered}
+```{r}
+#| fig-height: 2.5
+#| fig-width: 12
+#| out-width: "80%"
+#| fig-align: center
+# Năm mức tương quan, mỗi panel 80 điểm
+set.seed(6069)
+pr_df <- do.call(rbind, lapply(c(-.9, -.5, 0, .5, .9), function(rho) {
+  x <- rnorm(80)
+  y <- rho * x + sqrt(1 - rho^2) * rnorm(80)
+  data.frame(x = x, y = y, r = cor(x, y))
+}))
+pr_df$panel <- paste0("r = ", so(pr_df$r, 2))
+pr_df$panel <- factor(pr_df$panel, levels = unique(pr_df$panel))
+
+ggplot(pr_df, aes(x, y)) +
+  geom_point(colour = teal, alpha = .7, size = 1.8) +
+  facet_wrap(~ panel, nrow = 1) +
+  labs(x = NULL, y = NULL) +
+  theme(axis.text = element_blank(), strip.text = element_text(face = "bold", size = 15))
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-teal small">
+- **Dấu:** $r > 0$ — cùng chiều; $r < 0$ — ngược chiều.
+- **Độ lớn $|r|$:** càng gần 1, các điểm càng bám sát một đường thẳng; $r = \pm 1$ — nằm đúng trên một đường thẳng; $r \approx 0$ — không có xu hướng tuyến tính.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-blue small">
+**Quy ước tham khảo** (Cohen, 1988): $|r| \approx 0{,}1$ là yếu, $0{,}3$ là trung bình, từ $0{,}5$ trở lên là mạnh; ngưỡng thực tế tùy lĩnh vực.
+
+<em>Ví dụ:</em> thu nhập và chi tiêu có $r$ = `r so(cor(eda$income, eda$spend), 2)` — cùng chiều, mức trung bình.
+</div>
+:::
+:::
+
+## Hệ số tương quan Spearman
+
+::: columns
+::: {.column width="47%"}
+<div class="card-teal small">
+**Hệ số tương quan Spearman** <span class="tiny muted">(Spearman's rank correlation)</span>, ký hiệu $\rho$ ("rô"): thay mỗi giá trị bằng **hạng** <span class="tiny muted">(rank)</span> của nó — nhỏ nhất hạng 1, nhỏ thứ hai hạng 2, … — rồi tính Pearson trên các hạng. Khi không có giá trị trùng nhau:
+
+$$\rho = 1 - \frac{6\sum_{i=1}^{n} d_i^2}{n(n^2-1)}$$
+
+$$\qquad d_i = \text{hạng}(x_i) - \text{hạng}(y_i)$$
+
+Spearman đo quan hệ **đơn điệu** <span class="tiny muted">(monotonic)</span>: $x$ tăng thì $y$ *luôn* tăng (hoặc *luôn* giảm), không nhất thiết theo đường thẳng.
+</div>
+:::
+::: {.column width="51%"}
+<div class="card-blue small">
+**Cùng ví dụ 5 sinh viên** ở slide Pearson:
+
+| Sinh viên | Giờ học $x$ | Điểm $y$ | Hạng $x$ | Hạng $y$ | $d$ | $d^2$ |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| An | 1 | 4,0 | 1 | 1 | 0 | 0 |
+| Bình | 2 | 6,5 | 2 | 3 | −1 | 1 |
+| Chi | 3 | 6,0 | 3 | 2 | 1 | 1 |
+| Dũng | 5 | 7,5 | 4 | 4 | 0 | 0 |
+| Hà | 20 | 8,0 | 5 | 5 | 0 | 0 |
+
+$\sum d_i^2 = 2$ → $\rho = 1 - \dfrac{6 \times 2}{5 \times 24} =$ **`r so(cor(sp_x, sp_y, method = "spearman"), 2)`**.
+
+Pearson chỉ cho $r$ = `r so(cor(sp_x, sp_y), 2)`: Hà học gấp bốn lần Dũng nhưng điểm chỉ cao hơn 0,5. Quan hệ luôn tăng nhưng **cong**, nên Spearman phản ánh đúng hơn.
+</div>
+:::
+:::
+
+## Pearson và Spearman trên ba dạng quan hệ
+
+::: {.centered}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 11.5
+#| out-width: "80%"
+#| fig-align: center
+set.seed(6070)
+n1 <- 45
+d1 <- data.frame(x = seq(1, 10, length.out = n1))
+d1$y <- exp(d1$x / 2.2) + rnorm(n1, 0, 3)
+d1$panel <- "A · Đơn điệu, phi tuyến"
+
+d2 <- data.frame(x = seq(1, 10, length.out = n1))
+d2$y <- 2 * d2$x + rnorm(n1, 0, 1.2)
+d2$y[n1] <- d2$y[n1] - 26               # một điểm ngoại lai duy nhất
+d2$panel <- "B · Tuyến tính + 1 điểm ngoại lai"
+
+d3 <- data.frame(x = seq(1, 10, length.out = n1))
+d3$y <- (d3$x - 5.5)^2 + rnorm(n1, 0, 1.5)   # quan hệ chặt nhưng không đơn điệu
+d3$panel <- "C · Không đơn điệu (chữ U)"
+
+cc <- rbind(d1, d2, d3)
+cc$panel <- factor(cc$panel, levels = c(d1$panel[1], d2$panel[1], d3$panel[1]))
+lab <- do.call(rbind, lapply(split(cc, cc$panel), function(z) data.frame(
+  panel = z$panel[1],
+  x = if (grepl("^C", z$panel[1])) mean(range(z$x)) else min(z$x),   # góc trống của từng panel
+  y = max(z$y),
+  txt = paste0("Pearson r = ", so(cor(z$x, z$y), 2),
+               "\nSpearman ρ = ", so(cor(z$x, z$y, method = "spearman"), 2))
+)))
+
+ggplot(cc, aes(x, y)) +
+  geom_point(size = 2.2, alpha = .75, colour = teal) +
+  geom_text(data = lab, aes(x, y, label = txt, hjust = ifelse(grepl("^C", panel), .5, 0)), vjust = 1,
+            size = 4.4, fontface = "bold", colour = "#D95F02", lineheight = 1.1) +
+  facet_wrap(~ panel, scales = "free") +
+  labs(x = NULL, y = NULL)
+```
+:::
+
+::: columns
+::: {.column width="32%"}
+<div class="card-blue small">
+**A · Luôn tăng nhưng cong:** $\rho$ gần 1 vì thứ tự của $x$ và $y$ gần như trùng khớp; $r$ thấp hơn vì các điểm không nằm trên một đường thẳng.
+</div>
+:::
+::: {.column width="32%"}
+<div class="card-orange small">
+**B · Một điểm ngoại lai:** chỉ một điểm lệch hẳn xuống dưới đã kéo $r$ giảm rõ; với $\rho$, điểm đó chỉ là một cặp hạng lệch nhau nên ảnh hưởng nhỏ hơn.
+</div>
+:::
+::: {.column width="32%"}
+<div class="card-red small">
+**C · Lên rồi xuống (chữ U):** quan hệ rất chặt nhưng cả $r$ và $\rho$ đều gần 0. Hệ số gần 0 **không** có nghĩa là không có quan hệ.
+</div>
+:::
+:::
+
+## So sánh Pearson và Spearman
+
+| Tiêu chí | Pearson $r$ | Spearman $\rho$ |
+|:---|:---|:---|
+| Loại quan hệ đo được | **tuyến tính** — các điểm nằm quanh một đường thẳng | **đơn điệu** — luôn tăng hoặc luôn giảm, có thể cong (panel A) |
+| Tính trên | giá trị gốc | hạng của giá trị |
+| Ảnh hưởng của điểm ngoại lai | **lớn**: một điểm có thể kéo $r$ giảm mạnh (panel B) | **nhỏ**: điểm ngoại lai chỉ là hạng cao nhất hoặc thấp nhất |
+| Kiểu dữ liệu | hai biến định lượng | định lượng hoặc **thứ bậc** (ví dụ mức hài lòng 1–5) |
+| Quan hệ lên rồi xuống (chữ U) | không phát hiện được, $r \approx 0$ (panel C) | không phát hiện được, $\rho \approx 0$ (panel C) |
+
+::: {.card-orange .small}
+**Cách dùng trong EDA:** tính cả hai hệ số. Nếu $\rho$ cao hơn hẳn $r$ → quan hệ cong hoặc có điểm ngoại lai. Cả hai gần 0 **không** có nghĩa là hai biến không liên quan (panel C) — luôn vẽ scatter plot trước khi đọc hệ số.
+:::
+
+## Ma trận tương quan
+
+```{r}
+#| include: false
+# Thêm một biến minh họa có tương quan mạnh với chi tiêu
+set.seed(6071)
+cm_df <- data.frame(
+  "Tuổi" = eda$age, "Thu nhập" = eda$income, "Chi tiêu" = eda$spend,
+  "Số đơn/tháng" = pmax(1, round(eda$spend / 8 + rnorm(n, 0, .4))),
+  "Điểm hài lòng" = eda$satisfaction,
+  check.names = FALSE
+)
+cm <- cor(cm_df)
+cm_weak <- abs(cm[c("Tuổi", "Điểm hài lòng"), ])
+cm_weak <- max(cm_weak[cm_weak < .999])
+```
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 5
+#| fig-width: 6.6
+#| out-width: "100%"
+cm_long <- as.data.frame(as.table(cm))
+names(cm_long) <- c("v1", "v2", "r")
+lv <- colnames(cm)
+cm_long$i <- match(cm_long$v1, lv)
+cm_long$j <- match(cm_long$v2, lv)
+cm_long <- cm_long[cm_long$i >= cm_long$j, ]          # chỉ giữ nửa dưới + đường chéo
+cm_long$v1 <- factor(cm_long$v1, levels = rev(lv))
+cm_long$v2 <- factor(cm_long$v2, levels = lv)
+
+ggplot(cm_long, aes(v2, v1, fill = r)) +
+  geom_tile(colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = so(r, 2), colour = abs(r) > .6), size = 5.2, fontface = "bold") +
+  scale_fill_gradient2(low = cam, mid = "white", high = teal, midpoint = 0, limits = c(-1, 1)) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = navy), guide = "none") +
+  labs(x = NULL, y = NULL, fill = "r") +
+  theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 30, hjust = 1),
+        legend.position = "right")
+```
+:::
+::: {.column width="50%"}
+<div class="card-blue small">
+**Ma trận tương quan** <span class="tiny muted">(correlation matrix)</span> — bảng chứa hệ số tương quan của **mọi cặp biến**: ô ở hàng $i$, cột $j$ là $r$ giữa biến $i$ và biến $j$. Đường chéo luôn bằng 1; ma trận đối xứng nên chỉ cần vẽ một nửa. Dạng **heatmap**: xanh = dương, cam = âm, càng đậm thì $|r|$ càng lớn.
+</div>
+
+<div class="card-teal small">
+**Đọc hình:** chi tiêu và số đơn mỗi tháng gần như trùng thông tin ($r$ = `r so(cm["Chi tiêu", "Số đơn/tháng"], 2)`); thu nhập tương quan mức trung bình với chi tiêu (`r so(cm["Thu nhập", "Chi tiêu"], 2)`) và với số đơn (`r so(cm["Thu nhập", "Số đơn/tháng"], 2)`); tuổi và điểm hài lòng chỉ tương quan yếu với mọi biến ($|r| \le$ `r so(cm_weak, 2)`).
+</div>
+:::
+:::
+
+::: {.card-orange .small}
+**Dùng để:** sàng lọc nhanh các cặp đáng vẽ scatter plot, và phát hiện biến **trùng lặp thông tin** ($|r| > 0{,}9$). **Không dùng để kết luận:** mỗi ô chỉ là một hệ số Pearson, không thấy quan hệ cong hay điểm ngoại lai.
+:::
+
+## Biến phân loại × biến định lượng: so sánh phân phối giữa các nhóm
+
+```{r}
+#| include: false
+seg_med <- tapply(eda$spend, eda$segment, median)
+seg_iqr <- tapply(eda$spend, eda$segment, IQR)
+seg_overlap <- 100 * mean(eda$spend[eda$segment == "Cá nhân"] > seg_med[["Doanh nghiệp nhỏ"]])
+```
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 5.4
+#| fig-width: 6.6
+#| out-width: "100%"
+ggplot(eda, aes(segment, spend, fill = segment)) +
+  geom_violin(alpha = .35, colour = NA, show.legend = FALSE) +
+  geom_boxplot(width = .18, outlier.shape = NA, alpha = .8, show.legend = FALSE) +
+  stat_summary(fun = median, geom = "text", aes(label = so(after_stat(y), 1)),
+               hjust = -0.55, colour = navy, fontface = "bold", size = 4.8) +
+  scale_fill_manual(values = c(navy, orange, teal)) +
+  coord_cartesian(ylim = c(0, 90)) +
+  labs(title = "Chi tiêu theo nhóm khách hàng",
+       subtitle = "Số cạnh hộp: trung vị. Trục cắt ở 90; 4 khách chi 122–170 nằm ngoài khung",
+       x = NULL, y = "Chi tiêu (đơn vị)")
+```
+:::
+::: {.column width="48%"}
+<div class="card-blue small">
+**Câu hỏi:** chi tiêu có khác nhau giữa ba nhóm khách hàng không? Mỗi nhóm có cả một **phân phối** chi tiêu, nên ta đặt các phân phối cạnh nhau thay vì chỉ so sánh trung bình.
+</div>
+
+<div class="card-teal small">
+1. **Vị trí:** trung vị tăng dần — cá nhân `r so(seg_med[["Cá nhân"]], 1)` → gia đình `r so(seg_med[["Gia đình"]], 1)` → doanh nghiệp nhỏ `r so(seg_med[["Doanh nghiệp nhỏ"]], 1)`.
+2. **Độ phân tán:** ba hộp cao gần bằng nhau (IQR ≈ `r so(min(seg_iqr), 0)`–`r so(max(seg_iqr), 0)`): khách trong mỗi nhóm chênh lệch nhau như nhau.
+3. **Chồng lấn:** `r so(seg_overlap, 0)`% khách cá nhân vẫn chi nhiều hơn trung vị nhóm doanh nghiệp nhỏ: đây là khác biệt **điển hình**, không phải khác biệt giữa mọi cá nhân.
+</div>
+:::
+:::
+
+## Hai biến phân loại: bảng chéo
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.6
+#| fig-width: 6.6
+#| out-width: "100%"
+seg_tot <- aggregate(n ~ segment, catcat, sum)
+ggplot(catcat, aes(channel, segment, fill = n)) +
+  geom_tile(colour = "white", linewidth = 1.4) +
+  geom_text(aes(label = n), colour = navy, size = 6, fontface = "bold") +
+  geom_text(data = seg_tot, aes(x = 3.6, y = segment, label = paste0("Tổng: ", n)),
+            inherit.aes = FALSE, hjust = 0, colour = muted, size = 4.6) +
+  scale_fill_gradient(low = "#EEF2ED", high = teal, guide = "none") +
+  scale_x_discrete(expand = expansion(add = c(.5, 1.6))) +
+  labs(title = "Số khách hàng theo nhóm × kênh",
+       subtitle = "Mỗi ô: số khách hàng có đồng thời hai đặc điểm",
+       x = "Kênh giao dịch", y = NULL) +
+  theme(panel.grid = element_blank())
+```
+:::
+::: {.column width="48%"}
+<div class="card-blue small">
+**Bảng chéo** <span class="tiny muted">(contingency table, còn gọi là bảng tần số hai chiều)</span> đếm số quan sát cho **từng tổ hợp** giá trị của hai biến phân loại. Ví dụ: ô "Gia đình × Web" = `r catcat$n[catcat$segment == "Gia đình" & catcat$channel == "Web"]` nghĩa là có `r catcat$n[catcat$segment == "Gia đình" & catcat$channel == "Web"]` khách hàng **vừa** thuộc nhóm gia đình **vừa** giao dịch qua web. Khi vẽ, bảng chéo thường được tô màu theo số đếm (heatmap).
+</div>
+
+<div class="card-orange small">
+**Bẫy khi đọc số đếm:** ô đậm nhất là "Cá nhân × Ứng dụng" (`r catcat$n[catcat$segment == "Cá nhân" & catcat$channel == "Ứng dụng"]`). Điều này **chưa** cho thấy khách cá nhân chuộng ứng dụng hơn các nhóm khác: nhóm cá nhân đông nhất (`r seg_n[["Cá nhân"]]` người, gấp `r so(seg_n[["Cá nhân"]] / seg_n[["Doanh nghiệp nhỏ"]], 1)` lần nhóm doanh nghiệp nhỏ), nên **mọi** ô trên hàng này đều lớn. Số đếm phản ánh **quy mô** của nhóm; muốn so sánh **thói quen** giữa các nhóm, cần đổi sang tỷ lệ (slide sau).
+</div>
+:::
+:::
+
+## Hai biến phân loại: tỷ lệ theo hàng
+
+::: {.centered}
+```{r}
+#| fig-height: 2.9
+#| fig-width: 12
+#| out-width: "80%"
+#| fig-align: center
+# A: dữ liệu khách hàng; B: minh họa một cặp biến CÓ liên quan
+ch_lv <- c("Ứng dụng", "Web", "Cửa hàng")
+row_a <- data.frame(panel = "A · Nhóm khách hàng × kênh (dữ liệu khách hàng)",
+                    grp = catcat$segment, channel = catcat$channel, pct = catcat$within_segment)
+row_b <- data.frame(panel = "B · Nhóm tuổi × kênh (số liệu minh họa)",
+                    grp = rep(c("18–34 tuổi", "35–54 tuổi", "55+ tuổi"), each = 3),
+                    channel = rep(ch_lv, 3), pct = c(70, 20, 10, 50, 25, 25, 25, 20, 55))
+row_df <- rbind(row_a, row_b)
+row_df$channel <- factor(row_df$channel, levels = rev(ch_lv))
+row_df$grp <- factor(row_df$grp, levels = rev(unique(row_df$grp)))
+
+ggplot(row_df, aes(pct, grp, fill = channel)) +
+  geom_col(width = .7, colour = "white") +
+  geom_text(aes(label = paste0(round(pct), "%")), position = position_stack(vjust = .5),
+            colour = "white", fontface = "bold", size = 4.6) +
+  facet_wrap(~ panel, scales = "free_y") +
+  scale_fill_manual(values = c("Ứng dụng" = teal, "Web" = navy, "Cửa hàng" = cam),
+                    breaks = ch_lv) +
+  labs(x = "% trong hàng (mỗi thanh cộng lại bằng 100%)", y = NULL, fill = NULL) +
+  theme(strip.text = element_text(face = "bold", size = 13, hjust = 0),
+        legend.position = "top")
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-blue small">
+**Tỷ lệ theo hàng** <span class="tiny muted">(row percentage)</span>: chia mỗi ô của bảng chéo cho **tổng của hàng** đó, nên mỗi hàng cộng lại bằng 100%. Ví dụ: `r catcat$n[catcat$segment == "Doanh nghiệp nhỏ" & catcat$channel == "Ứng dụng"]` / `r seg_n[["Doanh nghiệp nhỏ"]]` khách doanh nghiệp nhỏ dùng ứng dụng = `r so(catcat$within_segment[catcat$segment == "Doanh nghiệp nhỏ" & catcat$channel == "Ứng dụng"], 0)`%. Bộ tỷ lệ của một nhóm gọi là **cơ cấu**: *trong* nhóm đó, mỗi kênh chiếm bao nhiêu phần trăm.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-teal small">
+**So sánh cơ cấu giữa các thanh**
+
+- **A:** ba thanh gần như giống nhau (ứng dụng chiếm `r paste(round(range(catcat$within_segment[catcat$channel == "Ứng dụng"])), collapse = "–")`% ở mọi nhóm) → loại khách hàng **không liên quan** đến kênh giao dịch.
+- **B:** cơ cấu đổi rõ theo tuổi (ứng dụng 70% ở nhóm trẻ, 25% ở nhóm 55+) → hai biến **có liên quan**.
+</div>
+:::
+:::
+
+## Nghịch lý Simpson
+
+::: {.centered}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(simpson, aes(x, y)) +
+  geom_point(aes(colour = group), alpha = .55, size = 2) +
+  scale_colour_manual(values = c(orange, teal, cam)) +
+  geom_smooth(method = "lm", se = FALSE, colour = navy, linewidth = 1.5) +
+  geom_smooth(aes(colour = group), method = "lm", se = FALSE,
+              linewidth = 1.05, show.legend = FALSE) +
+  labs(
+    title = "Số giờ dùng ứng dụng và điểm hài lòng theo nhóm tuổi",
+    subtitle = "Đường đậm: hồi quy trên toàn bộ dữ liệu; đường màu: hồi quy trong từng nhóm tuổi",
+    x = "Số giờ dùng ứng dụng mỗi tháng", y = "Điểm hài lòng",
+    colour = "Nhóm tuổi"
+  )
+```
+:::
+
+::: {.card-orange .small}
+**Nghịch lý Simpson** <span class="tiny muted">(Simpson's paradox)</span> — hiện tượng chiều của một quan hệ thay đổi khi dữ liệu được gộp lại hoặc tách theo một biến thứ ba. Trên hình, nhóm tuổi trẻ dùng ứng dụng nhiều giờ hơn nhưng chấm điểm thấp hơn, nên đường hồi quy chung có độ dốc âm; trong từng nhóm tuổi, độ dốc dương. Hai kết quả trả lời hai câu hỏi khác nhau: quan hệ trên toàn bộ khách hàng và quan hệ trong cùng một nhóm tuổi.
+:::
+
+## Small multiples: một hình lớn hay nhiều hình nhỏ
+
+::: {.centered}
+```{r}
+#| fig-height: 2.6
+#| fig-width: 12
+#| out-width: "82%"
+#| fig-align: center
+library(patchwork)
+seg_cols <- c("Cá nhân" = navy, "Gia đình" = orange, "Doanh nghiệp nhỏ" = teal)
+p_one <- ggplot(eda, aes(income, spend, colour = segment)) +
+  geom_point(alpha = .45, size = 1.5) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 1.1) +
+  scale_colour_manual(values = seg_cols, guide = "none") +
+  coord_cartesian(ylim = c(0, 80)) +
+  labs(title = "A · Một hình chung", x = "Thu nhập", y = "Chi tiêu") +
+  theme(plot.title = element_text(size = 15))
+p_multi <- ggplot(eda, aes(income, spend, colour = segment)) +
+  geom_point(alpha = .45, size = 1.2) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 1.1) +
+  facet_wrap(~ segment) +
+  scale_colour_manual(values = seg_cols, guide = "none") +
+  coord_cartesian(ylim = c(0, 80)) +
+  labs(title = "B · Small multiples: mỗi nhóm một ô, chung trục", x = "Thu nhập", y = NULL) +
+  theme(strip.text = element_text(face = "bold", size = 12), plot.title = element_text(size = 15))
+p_one + p_multi + plot_layout(widths = c(1, 2.1))
+```
+:::
+
+::: columns
+::: {.column width="44%"}
+<div class="card-blue small">
+**Small multiples** <span class="tiny muted">(Tufte, 1983)</span> — chưa có bản dịch tiếng Việt thống nhất; có thể hiểu là **"dãy biểu đồ nhỏ"**: cùng một loại biểu đồ, **cùng trục**, lặp lại cho từng nhóm con và xếp cạnh nhau.
+</div>
+:::
+::: {.column width="54%"}
+<div class="card-teal small">
+1. **Hết chồng chéo:** ở hình A, 900 điểm của ba nhóm đè lên nhau.
+2. **Đọc một lần:** mọi ô cùng cấu trúc, hiểu một ô là hiểu tất cả.
+3. **So sánh công bằng:** chung trục nên khác biệt giữa các ô là thật. Hình B: ba đường dốc như nhau, nhóm doanh nghiệp nhỏ chỉ nằm cao hơn.
+</div>
+:::
+:::
+
+## Small multiples theo hai biến phân loại
+
+::: columns
+::: {.column width="54%"}
+```{r}
+#| fig-height: 6
+#| fig-width: 7.4
+#| out-width: "100%"
+ggplot(eda, aes(income, spend)) +
+  geom_point(alpha = .28, colour = teal, size = 1.4) +
+  geom_smooth(method = "lm", se = FALSE, colour = orange) +
+  facet_grid(segment ~ channel, labeller = label_wrap_gen(width = 10)) +
+  coord_cartesian(ylim = c(0, 80)) +
+  scale_y_continuous(breaks = c(0, 40, 80)) +
+  labs(
+    title = "Thu nhập và chi tiêu: nhóm (hàng) × kênh (cột)",
+    subtitle = "Trục tung cắt ở 80; bốn khách chi tiêu cực lớn nằm ngoài khung",
+    x = "Thu nhập", y = "Chi tiêu"
+  ) +
+  theme(strip.text = element_text(size = 12, face = "bold"),
+        strip.text.y = element_text(angle = 0, hjust = 0))
+```
+:::
+::: {.column width="44%"}
+<div class="card-blue small">
+**Đọc hình:** 9 ô ứng với 9 tổ hợp nhóm × kênh. Đọc theo **hàng** để so sánh các kênh trong một nhóm, theo **cột** để so sánh các nhóm trong một kênh. Độ dốc gần như giống nhau ở cả 9 ô: quan hệ thu nhập – chi tiêu **không đổi** giữa các nhóm và kênh.
+</div>
+
+<div class="card-orange small">
+<strong>Nguyên tắc thiết kế</strong>
+
+- **Chung trục** cho mọi ô; nếu buộc dùng trục riêng thì ghi rõ.
+- **Sắp xếp các ô có chủ đích**: theo thứ tự tự nhiên hoặc theo giá trị.
+- **Số ô vừa phải**, để mỗi ô vẫn đọc được.
+</div>
+:::
+:::
+
+## Phân tích phần dư trong EDA {.tight}
+
+::: {.centered}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 11
+#| out-width: "80%"
+#| fig-align: center
+library(patchwork)
+fit <- lm(spend ~ income + age + segment, data = eda)
+eda$residual <- residuals(fit)
+res_ch <- tapply(eda$residual, eda$channel, mean)
+
+p_r1 <- ggplot(eda, aes(income, residual)) +
+  geom_hline(yintercept = 0, colour = muted) +
+  geom_point(alpha = .3, colour = teal) +
+  geom_smooth(se = FALSE, colour = orange, linewidth = 1.1) +
+  coord_cartesian(ylim = c(-25, 25)) +
+  labs(title = "Phần dư theo thu nhập",
+       subtitle = "Đường làm trơn nằm sát 0",
+       x = "Thu nhập", y = "Phần dư")
+p_r2 <- ggplot(eda, aes(channel, residual)) +
+  geom_hline(yintercept = 0, colour = muted) +
+  geom_boxplot(width = .5, fill = "#E8F0EC", colour = navy, outlier.shape = NA) +
+  coord_cartesian(ylim = c(-25, 25)) +
+  labs(title = "Phần dư theo kênh giao dịch",
+       subtitle = "Trung vị phần dư khác nhau giữa các kênh",
+       x = NULL, y = NULL)
+p_r1 + p_r2
+```
+:::
+
+::: {.card-blue .small}
+**Phần dư** <span class="tiny muted">(residual)</span> = giá trị thực tế − giá trị mô hình dự đoán. Mô hình ở đây dự đoán chi tiêu từ thu nhập, tuổi và nhóm khách hàng, **không** gồm kênh giao dịch. Phần dư theo thu nhập phân tán đều quanh 0; phần dư theo kênh lệch có hệ thống: khách dùng ứng dụng chi nhiều hơn dự đoán khoảng `r so(res_ch[["Ứng dụng"]], 1)` đơn vị, khách ở cửa hàng ít hơn khoảng `r so(-res_ch[["Cửa hàng"]], 1)`. Kết luận: biến kênh cần được đưa vào mô hình. <span class="tiny muted">(Trục tung giới hạn ở ±25; bốn khách chi tiêu cực lớn nằm ngoài khung.)</span>
+:::
+
+## Tương quan và nhân quả
+
+::: {.card-blue}
+**Tương quan** <span class="tiny muted">(correlation)</span>: hai biến thay đổi cùng nhau — biến này cao thì biến kia thường cao (hoặc thấp). **Nhân quả** <span class="tiny muted">(causation)</span>: thay đổi biến này **làm** biến kia thay đổi. Mọi biểu đồ trong EDA chỉ cho thấy tương quan; muốn kết luận nhân quả cần thiết kế nghiên cứu phù hợp, ví dụ thí nghiệm có nhóm đối chứng.
+:::
+
+::: columns
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Kết luận được</strong>
+
+Hai biến có tương quan; các nhóm khác nhau; hai chuỗi thời gian biến động cùng lúc.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Cần kiểm tra thêm</strong>
+
+Có biến thứ ba chi phối không? Mẫu được chọn thế nào? Chiều tác động có thể ngược lại không?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-red">
+<strong>Không kết luận được</strong>
+
+"X gây ra Y" chỉ dựa trên scatter plot hoặc hệ số tương quan.
+</div>
+:::
+:::
+
+## Ba lý do tương quan không phải nhân quả
+
+::: columns
+::: {.column width="46%"}
+```{r}
+#| fig-height: 5
+#| fig-width: 6.4
+#| out-width: "100%"
+# Minh họa biến gây nhiễu: nhiệt độ chi phối cả doanh số kem và số vụ đuối nước
+set.seed(6072)
+temp_c <- 24 + 7 * sin(2 * pi * (1:36) / 12) + rnorm(36, 0, 1.5)
+conf_df <- data.frame(
+  temp = temp_c,
+  icecream = 40 + 6 * temp_c + rnorm(36, 0, 12),
+  drown = 2 + .45 * temp_c + rnorm(36, 0, 1.4)
+)
+ggplot(conf_df, aes(icecream, drown, colour = temp)) +
+  geom_point(size = 3.4) +
+  scale_colour_gradient(low = "#9DB8AE", high = cam, name = "Nhiệt độ\n(°C)") +
+  labs(title = "Doanh số kem và số vụ đuối nước",
+       subtitle = paste0("36 tháng (minh họa); r = ", so(cor(conf_df$icecream, conf_df$drown), 2)),
+       x = "Doanh số kem (triệu đồng)", y = "Số vụ đuối nước") +
+  theme(legend.position = "right")
+```
+:::
+::: {.column width="52%"}
+<div class="card-orange small">
+**1 · Biến gây nhiễu** <span class="tiny muted">(confounder)</span>: biến thứ ba tác động lên cả hai biến. Trên hình, tháng càng nóng (điểm càng cam) thì càng bán nhiều kem **và** càng nhiều người đi bơi. Kem không gây đuối nước.
+</div>
+
+<div class="card-blue small">
+**2 · Nhân quả ngược chiều** <span class="tiny muted">(reverse causality)</span>: bệnh viện tuyến trên có tỷ lệ tử vong cao hơn vì nhận nhiều ca nặng, không phải vì điều trị kém.
+</div>
+
+<div class="card-teal small">
+**3 · Sai lệch chọn mẫu** <span class="tiny muted">(selection bias)</span>: khảo sát hài lòng chỉ gửi cho khách còn dùng dịch vụ, nên thiếu hẳn ý kiến của những người đã rời đi.
+</div>
+:::
+:::
+
+## Nhật ký khám phá dữ liệu
+
+| Mục | Nội dung ghi lại |
+|:---|:---------|
+| Câu hỏi | “Điểm hài lòng ở cửa hàng có khác các kênh khác không?” |
+| Biểu đồ | Phân phối điểm hài lòng theo kênh; tỷ lệ khuyết điểm hài lòng theo kênh |
+| Quan sát | Trung vị ba kênh như nhau; tỷ lệ khuyết ở cửa hàng cao gần gấp đôi hai kênh kia |
+| Cách giải thích khác | Khách chi tiêu thấp ít trả lời khảo sát hơn? Cửa hàng thu phiếu theo quy trình khác? |
+| Việc tiếp theo | So sánh tỷ lệ khuyết theo mức chi tiêu; hỏi bộ phận vận hành về quy trình thu phiếu |
+| Trạng thái | Giả thuyết, chưa phải kết luận |
+
+::: {.card-blue .small}
+Ghi lại mọi hướng đã thử để người khác làm lại được, và để phân biệt phát hiện có được sau nhiều lần thử với giả thuyết đặt ra từ trước.
+:::
+
+## Thực hành 6.1
+
+::: columns
+::: {.column width="48%"}
+<div class="card-orange">
+<strong>Yêu cầu</strong>
+
+Trên bộ dữ liệu khách hàng, trình bày **3 phát hiện** cần điều tra tiếp:
+
+1. một phát hiện về **một biến**;
+2. một **quan hệ giữa hai biến**;
+3. một quy luật **chỉ xuất hiện khi tách nhóm**.
+
+Mỗi phát hiện trình bày theo năm mục:<br>
+**Câu hỏi → Biểu đồ → Quan sát → Cách giải thích khác → Biểu đồ tiếp theo**
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Mẫu trình bày một phát hiện</strong>
+
+- **Câu hỏi:** chi tiêu có khác nhau giữa ba nhóm khách hàng không?
+- **Biểu đồ:** violin plot kèm boxplot, chi tiêu theo nhóm.
+- **Quan sát:** nhóm doanh nghiệp nhỏ có trung vị cao hơn nhóm cá nhân khoảng 12 đơn vị, trong khi độ rộng hộp (IQR) của ba nhóm gần như bằng nhau.
+- **Cách giải thích khác:** chênh lệch có thể đến từ một biến khác — ví dụ thu nhập hoặc kênh giao dịch — chứ không phải từ bản thân loại khách hàng; cần kiểm tra trước khi kết luận.
+- **Biểu đồ tiếp theo:** scatter plot thu nhập – chi tiêu, tách theo nhóm bằng small multiples.
+</div>
+:::
+:::
+
+# 6.2 Trực quan hóa dữ liệu khuyết
+
+## Dữ liệu khuyết và cấu trúc khuyết
+
+::: {.card-teal}
+**Dữ liệu khuyết** <span class="tiny muted">(missing data)</span> — ô không có giá trị; phần mềm thường hiển thị là NA. **Cấu trúc khuyết** <span class="tiny muted">(missingness pattern)</span> — ô khuyết nằm ở **biến nào, bản ghi nào, nhóm nào, thời điểm nào**. Cấu trúc này cho biết dữ liệu đã được thu thập ra sao, và việc bỏ các ô khuyết có làm lệch kết quả hay không.
+:::
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue small">
+<strong>Nguyên nhân thường gặp</strong>
+
+- không đo được hoặc không áp dụng;
+- người trả lời từ chối;
+- thiết bị đo hỏng; ghép bảng thất bại;
+- thay đổi quy trình; lỗi nhập liệu.
+
+Mỗi nguyên nhân đòi hỏi một cách xử lý khác nhau.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-orange small">
+<strong>Bốn khía cạnh cần trực quan hóa</strong>
+
+1. tỷ lệ khuyết theo biến;
+2. vị trí ô khuyết theo bản ghi;
+3. tổ hợp các biến cùng khuyết;
+4. tỷ lệ khuyết theo nhóm.
+
+Nguyên nhân khuyết không xác định được từ dữ liệu; cần đối chiếu với quy trình thu thập.
+</div>
+:::
+:::
+
+<div class="source">Tierney & Cook (2023), Journal of Statistical Software.</div>
+
+## Mã thay thế cho giá trị khuyết
+
+::: {.centered}
+```{r}
+#| fig-height: 2.8
+#| fig-width: 12
+#| out-width: "80%"
+#| fig-align: center
+# Minh họa: 5% ô thu nhập được nhập là -999 thay vì để trống
+set.seed(6073)
+inc_code <- eda$income
+inc_code[sample(n, round(.05 * n))] <- -999
+sent_df <- rbind(
+  data.frame(panel = paste0("A · Đọc -999 như số thật: trung bình = ", so(mean(inc_code), 1)),
+             value = inc_code),
+  data.frame(panel = paste0("B · Đổi -999 thành ô khuyết: trung bình = ",
+                            so(mean(inc_code[inc_code != -999]), 1)),
+             value = inc_code[inc_code != -999])
+)
+ggplot(sent_df, aes(value)) +
+  geom_histogram(bins = 40, fill = teal, colour = "white") +
+  facet_wrap(~ panel, scales = "free_x") +
+  labs(x = "Thu nhập", y = "Số khách hàng") +
+  theme(strip.text = element_text(face = "bold", size = 13, hjust = 0))
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-red small">
+**Mã thay thế** <span class="tiny muted">(sentinel value)</span> — giá trị quy ước dùng để ghi "không có số liệu", như `-999`, `9999`, `0`, "unknown", "?". Phần mềm không biết quy ước này nên đọc chúng như **số liệu thật**: ở hình A, 45 ô −999 tạo một cột riêng ở xa bên trái, kéo trung bình thu nhập xuống thành số âm.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-orange small">
+**Cách xử lý:** trước khi phân tích, liệt kê mọi mã mang nghĩa "không có số liệu" và đổi thành ô khuyết (hình B). Phân biệt với ô trống **hợp lệ**: cột "số con dưới 6 tuổi" của một hộ không có con để trống là đúng, không phải dữ liệu bị mất.
+</div>
+:::
+:::
+
+## Tỷ lệ khuyết theo biến
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+# Nhãn tiếng Việt cho tên cột, dùng cho các hình dữ liệu khuyết
+var_vi <- c(age = "Tuổi", income = "Thu nhập", spend = "Chi tiêu",
+            satisfaction = "Điểm hài lòng", segment = "Nhóm khách hàng", channel = "Kênh")
+ggplot(miss_summary, aes(pct_missing, variable)) +
+  geom_col(fill = teal, width = .68) +
+  geom_text(
+    aes(label = paste0(so(pct_missing, 1), "%")),
+    hjust = -0.15, colour = navy, size = 5
+  ) +
+  scale_y_discrete(labels = var_vi) +
+  expand_limits(x = max(miss_summary$pct_missing) * 1.2) +
+  labs(
+    title = "Tỷ lệ ô khuyết theo biến",
+    x = "Tỷ lệ ô khuyết (%)", y = NULL
+  )
+```
+:::
+
+::: {.card-blue .small}
+Tỷ lệ khuyết theo biến cho biết mức độ khuyết nhưng không cho biết các ô khuyết phân bố ra sao: một biến khuyết 3% vẫn gây sai lệch nếu các ô khuyết tập trung vào một nhóm quan trọng.
+:::
+
+## Vị trí ô khuyết theo bản ghi
+
+::: {.centered}
+```{r}
+#| fig-height: 3.6
+#| fig-width: 9.0
+#| out-width: "72%"
+#| fig-align: center
+ggplot(miss_matrix, aes(id, variable, fill = missing)) +
+  geom_tile(height = .88) +
+  scale_fill_manual(
+    values = c(`FALSE` = "#ECE9E1", `TRUE` = orange),
+    labels = c("Có dữ liệu", "Thiếu")
+  ) +
+  scale_y_discrete(labels = var_vi) +
+  labs(
+    title = "Ma trận khuyết của 160 bản ghi đầu tiên",
+    subtitle = "Mỗi cột dọc là một bản ghi, mỗi hàng là một biến; ô màu đậm là ô khuyết",
+    x = "Bản ghi", y = NULL, fill = NULL
+  ) +
+  theme(panel.grid = element_blank())
+```
+:::
+
+::: {.card-blue .small}
+Ba dạng cần để ý: **mảng liền** — nhiều bản ghi liên tiếp cùng khuyết, thường do một lô dữ liệu bị lỗi; **sọc đều** — khuyết lặp lại theo chu kỳ, thường do quy trình (ví dụ cứ cuối tuần thì không ghi); **cột dọc đặc** — một bản ghi khuyết gần hết các biến. Trên hình, các ô khuyết nằm rải rác, không có dạng nào trong ba dạng trên.
+:::
+
+## Tổ hợp các biến cùng khuyết
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(combo_df, aes(n, pattern)) +
+  geom_col(fill = teal, width = .68) +
+  geom_text(aes(label = n), hjust = -0.12, colour = navy, size = 4.8) +
+  expand_limits(x = max(combo_df$n) * 1.16) +
+  labs(
+    title = "Số bản ghi theo tổ hợp biến khuyết",
+    subtitle = "Bảy tổ hợp thường gặp nhất trong 900 bản ghi",
+    x = "Số bản ghi", y = NULL
+  )
+```
+:::
+
+::: {.card-blue .small}
+Trong dữ liệu này, hầu hết bản ghi có ô khuyết chỉ khuyết **một** biến; các tổ hợp hai biến rất hiếm (nhiều nhất `r max(combo_df$n[grepl("\\+", combo_df$pattern)])` bản ghi), cho thấy ba biến khuyết gần như độc lập. Nếu hai biến thường khuyết cùng lúc, nhiều khả năng chúng có chung một nguồn hoặc một bước nhập liệu.
+:::
+
+## Tỷ lệ khuyết theo nhóm
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(miss_by_channel, aes(channel, pct, fill = variable)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c(income = navy, spend = teal, satisfaction = cam), labels = var_vi) +
+  labs(
+    title = "Tỷ lệ ô khuyết theo kênh giao dịch",
+    subtitle = "Ba biến có ô khuyết: thu nhập, chi tiêu, điểm hài lòng",
+    x = NULL, y = "Tỷ lệ ô khuyết (%)", fill = "Biến"
+  )
+```
+:::
+
+::: {.card-blue .small}
+**Tập bản ghi đầy đủ** <span class="tiny muted">(complete cases)</span> — phần dữ liệu còn lại sau khi xóa mọi dòng có ô khuyết. Trên hình, điểm hài lòng khuyết nhiều nhất ở kênh cửa hàng (`r so(miss_by_channel$pct[miss_by_channel$channel == "Cửa hàng" & miss_by_channel$variable == "satisfaction"], 1)`%), chi tiêu khuyết nhiều nhất ở kênh web (`r so(miss_by_channel$pct[miss_by_channel$channel == "Web" & miss_by_channel$variable == "spend"], 1)`%). Nếu chỉ dùng tập bản ghi đầy đủ, khách của hai kênh này sẽ **bị thiếu đại diện**: họ chiếm tỷ lệ trong dữ liệu còn lại thấp hơn thực tế.
+:::
+
+## Cơ chế khuyết: MCAR, MAR, MNAR
+
+::: {.centered}
+```{r}
+#| fig-height: 2.9
+#| fig-width: 12
+#| out-width: "80%"
+#| fig-align: center
+# Minh họa: cùng một bộ dữ liệu đầy đủ, ô thu nhập bị khuyết theo ba cơ chế khác nhau
+set.seed(6074)
+mech_lab <- c("MCAR: khuyết ngẫu nhiên", "MAR: người trẻ hay bỏ trống", "MNAR: thu nhập cao hay bỏ trống")
+p_mcar <- rep(.2, n)
+p_mar <- plogis(-1.4 + .09 * (35 - eda$age))
+p_mnar <- plogis(-1.4 + .14 * (eda$income - 25))
+mech_df <- do.call(rbind, Map(function(p, lab) {
+  data.frame(panel = lab, age = eda$age, income = eda$income, miss = runif(n) < p)
+}, list(p_mcar, p_mar, p_mnar), mech_lab))
+mech_df$panel <- factor(mech_df$panel, levels = mech_lab)
+mech_df <- mech_df[order(mech_df$miss), ]
+
+ggplot(mech_df, aes(age, income, colour = miss)) +
+  geom_point(size = 1.5, alpha = .75) +
+  facet_wrap(~ panel) +
+  scale_colour_manual(values = c(`FALSE` = "#C9CCC6", `TRUE` = cam),
+                      labels = c("Có số liệu", "Bị khuyết"), name = NULL) +
+  coord_cartesian(ylim = c(0, 60)) +
+  labs(x = "Tuổi", y = "Thu nhập (giá trị thật)") +
+  theme(strip.text = element_text(face = "bold", size = 13, hjust = 0), legend.position = "right")
+```
+:::
+
+| Cơ chế | Khả năng một ô bị khuyết phụ thuộc vào | Ví dụ |
+|---|---|---|
+| **MCAR** <span class="tiny muted">(missing completely at random)</span> | không phụ thuộc vào gì | phiếu khảo sát thất lạc khi vận chuyển |
+| **MAR** <span class="tiny muted">(missing at random)</span> | một biến **quan sát được** (tuổi) | người trẻ hay bỏ trống mục thu nhập |
+| **MNAR** <span class="tiny muted">(missing not at random)</span> | chính **giá trị bị mất** (thu nhập) | người thu nhập cao ngại khai thu nhập |
+
+## Biểu đồ cho biết gì về cơ chế khuyết
+
+::: {.card-blue}
+Hình ở slide trước vẽ **giá trị thật** của cả những ô bị khuyết — điều không bao giờ có được với dữ liệu thực tế: ta chỉ thấy các điểm màu xám. Vì vậy ba cơ chế là **giả định** về cách dữ liệu được tạo ra, không đọc trực tiếp được từ biểu đồ.
+:::
+
+::: columns
+::: {.column width="32%"}
+<div class="card-teal small">
+**Bác bỏ được MCAR:** nếu tỷ lệ khuyết khác nhau rõ giữa các nhóm (ví dụ người trẻ khuyết nhiều hơn), dữ liệu chắc chắn không khuyết hoàn toàn ngẫu nhiên.
+</div>
+:::
+::: {.column width="32%"}
+<div class="card-orange small">
+**Không phân biệt được MAR và MNAR:** thông tin cần để phân biệt nằm ở chính các giá trị đã mất, mà ta không thấy.
+</div>
+:::
+::: {.column width="32%"}
+<div class="card-red small">
+**Không thấy quy luật ≠ MCAR:** chỉ kết luận "chưa bác bỏ được MCAR"; dữ liệu vẫn có thể khuyết theo một biến chưa được đo.
+</div>
+:::
+:::
+
+## Bản ghi khuyết trong scatter plot
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+complete_xy <- eda_miss[!is.na(eda_miss$income) & !is.na(eda_miss$spend), ]
+
+ggplot(complete_xy, aes(income, spend)) +
+  geom_point(alpha = .33, colour = teal) +
+  labs(
+    title = "Thu nhập và chi tiêu (chỉ gồm bản ghi đủ hai biến)",
+    subtitle = paste0("Hiển thị ", nrow(complete_xy), "/", nrow(eda_miss),
+                      " bản ghi; số bản ghi bị loại cần được ghi rõ trên hình"),
+    x = "Thu nhập", y = "Chi tiêu"
+  )
+```
+:::
+
+::: {.card-red .small}
+Khi một trong hai biến khuyết, phần mềm vẽ đồ thị loại bỏ bản ghi đó và chỉ đưa ra cảnh báo trong cửa sổ lệnh. Do đó, số bản ghi được biểu diễn cần được ghi trên hình, như ở phụ đề trên.
+:::
+
+## Đánh dấu ô khuyết thành một biến (shadow matrix)
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+shadow <- data.frame(
+  age = eda_miss$age,
+  spend = eda_miss$spend,
+  income_status = factor(
+    ifelse(is.na(eda_miss$income), "Thu nhập khuyết", "Thu nhập có số liệu")
+  )
+)
+shadow <- shadow[!is.na(shadow$spend), ]
+shadow <- shadow[order(shadow$income_status == "Thu nhập khuyết"), ]   # vẽ điểm khuyết sau cùng
+
+ggplot(shadow, aes(age, spend, colour = income_status, size = income_status)) +
+  geom_point(alpha = .7) +
+  scale_colour_manual(values = c("Thu nhập có số liệu" = "#C9CCC6", "Thu nhập khuyết" = cam)) +
+  scale_size_manual(values = c("Thu nhập có số liệu" = 1.6, "Thu nhập khuyết" = 2.6), guide = "none") +
+  coord_cartesian(ylim = c(0, 80)) +
+  labs(
+    title = "Tuổi và chi tiêu theo tình trạng khuyết thu nhập",
+    subtitle = "Bản ghi khuyết thu nhập vẫn có giá trị tuổi và chi tiêu",
+    x = "Tuổi", y = "Chi tiêu", colour = NULL
+  )
+```
+:::
+
+::: {.card-blue .small}
+**Shadow matrix** <span class="tiny muted">(Tierney & Cook, 2023; chưa có thuật ngữ tiếng Việt thống nhất)</span> — với mỗi cột dữ liệu, thêm một cột chỉ nhận hai giá trị *khuyết* / *có số liệu*. Cột mới là một biến phân loại, nên dùng được để tô màu hay tách nhóm trên mọi biểu đồ. Trên hình, cột "thu nhập khuyết" được dùng để tô màu: điểm cam dồn về phía tuổi trẻ — khoảng `r round(100 * mean(is.na(eda_miss$income[eda_miss$age < 35])))`% khách dưới 35 tuổi khuyết thu nhập, so với `r round(100 * mean(is.na(eda_miss$income[eda_miss$age >= 35])))`% ở nhóm từ 35 tuổi trở lên.
+:::
+
+## Điền khuyết và ảnh hưởng đến phân phối {.tight}
+
+::: columns
+::: {.column width="49%"}
+```{r}
+#| fig-height: 2.9
+#| fig-width: 6.4
+income_obs <- eda_miss$income
+med_inc <- median(income_obs, na.rm = TRUE)
+income_imp <- ifelse(is.na(income_obs), med_inc, income_obs)
+
+imp_df <- rbind(
+  data.frame(value = income_obs[!is.na(income_obs)], type = "Giá trị quan sát được"),
+  data.frame(value = income_imp, type = "Sau khi điền bằng trung vị")
+)
+imp_df$type <- factor(imp_df$type, levels = c("Giá trị quan sát được", "Sau khi điền bằng trung vị"))
+
+ggplot(imp_df, aes(value, after_stat(density), fill = type)) +
+  geom_histogram(bins = 34, alpha = .5, position = "identity", colour = "white") +
+  scale_fill_manual(values = c("Giá trị quan sát được" = teal, "Sau khi điền bằng trung vị" = "#D95F02")) +
+  labs(
+    title = "Phân phối thu nhập trước và sau khi điền",
+    subtitle = "Điền bằng trung vị tạo một cột nhô cao tại trung vị",
+    x = "Thu nhập", y = "Mật độ", fill = NULL
+  )
+```
+:::
+::: {.column width="49%"}
+```{r}
+#| fig-height: 2.9
+#| fig-width: 6.4
+imp_points <- data.frame(
+  age = eda_miss$age,
+  income = income_imp,
+  status = factor(ifelse(is.na(income_obs), "Giá trị đã điền", "Giá trị quan sát được"),
+                  levels = c("Giá trị quan sát được", "Giá trị đã điền"))
+)
+imp_points <- imp_points[order(imp_points$status), ]
+
+ggplot(imp_points, aes(age, income, colour = status, alpha = status, size = status)) +
+  geom_point() +
+  scale_colour_manual(values = c("Giá trị quan sát được" = teal, "Giá trị đã điền" = "#D95F02")) +
+  scale_alpha_manual(values = c("Giá trị quan sát được" = .35, "Giá trị đã điền" = .9)) +
+  scale_size_manual(values = c("Giá trị quan sát được" = 1.8, "Giá trị đã điền" = 2.4)) +
+  labs(
+    title = "Giá trị quan sát và giá trị đã điền",
+    subtitle = "Điểm cam: giá trị điền, nằm trên một đường ngang",
+    x = "Tuổi", y = "Thu nhập", colour = NULL, alpha = NULL, size = NULL
+  )
+```
+:::
+:::
+
+::: {.card-orange .small}
+**Điền khuyết** <span class="tiny muted">(imputation)</span> — thay mỗi ô khuyết bằng một giá trị ước lượng. Điền cùng một giá trị (như trung vị) cho mọi ô sẽ: (1) tạo một **đỉnh giả** tại giá trị điền (hình trái); (2) làm dữ liệu **ít phân tán hơn thực tế** — khoảng tin cậy hẹp quá mức, tương quan bị kéo về 0; (3) trộn giá trị điền vào giá trị đo nếu không giữ cột đánh dấu (hình phải: điểm cam xếp thành một đường ngang). Cách tốt hơn: **điền bội** <span class="tiny muted">(multiple imputation)</span> — tạo nhiều bộ dữ liệu điền khác nhau rồi tổng hợp kết quả.
+:::
+
+## Tỷ lệ khuyết theo thời gian
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+set.seed(6068)
+quality_month <- data.frame(
+  date = seq(as.Date("2025-01-01"), by = "month", length.out = 18)
+)
+quality_month$pct_missing <- pmax(
+  0,
+  c(rnorm(8, 3, .8), rnorm(5, 12, 1.8), rnorm(5, 5, 1))
+)
+
+ggplot(quality_month, aes(date, pct_missing)) +
+  geom_line(linewidth = 1.2, colour = teal) +
+  geom_point(size = 2.5, colour = teal) +
+  geom_vline(xintercept = as.Date("2025-09-01"),
+             linetype = "dashed", colour = orange) +
+  labs(
+    title = "Tỷ lệ ô khuyết theo tháng, 01/2025–06/2026",
+    subtitle = "Nét đứt: tháng 09/2025, đầu giai đoạn tỷ lệ khuyết tăng",
+    x = NULL, y = "Tỷ lệ ô khuyết (%)"
+  )
+```
+:::
+
+::: {.card-blue .small}
+Tỷ lệ khuyết khoảng 2–5% trong tám tháng đầu, khoảng 8–13% trong giai đoạn 09/2025–01/2026, khoảng 4–6% sau đó. Một giai đoạn tăng kéo dài như vậy thường gắn với thay đổi quy trình (thiết bị đo, biểu mẫu, kết nối, quy định nghiệp vụ) và cần được đối chiếu với bộ phận vận hành.
+:::
+
+## Câu hỏi kiểm tra mục 6.2 {.smaller}
+
+```{=html}
+<div class="quiz-container" data-correct="A" data-explanation="Chính xác! Tỷ lệ khuyết khác hẳn giữa các nhóm tuổi là bằng chứng phản bác giả định MCAR, và nếu xóa các dòng khuyết thì khách hàng trẻ sẽ bị đại diện thiếu. Phương án B sai: biểu đồ không phân biệt được MAR với MNAR, vì thông tin cần để phân biệt nằm đúng ở các giá trị đã mất — khả năng khuyết có thể vẫn phụ thuộc vào chính mức thu nhập. Phương án C cũng là một giả thuyết, không phải điều đọc được từ hình. Phương án D sai vì tỷ lệ khuyết chung nhỏ không làm cho việc điền trở nên an toàn: điền trung vị vẫn tạo đỉnh nhân tạo và làm co phương sai, và ở đây các ô khuyết lại tập trung ở một nhóm.">
+  <div class="quiz-badge">CÂU HỎI 01 / 02</div>
+  <div class="quiz-prompt">
+    Shadow matrix (cột đánh dấu khuyết) cho thấy tỷ lệ khuyết thu nhập ở khách hàng dưới 35 tuổi cao gấp nhiều lần nhóm từ 35 tuổi trở lên; tỷ lệ khuyết chung của biến thu nhập khoảng 5%. Kết luận nào sau đây đúng?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Giả định MCAR bị bác bỏ; nếu xóa các dòng khuyết, nhóm khách hàng trẻ sẽ bị đại diện thiếu trong các con số tính sau đó</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Dữ liệu chắc chắn thuộc cơ chế MAR, vì khả năng khuyết phụ thuộc vào tuổi — một biến quan sát được</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Dữ liệu thuộc cơ chế MNAR, vì người trẻ thường có thu nhập thấp và ngại khai thu nhập</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Có thể điền bằng trung vị một cách an toàn, vì tỷ lệ khuyết chung chỉ khoảng 5%</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 6.3 Trực quan hóa dữ liệu chuỗi thời gian và không gian
+
+## 6.3.1 Đặc điểm của dữ liệu chuỗi thời gian
+
+::: {.card-blue}
+Trục thời gian khác một trục số thông thường ở bốn điểm: **thứ tự** (2020 luôn trước 2021); **khoảng cách không đều** (các tháng dài ngắn khác nhau); **tính chu kỳ** (tháng 12 năm nay giống tháng 12 năm trước hơn tháng 6 cùng năm); **bối cảnh** (mỗi mốc thời gian gắn với sự kiện thực tế).
+:::
+
+::: {.card-teal .small}
+Các thành phần thường tìm trên một chuỗi thời gian:
+
+- **Xu hướng** <span class="tiny muted">(trend)</span>: hướng đi dài hạn — tăng, giảm hay đi ngang.
+- **Mùa** <span class="tiny muted">(seasonality)</span>: dao động lặp lại theo chu kỳ cố định — năm, tuần, ngày.
+- **Chu kỳ** <span class="tiny muted">(cycle)</span>: lên xuống không có độ dài cố định, như chu kỳ kinh tế.
+- **Thay đổi cấu trúc** <span class="tiny muted">(structural break)</span>: mức hoặc xu hướng đổi đột ngột tại một thời điểm.
+- **Tự tương quan** <span class="tiny muted">(autocorrelation)</span>: giá trị kỳ này liên quan đến giá trị các kỳ trước.
+
+<span class="tiny muted">Hyndman & Athanasopoulos, Forecasting: Principles and Practice 3e, Ch. 2–3.</span>
+:::
+
+## Time plot
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(ts_df, aes(date, value)) +
+  geom_line(linewidth = 1.1, colour = teal) +
+  labs(
+    title = "Chuỗi giá trị theo tháng, 2020–2026 (dữ liệu mô phỏng)",
+    x = NULL, y = "Giá trị"
+  )
+```
+:::
+
+::: {.card-blue .small}
+**Time plot** — biểu đồ đường với trục hoành là thời gian. Các thành phần đọc được trên hình: **xu hướng** tăng đều trong giai đoạn 2020–2026; **mùa** — dao động lặp lại theo chu kỳ 12 tháng; **thay đổi cấu trúc** — mức nền tăng một bậc từ giữa năm 2024.
+:::
+
+## Khoảng trống dữ liệu trong line chart
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(ts_gap, aes(date, value)) +
+  geom_line(linewidth = 1.1, colour = teal, na.rm = FALSE) +
+  geom_point(size = 2.1, colour = teal, na.rm = TRUE) +
+  labs(
+    title = "Đường đứt đoạn ở những tháng không có số liệu",
+    subtitle = "Ba tháng không có số liệu (08–09/2022 và 03/2025) tạo ra hai chỗ hở trên đường",
+    x = NULL, y = "Giá trị"
+  )
+```
+:::
+
+::: {.card-red .small}
+Đoạn thẳng nối hai điểm liên tiếp ngầm nói rằng giá trị thay đổi đều đặn giữa hai lần đo. Điều đó chỉ đúng khi không có gì bị bỏ sót ở giữa. Nếu có tháng không có số liệu, nối thẳng qua sẽ **bịa ra** các giá trị không ai đo được. Cách đúng: để đường **đứt đoạn** tại các tháng thiếu, như trên hình, và ghi chú lý do nếu biết.
+:::
+
+## Seasonal plot
+
+::: columns
+::: {.column width="56%"}
+```{r}
+#| fig-height: 5
+#| fig-width: 7.6
+#| out-width: "100%"
+ggplot(pm_hanoi, aes(month, pm25, group = year, colour = year)) +
+  geom_line(alpha = .8, linewidth = 1) +
+  geom_point(alpha = .7, size = 1.6) +
+  scale_x_continuous(breaks = 1:12) +
+  scale_colour_manual(values = grDevices::hcl.colors(8, "Teal")[1:6]) +
+  labs(
+    title = "PM2.5 trung bình tháng tại Hà Nội, 2018–2023",
+    subtitle = "Mỗi đường là một năm; trục hoành là tháng trong năm",
+    x = "Tháng", y = expression(PM[2.5]~(mu*g/m^3)), colour = "Năm"
+  ) +
+  theme(legend.position = "right")
+```
+:::
+::: {.column width="42%"}
+<div class="card-blue small">
+**Seasonal plot** — cắt chuỗi thời gian thành từng năm rồi vẽ chồng các năm lên cùng một trục **tháng 1 → tháng 12**. Nếu có quy luật mùa, các đường sẽ có cùng hình dạng.
+</div>
+
+<div class="card-teal small">
+**Đọc hình:** sáu đường gần như trùng nhau — bụi cao nhất tháng 12–2 (khoảng 53–63 µg/m³), thấp nhất tháng 6–8, đặc biệt tháng 7 (khoảng 13–19 µg/m³). Chính sự **lặp lại qua sáu năm** mới là bằng chứng của quy luật mùa; một năm đơn lẻ không đủ để kết luận.
+</div>
+:::
+:::
+
+## Phân rã chuỗi thời gian
+
+::: columns
+::: {.column width="54%"}
+```{r}
+#| fig-height: 5.6
+#| fig-width: 7.4
+#| out-width: "100%"
+ts_obj <- stats::ts(ts_df$value, start = c(2020, 1), frequency = 12)
+dec <- stats::stl(ts_obj, s.window = "periodic")
+comp <- as.data.frame(dec$time.series)
+
+dec_df <- rbind(
+  data.frame(date = ts_df$date, part = "1 · Dữ liệu gốc",    value = ts_df$value),
+  data.frame(date = ts_df$date, part = "2 · Xu hướng",       value = comp$trend),
+  data.frame(date = ts_df$date, part = "3 · Thành phần mùa", value = comp$seasonal),
+  data.frame(date = ts_df$date, part = "4 · Phần còn lại",   value = comp$remainder)
+)
+dec_df$part <- factor(dec_df$part, levels = unique(dec_df$part))
+
+ggplot(dec_df, aes(date, value)) +
+  geom_line(colour = teal, linewidth = .85) +
+  facet_wrap(~ part, ncol = 1, scales = "free_y") +
+  scale_y_continuous(breaks = scales::breaks_pretty(n = 3)) +
+  labs(x = NULL, y = NULL)
+```
+:::
+::: {.column width="44%"}
+<div class="card-blue small">
+**Phân rã** <span class="tiny muted">(decomposition)</span> — tách chuỗi gốc thành ba phần **cộng lại đúng bằng** dữ liệu gốc:
+
+$$y_t = T_t + S_t + R_t$$
+
+$T_t$ — **xu hướng**, $S_t$ — **thành phần mùa** (lặp lại mỗi 12 tháng), $R_t$ — **phần còn lại** (những gì xu hướng và mùa không giải thích được). Hình dùng phương pháp STL <span class="tiny muted">(Cleveland và cộng sự, 1990)</span>.
+</div>
+
+<div class="card-orange small">
+**Lưu ý:** xu hướng của STL là một đường trơn, nên bước nhảy mức giữa năm 2024 bị làm mềm thành một đoạn dốc hơn. Thay đổi đột ngột cần được đọc trên time plot.
+</div>
+:::
+:::
+
+## Phân rã cộng tính và phân rã nhân tính
+
+::: {.centered}
+```{r}
+#| fig-height: 2.6
+#| fig-width: 12
+#| out-width: "78%"
+#| fig-align: center
+# Minh họa: biên độ mùa cố định và biên độ mùa tăng theo mức của chuỗi
+t_ill <- 1:72
+base_ill <- 100 + 2.5 * t_ill
+season_ill <- sin(2 * pi * t_ill / 12)
+amp_df <- rbind(
+  data.frame(t = t_ill, y = base_ill + 25 * season_ill,
+             panel = "A · Cộng tính: dao động mùa luôn ±25"),
+  data.frame(t = t_ill, y = base_ill * (1 + .2 * season_ill),
+             panel = "B · Nhân tính: dao động mùa luôn ±20% mức nền")
+)
+ggplot(amp_df, aes(t, y)) +
+  geom_line(colour = teal, linewidth = 1) +
+  geom_line(aes(y = rep(base_ill, 2)), colour = muted, linetype = "dashed") +
+  facet_wrap(~ panel) +
+  labs(x = "Tháng", y = NULL) +
+  theme(strip.text = element_text(face = "bold", size = 13, hjust = 0))
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-blue small">
+**Cộng tính** <span class="tiny muted">(additive)</span>: $y_t = T_t + S_t + R_t$. Dùng khi **biên độ mùa không đổi** dù chuỗi tăng (hình A). Ví dụ: nhiệt độ tháng 1 luôn thấp hơn trung bình năm khoảng 5 °C.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-teal small">
+**Nhân tính** <span class="tiny muted">(multiplicative)</span>: $y_t = T_t \times S_t \times R_t$. Dùng khi **biên độ mùa lớn dần theo mức của chuỗi** (hình B). Ví dụ: hành khách dịp Tết luôn cao hơn mức nền khoảng 30%. Thực hiện bằng cách lấy logarit của chuỗi rồi phân rã cộng tính.
+</div>
+:::
+:::
+
+## Tỷ lệ khung hình
+
+::: {.centered}
+```{r}
+#| fig-height: 3.1
+#| fig-width: 9.8
+#| out-width: "75%"
+#| fig-align: center
+library(patchwork)
+
+p_ar <- ggplot(ts_df, aes(date, value)) +
+  geom_line(colour = teal, linewidth = .8) +
+  labs(x = NULL, y = NULL)
+
+p1 <- p_ar + labs(title = "Khung dẹt (cao : rộng = 1 : 4)", subtitle = "Xu hướng trông phẳng hơn") +
+  scale_x_date(breaks = as.Date(c("2020-01-01", "2023-01-01", "2026-01-01")), date_labels = "%Y") +
+  theme(aspect.ratio = .25, plot.title = element_text(size = 14, face = "bold"))
+
+p2 <- p_ar + labs(title = "Khung gần vuông", subtitle = "Dao động trông mạnh hơn") +
+  scale_x_date(breaks = as.Date(c("2021-01-01", "2025-01-01")), date_labels = "%Y") +
+  theme(aspect.ratio = 0.95, plot.title = element_text(size = 14, face = "bold"))
+
+p1 + p2 + plot_layout(widths = c(1.3, 1))
+```
+:::
+
+::: {.card-blue}
+Với cùng một dữ liệu, tỷ lệ khung hình khác nhau tạo ấn tượng khác nhau về độ dốc của xu hướng và độ lớn của dao động. Nguyên tắc **banking to 45°** (Cleveland): chọn tỷ lệ khung sao cho các đoạn có độ dốc quan trọng nghiêng khoảng 45°, góc mà mắt người so sánh độ dốc chính xác nhất. Tỷ lệ khung hình cần được chọn và ghi lại như một quyết định thiết kế.
+:::
+
+## Seasonal subseries plot
+
+::: {.centered}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 9.5
+#| out-width: "75%"
+#| fig-align: center
+yr_lab <- sort(unique(as.character(ts_df$year)))
+ggplot(ts_df, aes(year, value, group = 1)) +
+  geom_line(colour = teal, alpha = .6) +
+  geom_point(colour = teal, size = 1.5) +
+  geom_hline(
+    data = season_means,
+    aes(yintercept = value),
+    colour = "#D95F02", linewidth = .8
+  ) +
+  # nrow = 2 cho panel rộng gần gấp đôi, và chỉ đánh dấu năm đầu/năm cuối
+  # để nhãn trục x đọc được trên máy chiếu.
+  facet_wrap(~month, nrow = 2, scales = "free_x") +
+  scale_x_discrete(breaks = yr_lab[c(1, length(yr_lab))]) +
+  scale_y_continuous(breaks = c(100, 150)) +
+  labs(
+    title = "Seasonal subseries: 12 tháng theo dõi qua các năm",
+    subtitle = "Mỗi ô là một tháng; đường ngang màu cam là trung bình của riêng tháng đó",
+    x = "Năm", y = "Giá trị"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1, size = 9),
+    axis.text.y = element_text(size = 11),
+    plot.title = element_text(size = 16)
+  )
+```
+:::
+
+::: {.card-blue .small}
+Mỗi ô tương ứng một tháng; các điểm trong ô là giá trị của tháng đó qua các năm, đường ngang là trung bình của tháng. Biểu đồ cho phép so sánh mức trung bình giữa các tháng (các đường ngang) và xu hướng trong từng tháng (độ dốc trong mỗi ô).
+:::
+
+## Lag plot
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(lag1_df, aes(lag, current)) +
+  geom_point(alpha = .55, colour = teal, size = 2.2) +
+  geom_smooth(method = "lm", se = FALSE, colour = orange) +
+  labs(
+    title = "Lag plot với độ trễ 1 tháng",
+    subtitle = "Trục hoành: giá trị tháng t − 1; trục tung: giá trị tháng t",
+    x = "Giá trị tháng trước", y = "Giá trị tháng này"
+  )
+```
+:::
+
+::: {.card-blue .small}
+**Độ trễ** <span class="tiny muted">(lag)</span> — khoảng cách thời gian giữa hai quan sát được so sánh. **Lag plot** ghép mỗi giá trị với giá trị cách nó $k$ kỳ về trước rồi vẽ thành scatter plot. Các điểm càng bám sát một đường thì giá trị hiện tại càng đoán được từ giá trị quá khứ. Ở đây ($k = 1$), tháng trước cao thì tháng này cũng cao: hai tháng liền nhau tương quan dương mạnh.
+:::
+
+## Hàm tự tương quan (ACF) {.advanced}
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(acf_df, aes(lag, acf)) +
+  geom_hline(yintercept = 0, colour = muted) +
+  geom_segment(aes(xend = lag, yend = 0), linewidth = 1.2, colour = teal) +
+  geom_point(size = 2.5, colour = teal) +
+  labs(
+    title = "Hàm tự tương quan (ACF) của chuỗi tháng",
+    subtitle = "Mỗi cột: tương quan của chuỗi với chính nó ở một độ trễ; các cột giảm chậm do xu hướng",
+    x = "Độ trễ (tháng)", y = "Hệ số tự tương quan"
+  )
+```
+:::
+
+::: {.card-blue .small}
+**Hệ số tự tương quan ở độ trễ $k$** = hệ số tương quan giữa chuỗi và chính nó dịch đi $k$ kỳ — tức là lag plot ở độ trễ $k$ được tóm thành một con số. **ACF** vẽ các hệ số này cho $k = 1, 2, 3, \ldots$ **Đọc hình:** các cột giảm chậm vì chuỗi có xu hướng tăng; các cột nhô nhẹ quanh độ trễ 11–12 phản ánh quy luật mùa 12 tháng. <span class="tiny muted">(Hyndman & Athanasopoulos, FPP3 §2.7–2.8)</span>
+:::
+
+## Mức gộp theo thời gian
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+annual <- aggregate(value ~ year, ts_df, mean)
+annual$year_num <- as.integer(as.character(annual$year))
+
+ggplot() +
+  geom_line(data = ts_df, aes(date, value), colour = muted, linewidth = .75) +
+  geom_line(
+    data = annual,
+    aes(as.Date(paste0(year_num, "-07-01")), value),
+    colour = cam, linewidth = 1.5
+  ) +
+  geom_point(
+    data = annual,
+    aes(as.Date(paste0(year_num, "-07-01")), value),
+    colour = cam, size = 3
+  ) +
+  labs(
+    title = "Số liệu tháng (xám) và trung bình năm (cam)",
+    subtitle = "Trung bình năm giữ xu hướng nhưng xóa mất quy luật mùa và cú sốc ngắn hạn",
+    x = NULL, y = "Giá trị"
+  )
+```
+:::
+
+::: {.card-orange .small}
+Gộp theo đơn vị thời gian lớn hơn làm thay đổi câu hỏi mà biểu đồ trả lời được: bảy giá trị trung bình năm mô tả xu hướng dài hạn nhưng không còn thông tin về mùa và các biến động ngắn hạn.
+:::
+
+## Biểu diễn nhiều chuỗi thời gian
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 11
+#| out-width: "78%"
+#| fig-align: center
+library(patchwork)
+p_sp1 <- ggplot(series_df, aes(date, value, colour = series)) +
+  geom_line(linewidth = .7, alpha = .75) +
+  guides(colour = "none") +
+  labs(title = "Chín chuỗi, chín màu",
+       subtitle = "Mỗi chuỗi một màu",
+       x = NULL, y = "Giá trị")
+p_sp2 <- ggplot(series_df, aes(date, value, group = series)) +
+  geom_line(colour = "#D3D1CA", linewidth = .6) +
+  geom_line(data = subset(series_df, series == "E"), colour = orange, linewidth = 1.3) +
+  labs(title = "Làm nổi một chuỗi (E)",
+       subtitle = "Các chuỗi còn lại tô xám làm bối cảnh",
+       x = NULL, y = NULL)
+p_sp1 + p_sp2
+```
+:::
+
+::: {.card-teal .small}
+Nhiều chuỗi vẽ chồng lên nhau (spaghetti chart) cho thấy xu hướng chung nhưng khó theo dõi từng chuỗi. Các cách khắc phục: (1) làm nổi một chuỗi, tô xám các chuỗi còn lại (hình phải); (2) small multiples, mỗi chuỗi một ô, chung thang đo; (3) đổi đại lượng biểu diễn, ví dụ tốc độ tăng so với kỳ gốc.
+:::
+
+## Chú thích sự kiện trên chuỗi thời gian
+
+::: {.centered}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 8.5
+#| out-width: "62%"
+#| fig-align: center
+ggplot(ts_df, aes(date, value)) +
+  geom_line(colour = teal, linewidth = 1.05) +
+  geom_vline(xintercept = as.Date("2024-07-01"),
+             linetype = "dashed", colour = orange) +
+  annotate(
+    "text",
+    x = as.Date("2024-05-01"),
+    y = max(ts_df$value) * .97,
+    label = "Quy trình đổi?",
+    hjust = 1, colour = navy, size = 5
+  ) +
+  labs(
+    title = "Chuỗi tháng kèm chú thích tại thời điểm đổi mức",
+    x = NULL, y = "Giá trị"
+  )
+```
+:::
+
+::: {.card-orange}
+Chú thích ghi lại một **giả thuyết giải thích** tại thời điểm thay đổi, kèm dấu hỏi, để kiểm chứng sau. Sự trùng khớp về thời gian không phải là bằng chứng về quan hệ nhân quả.
+:::
+
+## 6.3.2 Các dạng dữ liệu không gian
+
+::: {.card-blue}
+**Dữ liệu không gian** — mỗi dòng dữ liệu, ngoài các thuộc tính thông thường (số ca, dân số…), còn có **vị trí hoặc hình dạng** trên bản đồ: một tọa độ, một đường, hay một đường ranh giới. Có bốn dạng thường gặp:
+:::
+
+<div class="flow">
+  <div class="node">ĐIỂM<br><span class="small muted">vị trí một sự kiện</span></div>
+  <div class="arrow">•</div>
+  <div class="node">ĐƯỜNG<br><span class="small muted">tuyến đường, sông</span></div>
+  <div class="arrow">•</div>
+  <div class="node">VÙNG<br><span class="small muted">tỉnh, quận, xã</span></div>
+  <div class="arrow">•</div>
+  <div class="node">LƯỚI Ô<br><span class="small muted">ảnh vệ tinh, nhiệt độ</span></div>
+</div>
+
+::: {.card-teal .small}
+<em>Ví dụ:</em> **điểm** — vị trí từng ca sốt xuất huyết; **đường** — tuyến xe buýt kèm số hành khách; **vùng** — 63 tỉnh kèm tỷ lệ hộ nghèo; **lưới ô** — bản đồ nhiệt độ bề mặt, mỗi ô 1 km × 1 km mang một giá trị. Dạng dữ liệu quyết định loại bản đồ: điểm → point map, vùng → choropleth hoặc proportional symbol map.
+:::
+
+## Điều kiện sử dụng bản đồ
+
+::: columns
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>Bản đồ phù hợp khi câu hỏi liên quan đến vị trí</strong>
+
+- hiện tượng xảy ra ở đâu;
+- điểm nóng tập trung ở đâu;
+- khoảng cách tới một đối tượng;
+- vùng nào khác biệt với các vùng lân cận;
+- quy luật có thay đổi theo địa lý hay không.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-orange">
+<strong>Bản đồ không phù hợp khi chỉ cần xếp hạng</strong>
+
+Với câu hỏi xếp hạng (ví dụ 30 tỉnh), biểu đồ cột sắp xếp cho phép so sánh chính xác hơn: độ dài được so sánh chính xác hơn sắc độ màu, và cảm nhận về màu còn chịu ảnh hưởng của diện tích vùng.
+</div>
+:::
+:::
+
+## Point map
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 5.6
+#| fig-width: 6.4
+#| out-width: "100%"
+ggplot() +
+  geom_polygon(
+    data = sp_poly,
+    aes(x, y, group = region),
+    fill = "#F4F1EA", colour = "white", linewidth = 1.2
+  ) +
+  geom_point(
+    data = pts,
+    aes(x, y),
+    colour = teal, alpha = .5, size = 1.8
+  ) +
+  coord_equal() +
+  labs(title = "Vị trí các ca bệnh trên 16 vùng",
+       subtitle = "Dữ liệu mô phỏng; mỗi chấm ≈ 40 ca", x = NULL, y = NULL) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank())
+```
+:::
+::: {.column width="48%"}
+<div class="card-blue small">
+**Point map** <span class="tiny muted">(bản đồ điểm)</span> — mỗi sự kiện là một chấm đặt đúng vị trí xảy ra. Phù hợp để trả lời "sự kiện xảy ra **ở đâu**, có tập trung thành cụm không".
+</div>
+
+<div class="card-orange small">
+<strong>Ba điều cần cảnh giác khi đọc</strong>
+
+- **Dân số:** nơi đông người tự nhiên có nhiều chấm hơn; nhiều chấm chưa chắc là nguy cơ cao.
+- **Cách thu thập:** nơi được khảo sát kỹ hơn cũng sẽ có nhiều chấm hơn.
+- **Chấm đè lên nhau:** vùng dày đặc trông thưa hơn thực tế; có thể làm chấm trong suốt như trên hình.
+</div>
+:::
+:::
+
+## Choropleth: số đếm thô và tỷ suất
+
+::: columns
+::: {.column width="54%"}
+```{r}
+#| fig-height: 4.6
+#| fig-width: 7.4
+#| out-width: "100%"
+count_map <- transform(sp_poly, metric = events, view = "Số ca (đếm thô)")
+rate_map <- transform(sp_poly, metric = rate_per_1000, view = "Số ca trên 1.000 dân")
+map_compare <- rbind(count_map, rate_map)
+map_compare$relative_intensity <- ave(
+  map_compare$metric,
+  map_compare$view,
+  FUN = function(z) (z - min(z)) / (max(z) - min(z))
+)
+
+ggplot(map_compare, aes(x, y, group = region, fill = relative_intensity)) +
+  geom_polygon(colour = "white", linewidth = 1.2) +
+  geom_text(data = transform(cell_meta, x = col - .5, y = row - .5), aes(x, y, label = region),
+            inherit.aes = FALSE, size = 3.2, colour = "#1D2A27") +
+  coord_equal() +
+  facet_wrap(~view) +
+  scale_fill_gradient(low = "#EEF2ED", high = teal,
+                      breaks = c(0, 1), labels = c("thấp nhất", "cao nhất")) +
+  labs(
+    title = "Cùng 16 vùng, hai đại lượng",
+    subtitle = "Mỗi bản đồ dùng thang màu riêng, từ vùng thấp nhất đến cao nhất",
+    x = NULL, y = NULL, fill = NULL
+  ) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank(),
+        strip.text = element_text(face = "bold", size = 13))
+```
+:::
+::: {.column width="44%"}
+<div class="card-blue small">
+**Choropleth** <span class="tiny muted">(bản đồ tô màu theo vùng)</span> — tô màu toàn bộ diện tích mỗi vùng; sắc độ màu thể hiện giá trị của vùng đó.
+</div>
+
+<div class="card-orange small">
+**Hai bản đồ khác hẳn nhau:** vùng K13 có nhiều ca (`r so(cell_meta$events[cell_meta$region == "K13"], 0)`) nhưng tỷ suất thấp nhất (`r so(cell_meta$rate_per_1000[cell_meta$region == "K13"], 1)`/1.000 dân) vì đông dân nhất; vùng K04 ít ca nhất (`r so(cell_meta$events[cell_meta$region == "K04"], 0)`) nhưng tỷ suất thuộc nhóm cao (`r so(cell_meta$rate_per_1000[cell_meta$region == "K04"], 1)`/1.000) vì rất ít dân. Số đếm thô chủ yếu phản ánh **quy mô dân số**; muốn so sánh **nguy cơ** phải chia cho dân số.
+</div>
+:::
+:::
+
+## Chọn đại lượng mã hóa trên bản đồ
+
+| Câu hỏi | Đại lượng thường phù hợp |
+|---|---|
+| “Ở đâu có **nhiều ca nhất** để bố trí nhân lực?” | số đếm thô |
+| “Ở đâu có **tỷ lệ cao nhất** so với nhóm có nguy cơ?” | tỷ suất hoặc tỷ lệ |
+| “Ở đâu **dày đặc nhất** trên một đơn vị diện tích?” | số ca chia cho diện tích |
+| “Ở đâu thay đổi mạnh nhất so với kỳ gốc?” | chênh lệch hoặc % thay đổi |
+| “Bao nhiêu người bị ảnh hưởng, và nguy cơ ra sao?” | cần **hai bản đồ đặt cạnh nhau** |
+
+::: {.card-orange}
+Không có quy tắc “luôn luôn chuẩn hóa”: cần **chọn mẫu số phù hợp với câu hỏi**, và ghi rõ mẫu số đó trong chú thích bản đồ.
+:::
+
+## Proportional symbol map
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 5.4
+#| fig-width: 6.6
+#| out-width: "100%"
+centroids <- transform(
+  cell_meta,
+  x = col - .5,
+  y = row - .5
+)
+
+ggplot() +
+  geom_polygon(
+    data = sp_poly,
+    aes(x, y, group = region),
+    fill = "#F4F1EA", colour = "white", linewidth = 1.2
+  ) +
+  geom_point(
+    data = centroids,
+    aes(x, y, size = events),
+    colour = orange, alpha = .72
+  ) +
+  scale_size_area(max_size = 15) +
+  coord_equal() +
+  labs(title = "Số ca của 16 vùng", x = NULL, y = NULL, size = "Số ca") +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank(),
+        legend.position = "right")
+```
+:::
+::: {.column width="48%"}
+<div class="card-blue small">
+**Proportional symbol map** <span class="tiny muted">(bản đồ ký hiệu tỷ lệ)</span> — mỗi vùng được đánh dấu bằng một hình tròn đặt ở giữa vùng, **diện tích** hình tròn tỷ lệ với giá trị. Bản đồ nền chỉ để định vị.
+</div>
+
+<div class="card-teal small">
+**Khi nào dùng:** cho đại lượng **tuyệt đối** như số ca, số doanh nghiệp. Khác với choropleth, kích thước hình tròn không phụ thuộc diện tích vùng, nên một vùng nhỏ nhưng nhiều ca vẫn nổi bật.
+
+**Lưu ý:** lấy *diện tích* tỷ lệ với giá trị, không lấy *bán kính* — nếu bán kính gấp đôi thì hình tròn trông lớn gấp bốn.
+</div>
+:::
+:::
+
+## Phương pháp chia lớp trên choropleth
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 4.8
+#| fig-width: 6.6
+#| out-width: "100%"
+# Đưa hai cách chia về cùng thứ bậc 1–4 để dùng chung một thang màu tuần tự
+lop <- c("Lớp 1 (thấp nhất)", "Lớp 2", "Lớp 3", "Lớp 4 (cao nhất)")
+eq <- transform(sp_poly, cls = factor(lop[as.integer(equal_bin)], levels = lop),
+                method = "Chia đều theo giá trị")
+qt <- transform(sp_poly, cls = factor(lop[as.integer(quantile_bin)], levels = lop),
+                method = "Chia theo tứ phân vị")
+class_compare <- rbind(eq, qt)
+
+ggplot(class_compare, aes(x, y, group = region, fill = cls)) +
+  geom_polygon(colour = "white", linewidth = 1.2) +
+  coord_equal() +
+  facet_wrap(~method) +
+  scale_fill_manual(values = c("#E3ECE6", "#A9C2B6", "#6E9686", navy)) +
+  guides(fill = guide_legend(nrow = 2)) +
+  labs(
+    title = "Cùng một tỷ suất, hai cách chia 4 lớp",
+    subtitle = "Số ca trên 1.000 dân của 16 vùng",
+    x = NULL, y = NULL, fill = NULL
+  ) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank(),
+        strip.text = element_text(face = "bold", size = 13))
+```
+:::
+::: {.column width="50%"}
+<div class="card-blue small">
+**Chia lớp:** gom các giá trị liên tục thành vài lớp, mỗi lớp một màu. Ba cách thường gặp:
+
+- **chia đều theo giá trị** <span class="tiny muted">(equal interval)</span>: các lớp rộng bằng nhau — dễ hiểu, nhưng dữ liệu lệch thì phần lớn vùng dồn vào một lớp;
+- **chia theo phân vị** <span class="tiny muted">(quantile)</span>: mỗi lớp có số vùng bằng nhau — che mất khoảng cách thật giữa các giá trị;
+- **ngưỡng tự nhiên** <span class="tiny muted">(Jenks / natural breaks)</span>: đặt ranh giới ở các "khoảng trống" của dữ liệu.
+</div>
+
+<div class="card-orange small">
+**Trên hình:** cách thứ nhất xếp `r sum(cell_meta$equal_bin == "Cao")`/16 vùng vào lớp cao nhất, cách thứ hai xếp mỗi lớp 4 vùng — **cùng số liệu, hai bức tranh khác nhau**. Luôn ghi rõ cách chia trong chú thích.
+</div>
+:::
+:::
+
+## Thang màu liên tục và thang màu chia lớp
+
+::: {.centered}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 10
+#| out-width: "60%"
+#| fig-align: center
+map_theme <- theme(axis.text = element_blank(), axis.ticks = element_blank(),
+                   panel.grid = element_blank(), legend.position = "right",
+                   plot.title = element_text(size = 15))
+p_cont <- ggplot(sp_poly, aes(x, y, group = region, fill = rate_per_1000)) +
+  geom_polygon(colour = "white", linewidth = 1.2) +
+  coord_equal() +
+  scale_fill_gradient(low = "#EEF2ED", high = navy, name = "Ca /\n1.000 dân") +
+  labs(title = "A · Thang màu liên tục", x = NULL, y = NULL) + map_theme
+p_cls <- ggplot(transform(sp_poly, cls = factor(lop[as.integer(quantile_bin)], levels = lop)),
+                aes(x, y, group = region, fill = cls)) +
+  geom_polygon(colour = "white", linewidth = 1.2) +
+  coord_equal() +
+  scale_fill_manual(values = c("#E3ECE6", "#A9C2B6", "#6E9686", navy), name = NULL) +
+  labs(title = "B · Thang màu 4 lớp", x = NULL, y = NULL) + map_theme
+p_cont + p_cls
+```
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-blue small">
+**Liên tục** (hình A): mỗi giá trị một sắc độ riêng — hai vùng chênh nhau ít thì màu cũng chênh ít. Giữ được nhiều thông tin nhất, phù hợp khi đang khám phá dữ liệu.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-orange small">
+**Chia lớp** (hình B): dễ chú giải, phù hợp khi ngưỡng có **ý nghĩa thực tế** (chuẩn nghèo, giới hạn bụi cho phép). Nhưng tạo ranh giới giả: 49,9 và 50,1 có thể nhận hai màu khác hẳn nhau.
+</div>
+:::
+:::
+
+## Biểu diễn vùng thiếu dữ liệu
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 5.4
+#| fig-width: 6.6
+#| out-width: "100%"
+ggplot(sp_poly, aes(x, y, group = region, fill = rate_display)) +
+  geom_polygon(colour = "white", linewidth = 1.5) +
+  coord_equal() +
+  scale_fill_gradient(
+    low = "#EEF2ED", high = teal,
+    na.value = "#B8B4AA"
+  ) +
+  annotate("text", x = 1.5, y = 3.5, label = "Không có\nsố liệu", size = 4, colour = "#1D2A27") +
+  labs(
+    title = "Vùng K14 không có số liệu",
+    x = NULL, y = NULL, fill = "Số ca /\n1.000 dân"
+  ) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), panel.grid = element_blank(),
+        legend.position = "right")
+```
+:::
+::: {.column width="48%"}
+<div class="card-red small">
+**Sai lầm thường gặp:** để phần mềm tô vùng thiếu số liệu bằng màu nhạt nhất của thang màu. Người xem sẽ hiểu nhầm vùng đó có giá trị **thấp nhất**, hoặc bằng 0.
+</div>
+
+<div class="card-teal small">
+**Cách đúng** (như hình):
+
+- tô một màu **xám trung tính**, nằm ngoài dải màu của thang;
+- **ghi chú trực tiếp** "Không có số liệu" lên vùng đó hoặc trong chú giải;
+- nếu biết lý do (chưa báo cáo, ranh giới thay đổi…), ghi lý do ở chú thích.
+</div>
+:::
+:::
+
+## Giả định đồng nhất trong vùng của choropleth
+
+::: {.card-orange}
+Choropleth tô một màu cho toàn vùng, ngầm giả định giá trị như nhau tại mọi vị trí trong vùng. Trên thực tế, giá trị đó là thống kê gộp; dân cư và sự kiện có thể tập trung ở một phần nhỏ của vùng (ví dụ: phần lớn dân số một tỉnh miền núi sống ở vài xã quanh trung tâm).
+:::
+
+::: columns
+::: {.column width="49%"}
+<div class="card-red">
+<strong>Ngụy biện sinh thái</strong> <span class="tiny muted">(ecological fallacy)</span><br>
+Suy luận từ **thống kê của vùng** sang **cá thể trong vùng**. Ví dụ: “Tỉnh X có thu nhập bình quân cao” không kéo theo “mỗi người dân ở X có thu nhập cao”.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-teal">
+<strong>Phương án khi diện tích gây sai lệch</strong><br>
+Vùng rộng ít dân chiếm nhiều diện tích màu hơn vùng nhỏ đông dân. Hai phương án thay thế:<br>
+• **Cartogram** — biến dạng diện tích theo dân số;<br>
+• **Hex / grid map** — mỗi vùng một ô có kích thước bằng nhau.<br>
+Cả hai giảm khả năng nhận diện địa lý để tăng độ chính xác khi so sánh.
+</div>
+:::
+:::
+
+## Phép chiếu bản đồ {.advanced}
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Phép chiếu</strong> <span class="tiny muted">(projection)</span>
+
+Phép biến đổi mặt cầu thành mặt phẳng; không phép chiếu nào giữ đúng đồng thời cả bốn đặc tính: **hình dạng, diện tích, khoảng cách, hướng**.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-red">
+<strong>Ví dụ: phép chiếu Mercator</strong>
+
+Phóng to các vùng gần cực: Greenland có kích thước gần bằng châu Phi trên bản đồ, trong khi diện tích thực nhỏ hơn khoảng 14 lần. Sai lệch này ảnh hưởng trực tiếp khi diện tích và màu cùng được dùng để đọc giá trị.
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-teal}
+**Hệ quy chiếu tọa độ** <span class="tiny muted">(coordinate reference system — CRS)</span> cho biết tọa độ trong dữ liệu được tính theo phép chiếu nào. Cần ghi lại CRS cùng với dữ liệu; ghép hai lớp bản đồ khác CRS sẽ làm các đối tượng lệch vị trí.
+:::
+
+## Vấn đề đơn vị vùng có thể thay đổi (MAUP) {.advanced}
+
+::: {.centered}
+```{r}
+#| fig-height: 3
+#| fig-width: 12
+#| out-width: "76%"
+#| fig-align: center
+# Cùng 16 vùng, gộp thành 4 vùng lớn theo hai cách khác nhau; tỷ suất = tổng ca / tổng dân
+maup_zone <- function(zone, lab) {
+  tot <- aggregate(cbind(events, population) ~ zone, data.frame(cell_meta, zone = zone), sum)
+  rate <- 1000 * tot$events / tot$population
+  data.frame(panel = lab, col = cell_meta$col, row = cell_meta$row,
+             rate = rate[match(zone, tot$zone)])
+}
+maup_df <- rbind(
+  data.frame(panel = "A · 16 vùng gốc", col = cell_meta$col, row = cell_meta$row,
+             rate = cell_meta$rate_per_1000),
+  maup_zone(paste(ceiling(cell_meta$col / 2), ceiling(cell_meta$row / 2)), "B · 4 khối vuông"),
+  maup_zone(cell_meta$col, "C · 4 dải dọc")
+)
+maup_df$panel <- factor(maup_df$panel, levels = unique(maup_df$panel))
+
+ggplot(maup_df, aes(col, row, fill = rate)) +
+  geom_tile(colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = so(rate, 1)), colour = "white", size = 3.8, fontface = "bold") +
+  coord_equal() +
+  facet_wrap(~ panel) +
+  scale_fill_gradient(low = "#A9C2B6", high = navy, name = "Ca /\n1.000 dân") +
+  labs(x = NULL, y = NULL) +
+  theme(axis.text = element_blank(), panel.grid = element_blank(),
+        strip.text = element_text(face = "bold", size = 13, hjust = 0), legend.position = "right")
+```
+:::
+
+::: {.card-orange .small}
+**MAUP** <span class="tiny muted">(modifiable areal unit problem)</span> — mọi con số tính trên dữ liệu đã gộp theo vùng (tỷ suất, hệ số tương quan, điểm nóng) phụ thuộc vào **cách chia vùng**. Hình B và C dùng cùng 16 vùng gốc, cùng số vùng lớn (4), chỉ khác ranh giới, nhưng cho hai bức tranh khác nhau: B cho thấy một góc nóng, C cho thấy tỷ suất tăng dần từ trái sang phải.
+:::
+
+::: {.card-blue .small}
+**Hệ quả:** điểm nóng ở cấp quận chưa chắc là điểm nóng ở cấp phường. Khi báo cáo bản đồ theo vùng, nêu rõ cấp hành chính đã dùng, và nếu được thì kiểm tra lại kết luận ở một cấp khác.
+:::
+
+## Kết hợp bản đồ và biểu đồ thống kê
+
+::: {.centered}
+```{r}
+#| fig-height: 4.6
+#| fig-width: 8.5
+#| out-width: "55%"
+#| fig-align: center
+rank_df <- cell_meta[order(cell_meta$rate_per_1000), ]
+rank_df$region <- factor(rank_df$region, levels = rank_df$region)
+
+ggplot(rank_df, aes(rate_per_1000, region)) +
+  geom_segment(aes(x = 0, xend = rate_per_1000, yend = region),
+               colour = "#DAD7CD", linewidth = 1) +
+  geom_point(size = 4, colour = teal) +
+  labs(
+    title = "Số ca trên 1.000 dân theo vùng",
+    subtitle = "Cùng số liệu với bản đồ choropleth, sắp xếp tăng dần",
+    x = "Số ca trên 1.000 dân", y = NULL
+  )
+```
+:::
+
+::: {.card-blue .small}
+Bản đồ cho biết vị trí; dot plot sắp xếp cho biết độ lớn và chênh lệch giữa các vùng chính xác hơn so với sắc độ màu. Hai biểu đồ đặt cạnh nhau bổ sung thông tin cho nhau.
+:::
+
+## Thực hành 6.3
+
+::: columns
+::: {.column width="48%"}
+<div class="card-orange small">
+<strong>Phần thời gian</strong>
+
+Với một chuỗi số liệu theo tháng, dựng ba hình: time plot → seasonal plot → lag plot. Ghi rõ mỗi hình trả lời câu hỏi nào.
+
+<em>Mẫu cho hình thứ nhất:</em> “Time plot trả lời câu hỏi mức chung đi lên hay đi xuống trong bảy năm — đáp án: đi lên đều, kèm một bước nhảy mức vào giữa năm 2024.”
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Phần không gian</strong>
+
+Vẽ hai bản đồ cho cùng một hiện tượng: một theo số đếm thô, một theo tỷ suất. Nêu rõ mỗi bản đồ phục vụ câu hỏi nào.
+
+<em>Mẫu:</em> “Bản đồ số đếm thô dùng để trả lời câu hỏi bố trí nhân lực ở đâu; bản đồ tỷ suất dùng để trả lời câu hỏi người dân vùng nào chịu nguy cơ cao nhất. Hai bản đồ khác nhau vì các vùng có quy mô dân số rất chênh lệch.”
+</div>
+:::
+:::
+
+## Câu hỏi kiểm tra mục 6.3 {.smaller}
+
+```{=html}
+<div class="quiz-container" data-correct="A" data-explanation="Chính xác! Khi tô màu theo số đếm thô, các tỉnh đông dân như Hà Nội hay TP. Hồ Chí Minh luôn có màu đậm nhất, nên bản đồ chủ yếu phản ánh phân bố dân số. Khi câu hỏi là cường độ hoặc nguy cơ, cần chuẩn hóa theo mẫu số phù hợp — dân số, diện tích hoặc nhóm có nguy cơ. Tuy nhiên, không có quy tắc luôn luôn chuẩn hóa: nếu câu hỏi là khối lượng công việc tuyệt đối (cần bố trí bao nhiêu nhân lực ở đâu) thì số đếm thô là đại lượng phù hợp — xem bảng ở slide 'Chọn đại lượng mã hóa trên bản đồ'.">
+  <div class="quiz-badge">CÂU HỎI 02 / 02</div>
+  <div class="quiz-prompt">
+    Khi dùng choropleth để so sánh nguy cơ mắc bệnh giữa 63 tỉnh thành, vì sao tô màu trực tiếp theo số ca mắc (số đếm thô) dễ dẫn đến diễn giải sai?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Vì số đếm thô chủ yếu phản ánh quy mô dân số của từng tỉnh; với câu hỏi về nguy cơ, cần chuẩn hóa theo mẫu số phù hợp (dân số, diện tích hoặc nhóm có nguy cơ)</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Vì choropleth chỉ dùng được cho biến phân loại danh nghĩa (nominal), không dùng cho số liệu định lượng</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Vì thang màu tuần tự không biểu diễn được số nguyên; số đếm thô bắt buộc phải vẽ bằng thang màu phân kỳ</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Vì số đếm thô có phân phối lệch phải; chỉ cần đổi sang thang log là đủ để so sánh nguy cơ</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# Tổng kết
+
+## Quy trình EDA cho một bộ dữ liệu mới
+
+<div class="flow">
+  <div class="node">1 — CÂU HỎI<br><span class="small muted">cần trả lời điều gì; mỗi dòng là gì</span></div>
+  <div class="arrow">→</div>
+  <div class="node">2 — KIỂM TRA<br><span class="small muted">kiểu biến, giá trị hợp lệ</span></div>
+  <div class="arrow">→</div>
+  <div class="node">3 — TỪNG BIẾN<br><span class="small muted">phân phối của mỗi biến</span></div>
+  <div class="arrow">→</div>
+  <div class="node">4 — CẶP BIẾN<br><span class="small muted">quan hệ giữa các biến</span></div>
+</div>
+
+<div class="flow">
+  <div class="node">5 — DỮ LIỆU KHUYẾT</div>
+  <div class="arrow">→</div>
+  <div class="node">6 — THỜI GIAN</div>
+  <div class="arrow">→</div>
+  <div class="node">7 — KHÔNG GIAN</div>
+  <div class="arrow">→</div>
+  <div class="node">8 — ĐỘ BẤT ĐỊNH</div>
+  <div class="arrow">→</div>
+  <div class="node">9 — CÂU HỎI MỚI ↺</div>
+</div>
+
+::: {.card-blue .small}
+Các bước 5–7 chỉ cần khi dữ liệu có ô khuyết, có trục thời gian hay có vị trí địa lý. Bước 8 nhắc lại Chương 5: mọi con số tính từ mẫu đều có sai số, cần thể hiện trên hình. Quy trình **lặp lại**: mỗi bước có thể làm nảy sinh câu hỏi mới và đưa ta quay về một bước trước — ví dụ phát hiện ngoại lai ở bước 3 dẫn tới kiểm tra lại giá trị hợp lệ ở bước 2.
+:::
+
+## Phân tích khám phá và phân tích kiểm định
+
+::: columns
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>Phân tích khám phá</strong>
+
+Đề xuất giả thuyết, phát hiện lỗi dữ liệu, mô tả cấu trúc, xác định các mô hình ứng viên.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-blue">
+<strong>Phân tích kiểm định</strong>
+
+Đánh giá các giả thuyết **đã được nêu từ trước** bằng thiết kế suy luận và mô hình phù hợp.
+</div>
+:::
+:::
+
+::: {.card-orange .small}
+Sai lầm cần tránh: trình bày một phát hiện tìm được sau khi khảo sát dữ liệu như một giả thuyết được đặt ra từ trước. Các khái niệm liên quan:
+
+- **p-hacking** — thử nhiều phân tích và chỉ báo cáo kết quả có ý nghĩa thống kê;
+- **so sánh bội** <span class="tiny muted">(multiple comparisons)</span> — với 20 phép kiểm định độc lập ở mức 5%, kỳ vọng có 1 kết quả “có ý nghĩa” do ngẫu nhiên;
+- **garden of forking paths** <span class="tiny muted">(Gelman & Loken; tạm dịch "khu vườn nhiều lối rẽ")</span> — mỗi lựa chọn trong lúc phân tích (bỏ ngoại lai nào, tách nhóm ra sao…) là một ngã rẽ. Nếu chọn ngã rẽ *sau khi* đã xem dữ liệu, p-value mất ý nghĩa, kể cả khi cuối cùng chỉ báo cáo một phân tích.
+
+**Nguyên tắc:** ghi lại số hướng phân tích đã thử; coi mọi phát hiện từ EDA là giả thuyết cần kiểm định trên dữ liệu độc lập.
+:::
+
+## Các lỗi thường gặp trong báo cáo EDA
+
+::: columns
+::: {.column width="48%"}
+1. xóa các dòng có ô khuyết mà không báo cáo;
+2. chỉ giữ lại các biểu đồ phù hợp với kết luận định sẵn;
+3. thay đổi độ rộng bin hoặc ngưỡng chia lớp cho đến khi hình phù hợp với kết luận mong muốn;
+4. suy từ tương quan ra nhân quả;
+5. chỉ trình bày số liệu gộp, không báo cáo khác biệt giữa các nhóm con;
+:::
+::: {.column width="48%"}
+6. nối đường qua các giai đoạn không có dữ liệu;
+7. dùng choropleth số đếm thô để kết luận về nguy cơ;
+8. không phân biệt giá trị đã điền với giá trị đo;
+9. không ghi phép chiếu và hệ quy chiếu của bản đồ;
+10. xóa điểm ngoại lai khi không có căn cứ chuyên môn.
+:::
+:::
+
+## Câu hỏi cuối buổi
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Câu 1 · Tách nhóm</strong><br><br>
+Vì sao một scatter plot vẽ trên toàn bộ dữ liệu có thể cho kết luận ngược với khi tách theo nhóm con?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Câu 2 · Cơ chế khuyết</strong><br><br>
+Ma trận dữ liệu khuyết cho thấy một quy luật rõ ràng. Có kết luận được dữ liệu thuộc cơ chế MAR không? Vì sao?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Câu 3 · Chọn đại lượng</strong><br><br>
+Khi nào choropleth nên mã hóa số đếm thô, khi nào nên mã hóa tỷ suất?
+</div>
+:::
+:::
+
+# Luyện tập & Thảo luận
+
+## Dữ liệu thực hành: kinh tế – xã hội 63 tỉnh thành {.smaller}
+
+::: {.card-blue}
+<strong>Bối cảnh bộ dữ liệu</strong><br>
+Bộ dữ liệu <strong>biên tập cho mục đích giảng dạy</strong>, dựng theo cấu trúc chỉ tiêu của Tổng cục Thống kê (GSO) và Báo cáo PCI của VCCI. Gồm <strong>63 tỉnh thành</strong> thuộc 6 vùng kinh tế, với các chỉ tiêu dân số, diện tích, GRDP, đô thị hóa, doanh nghiệp và tỷ lệ nghèo đa chiều. Một số ô được **cố ý để trống** để luyện kỹ năng xử lý dữ liệu khuyết; đó không phải ô khuyết của dữ liệu gốc.
+
+<em>Cấu trúc 63 tỉnh thành phản ánh đơn vị hành chính cấp tỉnh trước đợt sắp xếp năm 2025. Số liệu đã rút gọn, không dùng để trích dẫn như nguồn chính thức.</em>
+:::
+
+::: columns
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>File dùng để làm bài</strong>
+
+- `data/vietnam_provinces_development.csv` — kèm theo tài liệu môn học (63 dòng).
+
+Làm bài bằng bất kỳ công cụ nào: R, Python, Excel, Power BI, Tableau…
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-orange">
+<strong>Nguồn gốc số liệu (công khai)</strong>
+
+- [Tổng cục Thống kê Việt Nam](https://www.gso.gov.vn/)
+- [Chỉ số năng lực cạnh tranh cấp tỉnh PCI — VCCI](https://pcivietnam.vn/)
+
+<span class="tiny muted">File của môn học đã đổi tên cột và rút gọn số liệu; hai đường dẫn chỉ để tra nguồn gốc.</span>
+</div>
+:::
+:::
+
+## Từ điển biến của bộ dữ liệu {.smaller}
+
+| Tên cột | Ý nghĩa | Ghi chú |
+|:---|:---|:---|
+| `province` | Tên tỉnh thành | |
+| `region` | Vùng kinh tế (6 vùng) | biến phân loại |
+| `population_thousands` | Dân số (nghìn người) | |
+| `area_km2` | Diện tích tự nhiên (km²) | |
+| `grdp_billion_vnd` | Tổng GRDP của địa phương (tỷ đồng) | lệch phải mạnh |
+| `grdp_per_capita_million_vnd` | GRDP bình quân đầu người (triệu đồng) | |
+| `urbanization_rate_pct` | Tỷ lệ dân số đô thị (%) | |
+| `pci_score` | Điểm chỉ số năng lực cạnh tranh cấp tỉnh (PCI) | **có ô khuyết** |
+| `active_enterprises` | Số doanh nghiệp đang hoạt động | số đếm thô |
+| `poverty_rate_pct` | Tỷ lệ hộ nghèo đa chiều (%) | **có ô khuyết** |
+
+## Bài tập 1 — Tình huống 1: khảo sát dữ liệu khuyết {.smaller}
+
+::: {.card-orange}
+Trong bộ dữ liệu, hai biến `pci_score` và `poverty_rate_pct` có một số ô trống: `pci_score` khuyết ở **Điện Biên, Lai Châu**; `poverty_rate_pct` khuyết ở **Bắc Kạn** và **Bà Rịa – Vũng Tàu**.
+:::
+
+1. Nếu người phân tích xóa mọi dòng có ô khuyết rồi tính tiếp, họ đang ngầm giả định cơ chế khuyết nào — MCAR, MAR hay MNAR? Nêu rõ giả định đó bằng một câu.
+2. Ba trong bốn tỉnh khuyết số liệu là địa phương miền núi khó khăn, một tỉnh thì không. Từ đặc điểm này có thể kết luận gì về cơ chế khuyết? Việc xóa dòng làm trung bình tỷ lệ nghèo của các tỉnh (trung bình không trọng số) lệch theo hướng nào?
+3. Việc vẽ ra vị trí các ô khuyết giúp gì cho quyết định có nên điền khuyết hay không?
+
+::: {.card-teal .small}
+**Dạng trả lời:** mỗi ý một đoạn 3–5 câu, có nêu tên cơ chế và hướng lệch (cao hơn hay thấp hơn thực tế).
+:::
+
+## Bài tập 1 — Tình huống 2: số đếm thô và tỷ suất trên bản đồ {.smaller}
+
+::: {.card-teal}
+Một đồ án sinh viên vẽ bản đồ choropleth số doanh nghiệp đang hoạt động (`active_enterprises`) trên 63 tỉnh thành. Trên bản đồ, TP. Hồ Chí Minh và Hà Nội có màu đậm nhất.
+:::
+
+1. Bản đồ này phản ánh mức độ phát triển doanh nghiệp, hay chủ yếu phản ánh quy mô dân số?
+2. Khi so sánh các địa phương có quy mô khác nhau, trường hợp nào cần chuyển sang tỷ suất (theo đầu người, theo km², hoặc theo nhóm có nguy cơ), và trường hợp nào số đếm thô là đại lượng phù hợp?
+
+::: {.card-orange .small}
+**Dạng trả lời:** với mỗi lựa chọn, viết câu hỏi phân tích tương ứng theo mẫu "Nếu câu hỏi là …, đại lượng đúng là …, vì …".
+:::
+
+## Bài tập 2 — Thực hành quy trình EDA {.smaller}
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue">
+<strong>Bước 1 & 2 — Dữ liệu khuyết và dạng phân phối</strong>
+
+1. **Khảo sát dữ liệu khuyết:** lập bảng hoặc biểu đồ cho biết tỷ lệ ô khuyết của từng biến, và các tỉnh nào bị khuyết.
+2. **Thang logarit:** vẽ histogram của `grdp_billion_vnd`, rồi vẽ lại histogram đó với trục hoành theo **thang logarit**. So sánh hai hình và giải thích vì sao thang logarit cho thấy rõ hơn cấu trúc của một biến kinh tế lệch phải mạnh.
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>Bước 3 — Quan hệ giữa đô thị hóa và thu nhập</strong>
+
+1. Vẽ scatter plot của `urbanization_rate_pct` (trục hoành) và `grdp_per_capita_million_vnd` (trục tung).
+2. Phân biệt 6 vùng kinh tế (`region`) bằng màu.
+3. Thêm một **đường xu hướng trơn** kèm dải tin cậy 95%.
+4. **Ghi tên tỉnh** cho 3 địa phương nằm tách biệt khỏi phần lớn các tỉnh, và giải thích ý nghĩa kinh tế của từng điểm ngoại lai.
+</div>
+:::
+:::
+
+# Tài liệu tham khảo
+
+## Tài liệu tham khảo {.smaller}
+
+::: columns
+::: {.column width="50%"}
+1. **John W. Tukey (1977).** *Exploratory Data Analysis*. Addison-Wesley.
+2. **Edward R. Tufte (1983).** *The Visual Display of Quantitative Information*. Graphics Press.
+3. **Jacob Cohen (1988).** *Statistical Power Analysis for the Behavioral Sciences* (2nd ed.). Lawrence Erlbaum.
+4. **Claus O. Wilke (2019).** *Fundamentals of Data Visualization*. O’Reilly. <https://clauswilke.com/dataviz/>
+5. **Hadley Wickham, Mine Çetinkaya-Rundel & Garrett Grolemund.** *R for Data Science (2nd ed.)*, Chapter 10 — Exploratory Data Analysis. <https://r4ds.hadley.nz/EDA.html>
+:::
+::: {.column width="50%"}
+6. **Nicholas Tierney & Dianne Cook (2023).** “Expanding Tidy Data Principles to Facilitate Missing Data Exploration, Visualization and Assessment of Imputations.” *Journal of Statistical Software*, 105(7). <https://doi.org/10.18637/jss.v105.i07>
+7. **Rob J. Hyndman & George Athanasopoulos.** *Forecasting: Principles and Practice (3rd ed.)*, Chapter 2 — Time Series Graphics. <https://otexts.com/fpp3/graphics.html>
+8. **Robin Lovelace, Jakub Nowosad & Jannes Muenchow.** *Geocomputation with R (2nd ed.)*, Chapter 9 — Making Maps with R. <https://r.geocompx.org/adv-map.html>
+9. **Edzer Pebesma (2018).** “Simple Features for R: Standardized Support for Spatial Vector Data.” *The R Journal*, 10(1), 439–446.
+:::
+:::

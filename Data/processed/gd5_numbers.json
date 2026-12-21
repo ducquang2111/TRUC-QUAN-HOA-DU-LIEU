@@ -1,0 +1,1228 @@
+{
+ "student": {
+  "name": "Nguyễn Quốc Kỳ, Nguyễn Hiếu Ngân, Nguyễn Đức Quang, Trần Đoàn Phương Quyên",
+  "id": "3123580020, 3123580027, 3123580037, 3123580039",
+  "members": [
+   {
+    "name": "Nguyễn Quốc Kỳ",
+    "id": "3123580020"
+   },
+   {
+    "name": "Nguyễn Hiếu Ngân",
+    "id": "3123580027"
+   },
+   {
+    "name": "Nguyễn Đức Quang",
+    "id": "3123580037"
+   },
+   {
+    "name": "Trần Đoàn Phương Quyên",
+    "id": "3123580039"
+   }
+  ],
+  "lecturer": "TS. Vũ Ngọc Thanh Sang"
+ },
+ "generated_at": "2026-12-16T07:29+07:00",
+ "seed": 42,
+ "data_until": {
+  "7441": "09/04/2025",
+  "2161292": "08/12/2026",
+  "4946812": "09/12/2026",
+  "cams": "12/12/2026",
+  "weather": "07/12/2026"
+ },
+ "raw_rows_total": 3563098,
+ "openaq_files_total": 4698,
+ "roles": {
+  "2161292": {
+   "label": "Đánh giá dự báo chính (hồi cứu)",
+   "role": "primary",
+   "caveat": "Trượt C3 (dữ liệu thưa từ 12/2025) – chỉ đánh giá hồi cứu."
+  },
+  "4946812": {
+   "label": "Trình diễn dự báo hiện hành",
+   "role": "demo",
+   "caveat": "Trạm KHÔNG đạt C1, C2; được thêm SAU KHI xem dữ liệu; loại thiết bị chưa xác minh (OpenAQ: Reference grade; aqicn: hậu tố KK); hồ sơ giờ có dao động chu kỳ ~6 giờ bất thường (GĐ3). Cỡ mẫu nhỏ – sai số chỉ mang tính tham khảo."
+  },
+  "7441": {
+   "label": "Phân tích mô tả lịch sử 2016–2025",
+   "role": "descriptive",
+   "caveat": "Ngừng dữ liệu 09/04/2025."
+  }
+ },
+ "provinces_with_cams": 33,
+ "provinces_missing": [
+  "Ninh Bình"
+ ],
+ "rank2025_top5": [
+  {
+   "province": "Hưng Yên",
+   "share": 56.4,
+   "mean": 57.4
+  },
+  {
+   "province": "Phú Thọ",
+   "share": 55.6,
+   "mean": 56.7
+  },
+  {
+   "province": "Bắc Ninh",
+   "share": 45.2,
+   "mean": 52.0
+  },
+  {
+   "province": "Hà Nội",
+   "share": 45.2,
+   "mean": 52.0
+  },
+  {
+   "province": "Lào Cai",
+   "share": 28.2,
+   "mean": 40.7
+  }
+ ],
+ "rank2025_regions": [
+  {
+   "region": "Đồng bằng sông Hồng",
+   "share": 31.1,
+   "n_cells": 4,
+   "n_prov": 5
+  },
+  {
+   "region": "Trung du & miền núi phía Bắc",
+   "share": 17.9,
+   "n_cells": 9,
+   "n_prov": 9
+  },
+  {
+   "region": "Đồng bằng sông Cửu Long",
+   "share": 9.0,
+   "n_cells": 5,
+   "n_prov": 5
+  },
+  {
+   "region": "Đông Nam Bộ",
+   "share": 7.9,
+   "n_cells": 2,
+   "n_prov": 3
+  },
+  {
+   "region": "Bắc Trung Bộ & DH miền Trung",
+   "share": 5.8,
+   "n_cells": 8,
+   "n_prov": 8
+  },
+  {
+   "region": "Tây Nguyên",
+   "share": 0.0,
+   "n_cells": 3,
+   "n_prov": 3
+  }
+ ],
+ "forecast_cards": {
+  "2161292": {
+   "station": 2161292,
+   "role": "primary",
+   "caveat": "Trượt C3 (dữ liệu thưa từ 12/2025) – chỉ đánh giá hồi cứu.",
+   "label": "Đánh giá dự báo chính (hồi cứu)",
+   "variant": "lgb_full",
+   "issue": "2026-12-08 20:00",
+   "target": "2026-12-09",
+   "median": 34.4,
+   "lo80": 19.6,
+   "hi80": 52.4,
+   "lo95": 6.8,
+   "hi95": 70.3,
+   "persistence": 31.9,
+   "limit": 45.0,
+   "who": 15.0,
+   "level": 1,
+   "missing_wx": 10,
+   "n_test": 439,
+   "test_from": "2024-09-22",
+   "test_to": "2026-12-08",
+   "mae": 9.36,
+   "mae_pers": 10.04,
+   "mae_diff": {
+    "est": -0.69,
+    "ci95": [
+     -1.74,
+     0.3
+    ]
+   },
+   "cover80": 80.9,
+   "cover95": 96.1,
+   "rule_hit": 92.9,
+   "rule_fa": 60.5,
+   "n_exceed": 85
+  },
+  "4946812": {
+   "station": 4946812,
+   "role": "demo",
+   "caveat": "Trạm KHÔNG đạt C1, C2; được thêm SAU KHI xem dữ liệu; loại thiết bị chưa xác minh (OpenAQ: Reference grade; aqicn: hậu tố KK); hồ sơ giờ có dao động chu kỳ ~6 giờ bất thường (GĐ3). Cỡ mẫu nhỏ – sai số chỉ mang tính tham khảo.",
+   "label": "Trình diễn dự báo hiện hành",
+   "variant": "lgb_pm",
+   "issue": "2026-12-09 20:00",
+   "target": "2026-12-10",
+   "median": 53.4,
+   "lo80": 33.4,
+   "hi80": 59.8,
+   "lo95": 13.2,
+   "hi95": 82.6,
+   "persistence": 47.0,
+   "limit": 45.0,
+   "who": 15.0,
+   "level": 2,
+   "missing_wx": 0,
+   "n_test": 233,
+   "test_from": "2026-03-21",
+   "test_to": "2026-12-09",
+   "mae": 8.03,
+   "mae_pers": 8.23,
+   "mae_diff": {
+    "est": -0.2,
+    "ci95": [
+     -1.37,
+     0.96
+    ]
+   },
+   "cover80": 82.8,
+   "cover95": 97.0,
+   "rule_hit": 88.2,
+   "rule_fa": 61.0,
+   "n_exceed": 34
+  }
+ },
+ "sensitivity": {
+  "7441": {
+   "n_days": 2080,
+   "mean": 45.31,
+   "mean_excl": 44.89,
+   "share_gt50": 31.3,
+   "share_gt50_excl": 30.5
+  },
+  "2161292": {
+   "n_days": 661,
+   "mean": 31.8,
+   "mean_excl": 31.68,
+   "share_gt50": 15.4,
+   "share_gt50_excl": 15.4
+  },
+  "4946812": {
+   "n_days": 372,
+   "mean": 32.26,
+   "mean_excl": 32.22,
+   "share_gt50": 12.9,
+   "share_gt50_excl": 12.6
+  }
+ },
+ "answer_key": {
+  "q1_top_province_2025": "Hưng Yên",
+  "q1_top_share": 56.4,
+  "q1_is_model": true,
+  "q2_station": 2161292,
+  "q2_year": 2025,
+  "q2_month_most_exceed": 1,
+  "q2_days": 21,
+  "q3_iqr_by_season_7441": {
+   "Đông": 44.8,
+   "Xuân": 19.8,
+   "Hè": 12.2,
+   "Thu": 33.0
+  },
+  "q4_station": 2161292,
+  "q4_target": "2026-12-09",
+  "q4_hi80": 52.4,
+  "q4_limit": 45.0,
+  "q4_touches": true,
+  "q4_level": "Hạn chế hoạt động gắng sức kéo dài",
+  "q5_data_until": "08/12/2026"
+ },
+ "tests": {
+  "available": true,
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "time_s": 7.5,
+  "cases": [
+   "test_cams_logic::test_grid_and_compare",
+   "test_clean_logic::test_interp_only_short_gaps",
+   "test_clean_logic::test_levels_follow_daily_limit",
+   "test_clean_logic::test_clean_matches_gd1_logic",
+   "test_dashboard::test_recommendation_rule",
+   "test_dashboard::test_forecast_card_matches_model_json",
+   "test_dashboard::test_region_rank_counts_each_cell_once",
+   "test_dashboard::test_cams_figures_labelled_as_model",
+   "test_dashboard::test_heatmap_hides_cells_below_10_days",
+   "test_dashboard::test_last_hours_keeps_gaps",
+   "test_dashboard::test_app_pages_banner_and_caveats",
+   "test_model_leakage::test_features_ignore_future",
+   "test_model_leakage::test_persistence_is_last24_before_issue",
+   "test_quality_logic::test_counts",
+   "test_quality_logic::test_subhourly_aggregation",
+   "test_station_roles::test_bplus_roles",
+   "test_station_roles::test_thresholds_unchanged",
+   "test_web_logic::test_web_logic_matches_python"
+  ]
+ },
+ "integrity": {
+  "checked_at": "2026-12-16T00:29:06+00:00",
+  "n_files_raw": 5104,
+  "manifests": {
+   "manifest_2161292": {
+    "n_files": 899,
+    "n_mismatch": 0,
+    "examples": []
+   },
+   "manifest_2161306": {
+    "n_files": 703,
+    "n_mismatch": 0,
+    "examples": []
+   },
+   "manifest_4946812": {
+    "n_files": 518,
+    "n_mismatch": 0,
+    "examples": []
+   },
+   "manifest_7441": {
+    "n_files": 2578,
+    "n_mismatch": 0,
+    "examples": []
+   },
+   "basemap": {
+    "n_files": 1,
+    "n_mismatch": 0,
+    "examples": []
+   }
+  },
+  "reference": {
+   "created": false,
+   "n_files_reference": 5104,
+   "n_changed": 0,
+   "n_missing": 0,
+   "n_added": 0,
+   "examples_changed": [],
+   "examples_added": []
+  },
+  "ok": true
+ },
+ "us_evaluation": [
+  {
+   "us": "US1",
+   "id": "US1(a)",
+   "criterion": "Hiển thị số ngày vượt QCVN/WHO cho đủ 34 tỉnh theo năm và mùa",
+   "measure": "33/34 tỉnh có dữ liệu CAMS; bộ lọc năm (2022–2026), mùa, ngưỡng QCVN/WHO hoạt động",
+   "status": "Đạt một phần",
+   "evidence": "Chương 9 (Trang 1); tests/test_dashboard.py"
+  },
+  {
+   "us": "US1",
+   "id": "US1(b)",
+   "criterion": "100 % biểu đồ dùng CAMS có nhãn \"mô hình\" và cờ tỉnh dùng chung ô",
+   "measure": "4/4 thành phần dùng CAMS (bản đồ, xếp hạng tỉnh, xếp hạng vùng, lịch nhiệt/violin khi chọn CAMS) có nhãn; 6 tỉnh được gắn *",
+   "status": "Đạt",
+   "evidence": "test_cams_figures_labelled_as_model"
+  },
+  {
+   "us": "US1",
+   "id": "US1(c)",
+   "criterion": "Người dùng trả lời 3 câu hỏi mẫu, mỗi câu ≤ 3 thao tác lọc",
+   "measure": "Theo thiết kế: câu 1 cần 1 thao tác, câu 2 cần 0–1, câu 3 cần 0. Chưa đo với người dùng thật",
+   "status": "Chưa kiểm chứng",
+   "evidence": "Phụ lục A (kịch bản để sinh viên tự thực hiện)"
+  },
+  {
+   "us": "US2",
+   "id": "US2(a)",
+   "criterion": "MAE LightGBM thấp hơn persistence (trạm 2161292, hồi cứu), kèm KTC bootstrap của chênh lệch",
+   "measure": "MAE 9,36 so với 10,04; chênh −0,69 [KTC 95 % −1,74; 0,30]",
+   "status": "Đạt về điểm ước lượng; chưa có ý nghĩa thống kê",
+   "evidence": "Chương 8.2; gd3_model.json"
+  },
+  {
+   "us": "US2",
+   "id": "US2(b)",
+   "criterion": "Độ phủ thực tế của khoảng 80 %/95 % lệch mức danh nghĩa không quá ±5 điểm %",
+   "measure": "Khoảng hiển thị (CQR): 80,9 % / 96,1 %. Khoảng LightGBM gốc: 57,4 % / 81,3 %",
+   "status": "Đạt (bản CQR); bản gốc không đạt",
+   "evidence": "Chương 8.4; Trang 2 dashboard"
+  },
+  {
+   "us": "US2",
+   "id": "US2(c)",
+   "criterion": "Luôn hiển thị \"dữ liệu đến ngày …\" và cảnh báo trạm",
+   "measure": "Banner trên cả 3 trang; khung cảnh báo trạm lấy từ cấu hình, kiểm thử tự động cho cả hai trạm",
+   "status": "Đạt",
+   "evidence": "test_app_pages_banner_and_caveats"
+  },
+  {
+   "us": "US2",
+   "id": "US2(d)",
+   "criterion": "Người dùng xác định được khoảng dự báo có vượt QCVN không trong ≤ 30 giây",
+   "measure": "Câu trả lời viết thành chữ dưới hình dự báo; chưa đo thời gian với người dùng thật",
+   "status": "Chưa kiểm chứng",
+   "evidence": "Phụ lục A"
+  },
+  {
+   "us": "Chung",
+   "id": "Màu",
+   "criterion": "Đọc được khi in đen trắng và với người mù màu",
+   "measure": "3 mức ngưỡng phân biệt trong cả 5 điều kiện (ΔE nhỏ nhất 19,4); cặp màu yếu được bù bằng hình dạng/nét/hoa văn",
+   "status": "Đạt (mô phỏng); chưa thử với người mù màu thật",
+   "evidence": "Chương 4.4, 9.2; gd4_accessibility.json"
+  }
+ ],
+ "clean": {
+  "7441": {
+   "hours": 73751,
+   "obs_hours": 51027,
+   "interp_hours": 1899,
+   "valid_days": 2080,
+   "hampel": 354,
+   "stuck": 271
+  },
+  "2161292": {
+   "hours": 25058,
+   "obs_hours": 17476,
+   "interp_hours": 104,
+   "valid_days": 661,
+   "hampel": 31,
+   "stuck": 0
+  },
+  "4946812": {
+   "hours": 12578,
+   "obs_hours": 10072,
+   "interp_hours": 1095,
+   "valid_days": 372,
+   "hampel": 13,
+   "stuck": 0
+  }
+ },
+ "masking": [
+  {
+   "station": 7441,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.2,
+   "MAE_lo": 7.61,
+   "MAE_hi": 8.92,
+   "RMSE": 15.06,
+   "bias": -0.63,
+   "MAE_pct_of_mean": 17.88
+  },
+  {
+   "station": 7441,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.84,
+   "MAE_lo": 5.38,
+   "MAE_hi": 6.34,
+   "RMSE": 11.18,
+   "bias": -0.21,
+   "MAE_pct_of_mean": 12.73
+  },
+  {
+   "station": 7441,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 9.41,
+   "MAE_lo": 8.73,
+   "MAE_hi": 10.14,
+   "RMSE": 18.45,
+   "bias": 0.3,
+   "MAE_pct_of_mean": 21.04
+  },
+  {
+   "station": 7441,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 6.57,
+   "MAE_lo": 6.08,
+   "MAE_hi": 7.12,
+   "RMSE": 12.79,
+   "bias": 0.36,
+   "MAE_pct_of_mean": 14.7
+  },
+  {
+   "station": 7441,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 10.74,
+   "MAE_lo": 10.16,
+   "MAE_hi": 11.32,
+   "RMSE": 17.91,
+   "bias": 0.78,
+   "MAE_pct_of_mean": 24.07
+  },
+  {
+   "station": 7441,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 7.37,
+   "MAE_lo": 6.96,
+   "MAE_hi": 7.82,
+   "RMSE": 12.56,
+   "bias": 0.12,
+   "MAE_pct_of_mean": 16.52
+  },
+  {
+   "station": 7441,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 11.88,
+   "MAE_lo": 11.18,
+   "MAE_hi": 12.64,
+   "RMSE": 20.82,
+   "bias": -0.32,
+   "MAE_pct_of_mean": 26.3
+  },
+  {
+   "station": 7441,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 8.51,
+   "MAE_lo": 8.04,
+   "MAE_hi": 8.99,
+   "RMSE": 14.75,
+   "bias": 0.25,
+   "MAE_pct_of_mean": 18.84
+  },
+  {
+   "station": 7441,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 13.93,
+   "MAE_lo": 13.18,
+   "MAE_hi": 14.78,
+   "RMSE": 23.33,
+   "bias": -0.66,
+   "MAE_pct_of_mean": 29.4
+  },
+  {
+   "station": 7441,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 9.64,
+   "MAE_lo": 9.17,
+   "MAE_hi": 10.13,
+   "RMSE": 16.23,
+   "bias": -0.14,
+   "MAE_pct_of_mean": 20.35
+  },
+  {
+   "station": 2161292,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 4.89,
+   "MAE_lo": 4.63,
+   "MAE_hi": 5.19,
+   "RMSE": 7.39,
+   "bias": -0.0,
+   "MAE_pct_of_mean": 15.1
+  },
+  {
+   "station": 2161292,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 3.52,
+   "MAE_lo": 3.32,
+   "MAE_hi": 3.72,
+   "RMSE": 5.19,
+   "bias": -0.07,
+   "MAE_pct_of_mean": 10.87
+  },
+  {
+   "station": 2161292,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 5.46,
+   "MAE_lo": 5.23,
+   "MAE_hi": 5.67,
+   "RMSE": 7.49,
+   "bias": 0.23,
+   "MAE_pct_of_mean": 17.31
+  },
+  {
+   "station": 2161292,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 3.76,
+   "MAE_lo": 3.61,
+   "MAE_hi": 3.91,
+   "RMSE": 5.17,
+   "bias": 0.13,
+   "MAE_pct_of_mean": 11.93
+  },
+  {
+   "station": 2161292,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 6.27,
+   "MAE_lo": 6.01,
+   "MAE_hi": 6.58,
+   "RMSE": 9.57,
+   "bias": 0.32,
+   "MAE_pct_of_mean": 20.18
+  },
+  {
+   "station": 2161292,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.43,
+   "MAE_lo": 4.24,
+   "MAE_hi": 4.63,
+   "RMSE": 6.38,
+   "bias": 0.18,
+   "MAE_pct_of_mean": 14.26
+  },
+  {
+   "station": 2161292,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 7.07,
+   "MAE_lo": 6.78,
+   "MAE_hi": 7.37,
+   "RMSE": 10.24,
+   "bias": 0.23,
+   "MAE_pct_of_mean": 21.73
+  },
+  {
+   "station": 2161292,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.8,
+   "MAE_lo": 4.62,
+   "MAE_hi": 4.99,
+   "RMSE": 6.78,
+   "bias": 0.0,
+   "MAE_pct_of_mean": 14.78
+  },
+  {
+   "station": 2161292,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.21,
+   "MAE_lo": 7.78,
+   "MAE_hi": 8.73,
+   "RMSE": 13.97,
+   "bias": -0.06,
+   "MAE_pct_of_mean": 25.77
+  },
+  {
+   "station": 2161292,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.68,
+   "MAE_lo": 5.42,
+   "MAE_hi": 5.97,
+   "RMSE": 9.0,
+   "bias": 0.02,
+   "MAE_pct_of_mean": 17.81
+  },
+  {
+   "station": 4946812,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 5.24,
+   "MAE_lo": 5.02,
+   "MAE_hi": 5.44,
+   "RMSE": 6.71,
+   "bias": 0.01,
+   "MAE_pct_of_mean": 16.07
+  },
+  {
+   "station": 4946812,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 2.86,
+   "MAE_lo": 2.75,
+   "MAE_hi": 2.97,
+   "RMSE": 3.66,
+   "bias": -0.17,
+   "MAE_pct_of_mean": 8.77
+  },
+  {
+   "station": 4946812,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 7.21,
+   "MAE_lo": 6.93,
+   "MAE_hi": 7.47,
+   "RMSE": 9.53,
+   "bias": 0.06,
+   "MAE_pct_of_mean": 22.29
+  },
+  {
+   "station": 4946812,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.33,
+   "MAE_lo": 4.18,
+   "MAE_hi": 4.49,
+   "RMSE": 5.51,
+   "bias": -0.13,
+   "MAE_pct_of_mean": 13.4
+  },
+  {
+   "station": 4946812,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.34,
+   "MAE_lo": 8.03,
+   "MAE_hi": 8.62,
+   "RMSE": 10.97,
+   "bias": -0.58,
+   "MAE_pct_of_mean": 25.37
+  },
+  {
+   "station": 4946812,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.81,
+   "MAE_lo": 5.62,
+   "MAE_hi": 5.99,
+   "RMSE": 7.39,
+   "bias": -0.43,
+   "MAE_pct_of_mean": 17.68
+  },
+  {
+   "station": 4946812,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.91,
+   "MAE_lo": 8.64,
+   "MAE_hi": 9.24,
+   "RMSE": 11.81,
+   "bias": 0.41,
+   "MAE_pct_of_mean": 28.26
+  },
+  {
+   "station": 4946812,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 6.78,
+   "MAE_lo": 6.59,
+   "MAE_hi": 6.99,
+   "RMSE": 8.68,
+   "bias": 0.17,
+   "MAE_pct_of_mean": 21.52
+  },
+  {
+   "station": 4946812,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 9.33,
+   "MAE_lo": 9.01,
+   "MAE_hi": 9.66,
+   "RMSE": 12.87,
+   "bias": -0.29,
+   "MAE_pct_of_mean": 29.15
+  },
+  {
+   "station": 4946812,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 7.14,
+   "MAE_lo": 6.94,
+   "MAE_hi": 7.34,
+   "RMSE": 9.45,
+   "bias": 0.11,
+   "MAE_pct_of_mean": 22.32
+  }
+ ],
+ "dict_processed": [
+  {
+   "bang": "pm25_daily",
+   "bien": "date",
+   "kieu_du_lieu": "datetime64[ns]",
+   "kieu_bien": "thời gian",
+   "don_vi": "ngày, UTC+7",
+   "mo_ta": "Ngày lịch Việt Nam",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "n_hours",
+   "kieu_du_lieu": "int64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "giờ",
+   "mo_ta": "Số giờ có dữ liệu trong ngày",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "pm25_obs_mean",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "TB giờ quan sát trong ngày (mọi n_hours)",
+   "ti_le_thieu_%": 20.31
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "pm25_max_h",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "Giá trị giờ lớn nhất trong ngày",
+   "ti_le_thieu_%": 20.31
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "n_flag_hampel",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "giờ",
+   "mo_ta": "Số giờ có cờ Hampel",
+   "ti_le_thieu_%": 20.31
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "n_flag_stuck",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "giờ",
+   "mo_ta": "Số giờ có cờ kẹt",
+   "ti_le_thieu_%": 20.31
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "pm25_mean_excl_flagged",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "TB ngày khi loại thêm giờ có cờ (phân tích độ nhạy)",
+   "ti_le_thieu_%": 33.38
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "station",
+   "kieu_du_lieu": "int64",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Mã trạm OpenAQ",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "valid",
+   "kieu_du_lieu": "bool",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Ngày có ≥ 18 giờ",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "pm25_mean",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "TB 24 giờ – chỉ khi valid",
+   "ti_le_thieu_%": 32.97
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "year",
+   "kieu_du_lieu": "int32",
+   "kieu_bien": "thời gian",
+   "don_vi": "năm",
+   "mo_ta": "Năm",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "month",
+   "kieu_du_lieu": "int32",
+   "kieu_bien": "thời gian",
+   "don_vi": "tháng",
+   "mo_ta": "Tháng",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "season",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "định danh (chu kỳ)",
+   "don_vi": "–",
+   "mo_ta": "Đông (12–2), Xuân (3–5), Hè (6–8), Thu (9–11)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "dow",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "thứ tự (chu kỳ)",
+   "don_vi": "–",
+   "mo_ta": "Thứ trong tuần",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "qcvn_limit",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "Ngưỡng QCVN 24 giờ có hiệu lực ngày đó (50; 45 từ 2026)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "exceed_qcvn",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt ngưỡng QCVN có hiệu lực",
+   "ti_le_thieu_%": 32.97
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "exceed_qcvn50",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt 50 µg/m³ (so sánh các năm)",
+   "ti_le_thieu_%": 32.97
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "exceed_who",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt WHO 15 µg/m³",
+   "ti_le_thieu_%": 32.97
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "muc_nguong",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "thứ tự",
+   "don_vi": "–",
+   "mo_ta": "≤ WHO < WHO–QCVN < > QCVN",
+   "ti_le_thieu_%": 32.97
+  },
+  {
+   "bang": "pm25_daily",
+   "bien": "role",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Vai trò trạm theo phương án B+ (primary/demo/descriptive)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "point_id",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Mã điểm Open-Meteo",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "date",
+   "kieu_du_lieu": "datetime64[ns]",
+   "kieu_bien": "thời gian",
+   "don_vi": "ngày, UTC+7",
+   "mo_ta": "Ngày lịch Việt Nam",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "cams_pm25",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "PM2.5 CAMS TB ngày – DỮ LIỆU MÔ HÌNH",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "n_hours",
+   "kieu_du_lieu": "int64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "giờ",
+   "mo_ta": "Số giờ có dữ liệu trong ngày",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "province",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Tỉnh/thành (sau 01/07/2025)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "region",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Vùng",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "kind",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "province_seat | openaq_station",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "lat",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Vĩ độ",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "lon",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Kinh độ",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "cell_group",
+   "kieu_du_lieu": "int64",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Nhóm ô CAMS (chuỗi trùng hệt)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "shared_cell",
+   "kieu_du_lieu": "bool",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Điểm dùng chung ô CAMS",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "shares_with_province",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Tỉnh dùng chung ô",
+   "ti_le_thieu_%": 77.14
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "year",
+   "kieu_du_lieu": "int32",
+   "kieu_bien": "thời gian",
+   "don_vi": "năm",
+   "mo_ta": "Năm",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "month",
+   "kieu_du_lieu": "int32",
+   "kieu_bien": "thời gian",
+   "don_vi": "tháng",
+   "mo_ta": "Tháng",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "season",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "định danh (chu kỳ)",
+   "don_vi": "–",
+   "mo_ta": "Đông (12–2), Xuân (3–5), Hè (6–8), Thu (9–11)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "dow",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "thứ tự (chu kỳ)",
+   "don_vi": "–",
+   "mo_ta": "Thứ trong tuần",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "qcvn_limit",
+   "kieu_du_lieu": "float64",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "µg/m³",
+   "mo_ta": "Ngưỡng QCVN 24 giờ có hiệu lực ngày đó (50; 45 từ 2026)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "exceed_qcvn",
+   "kieu_du_lieu": "bool",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt ngưỡng QCVN có hiệu lực",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "exceed_qcvn50",
+   "kieu_du_lieu": "bool",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt 50 µg/m³ (so sánh các năm)",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "exceed_who",
+   "kieu_du_lieu": "bool",
+   "kieu_bien": "định danh (nhị phân)",
+   "don_vi": "–",
+   "mo_ta": "Vượt WHO 15 µg/m³",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "muc_nguong",
+   "kieu_du_lieu": "category",
+   "kieu_bien": "thứ tự",
+   "don_vi": "–",
+   "mo_ta": "≤ WHO < WHO–QCVN < > QCVN",
+   "ti_le_thieu_%": 0.0
+  },
+  {
+   "bang": "cams_daily",
+   "bien": "source",
+   "kieu_du_lieu": "object",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Nguồn – luôn ghi 'mô hình' cho CAMS",
+   "ti_le_thieu_%": 0.0
+  }
+ ],
+ "dict_counts": {
+  "khoảng": 4,
+  "không gian": 2,
+  "thời gian": 8,
+  "thứ tự": 2,
+  "thứ tự (chu kỳ)": 2,
+  "tỉ lệ": 29,
+  "định danh": 11,
+  "định danh (chu kỳ)": 2,
+  "định danh (nhị phân)": 15
+ },
+ "accessibility": {
+  "gray_L": {
+   "ink": 13.9,
+   "dark": 32.0,
+   "mid": 50.9,
+   "light": 74.5,
+   "pale": 89.1,
+   "accent": 36.3,
+   "accent_soft": 75.7,
+   "model": 45.6,
+   "level0": 83.7,
+   "level1": 55.0,
+   "level2": 36.3
+  },
+  "deltaE": {
+   "Gốc": {
+    "level0~level1": 28.5,
+    "level1~level2": 44.0,
+    "level0~level2": 58.3,
+    "accent~light": 52.6,
+    "accent~ink": 45.1,
+    "accent~mid": 41.5,
+    "model~mid": 12.5,
+    "model~ink": 33.4,
+    "accent~model": 50.1
+   },
+   "Thang xám (L*)": {
+    "level0~level1": 28.0,
+    "level1~level2": 19.4,
+    "level0~level2": 47.4,
+    "accent~light": 38.8,
+    "accent~ink": 21.6,
+    "accent~mid": 15.1,
+    "model~mid": 5.5,
+    "model~ink": 31.2,
+    "accent~model": 9.6
+   },
+   "Mù đỏ (protanopia)": {
+    "level0~level1": 27.9,
+    "level1~level2": 32.7,
+    "level0~level2": 57.4,
+    "accent~light": 49.3,
+    "accent~ink": 19.1,
+    "accent~mid": 28.7,
+    "model~mid": 9.6,
+    "model~ink": 34.3,
+    "accent~model": 31.4
+   },
+   "Mù lục (deuteranopia)": {
+    "level0~level1": 28.6,
+    "level1~level2": 29.3,
+    "level0~level2": 47.9,
+    "accent~light": 40.8,
+    "accent~ink": 34.4,
+    "accent~mid": 26.8,
+    "model~mid": 11.8,
+    "model~ink": 32.4,
+    "accent~model": 34.6
+   },
+   "Mù lam (tritanopia)": {
+    "level0~level1": 28.5,
+    "level1~level2": 48.1,
+    "level0~level2": 59.4,
+    "accent~light": 54.5,
+    "accent~ink": 50.6,
+    "accent~mid": 45.7,
+    "model~mid": 13.4,
+    "model~ink": 33.5,
+    "accent~model": 56.7
+   }
+  },
+  "contrast_accent": 7.42
+ }
+}

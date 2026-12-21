@@ -1,0 +1,603 @@
+{
+ "generated_from": "2026-12-16 07:23:29+07:00",
+ "raw_rows_total": 3563098,
+ "openaq_files_total": 4698,
+ "openaq_files": {
+  "2161306": 703,
+  "4946812": 518,
+  "7441": 2578,
+  "2161292": 899
+ },
+ "quarantined_files": 10,
+ "distance_7441_2161292_km": 2.1,
+ "overlap_7441_2161292": [
+  "2024-01-29",
+  "2025-04-09"
+ ],
+ "stations": {
+  "2161306": {
+   "name": "Minh Khai - Bắc Từ Liêm",
+   "first": "2024-01-29",
+   "last": "2026-12-09",
+   "last_valid_day": "2026-12-09",
+   "step_min": 60.0,
+   "hourly_rule": "1 bản ghi/giờ",
+   "records_pm25": 8299,
+   "rows_all": 44362,
+   "params": [
+    "co",
+    "no2",
+    "o3",
+    "pm10",
+    "pm25",
+    "so2"
+   ],
+   "units_pm25": [
+    "µg/m³"
+   ],
+   "sentinels": 0,
+   "sentinel_values": [],
+   "negatives": 0,
+   "dups": 0,
+   "pct_present": 33.09,
+   "valid_days": 235,
+   "calendar_days": 1046,
+   "pct_valid_days": 22.5,
+   "pairs": 182,
+   "longest_gap_h": 3849,
+   "mean_hourly": 52.68,
+   "max_hourly": 4987.8,
+   "stuck": 88,
+   "hampel": 144,
+   "C": [
+    "182 → KHÔNG",
+    "tháng ít nhất = 0 ngày → KHÔNG",
+    "22/162 → KHÔNG"
+   ],
+   "C_keys": [
+    "C1: tổng cặp (D,D+1) ≥ 365",
+    "C2: mọi tháng 1–12 có ≥ 10 ngày hợp lệ (gộp các năm)",
+    "C3: ≥ 50% ngày hợp lệ trong ~6 tháng gần nhất (tính đến 2026-12-16)"
+   ],
+   "role": "rejected",
+   "role_label": "Đã loại sau sàng lọc",
+   "caveat": "Trượt C1, C2, C3."
+  },
+  "4946812": {
+   "name": "Công viên hồ điều hòa Nhân Chính, Khuất Duy Tiến",
+   "first": "2025-07-03",
+   "last": "2026-12-09",
+   "last_valid_day": "2026-12-09",
+   "step_min": 5.0,
+   "hourly_rule": "trung bình giờ (floor) từ mẫu 5 phút, cần ≥ 9 mẫu/giờ",
+   "records_pm25": 127756,
+   "rows_all": 670059,
+   "params": [
+    "co",
+    "no2",
+    "o3",
+    "pm10",
+    "pm25",
+    "so2"
+   ],
+   "units_pm25": [
+    "µg/m³"
+   ],
+   "sentinels": 0,
+   "sentinel_values": [],
+   "negatives": 0,
+   "dups": 0,
+   "pct_present": 80.08,
+   "valid_days": 372,
+   "calendar_days": 525,
+   "pct_valid_days": 70.9,
+   "pairs": 340,
+   "longest_gap_h": 88,
+   "mean_hourly": 32.35,
+   "max_hourly": 145.8,
+   "stuck": 0,
+   "hampel": 13,
+   "C": [
+    "340 → KHÔNG",
+    "tháng ít nhất = 6 ngày → KHÔNG",
+    "151/162 → ĐẠT"
+   ],
+   "C_keys": [
+    "C1: tổng cặp (D,D+1) ≥ 365",
+    "C2: mọi tháng 1–12 có ≥ 10 ngày hợp lệ (gộp các năm)",
+    "C3: ≥ 50% ngày hợp lệ trong ~6 tháng gần nhất (tính đến 2026-12-16)"
+   ],
+   "role": "demo",
+   "role_label": "Trình diễn dự báo hiện hành",
+   "caveat": "Trạm KHÔNG đạt C1, C2; được thêm SAU KHI xem dữ liệu; loại thiết bị chưa xác minh (OpenAQ: Reference grade; aqicn: hậu tố KK); hồ sơ giờ có dao động chu kỳ ~6 giờ bất thường (GĐ3). Cỡ mẫu nhỏ – sai số chỉ mang tính tham khảo."
+  },
+  "7441": {
+   "name": "US Diplomatic Post: Hanoi",
+   "first": "2016-11-09",
+   "last": "2025-04-09",
+   "last_valid_day": "2025-04-09",
+   "step_min": 60.0,
+   "hourly_rule": "1 bản ghi/giờ",
+   "records_pm25": 59387,
+   "rows_all": 59387,
+   "params": [
+    "pm25"
+   ],
+   "units_pm25": [
+    "µg/m³"
+   ],
+   "sentinels": 8197,
+   "sentinel_values": [
+    -999.0
+   ],
+   "negatives": 163,
+   "dups": 0,
+   "pct_present": 69.19,
+   "valid_days": 2080,
+   "calendar_days": 3074,
+   "pct_valid_days": 67.7,
+   "pairs": 1918,
+   "longest_gap_h": 3216,
+   "mean_hourly": 45.11,
+   "max_hourly": 555.0,
+   "stuck": 271,
+   "hampel": 354,
+   "C": [
+    "1918 → ĐẠT",
+    "tháng ít nhất = 138 ngày → ĐẠT",
+    "trạm không còn dữ liệu (ngày cuối 2025-04-09) → KHÔNG (chỉ dùng cho phân tích lịch sử)"
+   ],
+   "C_keys": [
+    "C1: tổng cặp (D,D+1) ≥ 365",
+    "C2: mọi tháng 1–12 có ≥ 10 ngày hợp lệ (gộp các năm)",
+    "C3: ≥ 50% ngày hợp lệ trong ~6 tháng gần nhất (tính đến 2026-12-16)"
+   ],
+   "role": "descriptive",
+   "role_label": "Phân tích mô tả lịch sử 2016–2025",
+   "caveat": "Ngừng dữ liệu 09/04/2025."
+  },
+  "2161292": {
+   "name": "Số 46, phố Lưu Quang Vũ",
+   "first": "2024-01-29",
+   "last": "2026-12-08",
+   "last_valid_day": "2026-12-08",
+   "step_min": 60.0,
+   "hourly_rule": "1 bản ghi/giờ",
+   "records_pm25": 17533,
+   "rows_all": 77650,
+   "params": [
+    "co",
+    "no2",
+    "o3",
+    "pm10",
+    "pm25",
+    "so2"
+   ],
+   "units_pm25": [
+    "µg/m³"
+   ],
+   "sentinels": 57,
+   "sentinel_values": [
+    -9999.0
+   ],
+   "negatives": 0,
+   "dups": 0,
+   "pct_present": 69.74,
+   "valid_days": 661,
+   "calendar_days": 1045,
+   "pct_valid_days": 63.3,
+   "pairs": 601,
+   "longest_gap_h": 859,
+   "mean_hourly": 31.43,
+   "max_hourly": 332.19,
+   "stuck": 0,
+   "hampel": 31,
+   "C": [
+    "601 → ĐẠT",
+    "tháng ít nhất = 35 ngày → ĐẠT",
+    "23/161 → KHÔNG"
+   ],
+   "C_keys": [
+    "C1: tổng cặp (D,D+1) ≥ 365",
+    "C2: mọi tháng 1–12 có ≥ 10 ngày hợp lệ (gộp các năm)",
+    "C3: ≥ 50% ngày hợp lệ trong ~6 tháng gần nhất (tính đến 2026-12-16)"
+   ],
+   "role": "primary",
+   "role_label": "Đánh giá dự báo chính (hồi cứu)",
+   "caveat": "Trượt C3 (dữ liệu thưa từ 12/2025) – chỉ đánh giá hồi cứu."
+  }
+ },
+ "weather": {
+  "n_points": 35,
+  "n_rows": 1371840,
+  "time_min_utc": "2016-11-09 00:00:00+00:00",
+  "time_max_utc": "2026-12-06 23:00:00+00:00",
+  "boundary_layer_height_missing_span_utc": [
+   "2024-01-01 00:00:00+00:00",
+   "2024-06-30 23:00:00+00:00"
+  ]
+ },
+ "cams": {
+  "n_points": 35,
+  "n_rows": 1339800,
+  "time_min_utc": "2022-08-01 00:00:00+00:00",
+  "time_max_utc": "2026-12-12 23:00:00+00:00",
+  "pm25_value_step_h_counts": {
+   "1.0": 1337245
+  },
+  "n_cells": 30
+ },
+ "cams_pct_missing_pm25": 0.19,
+ "cams_shared_groups": [
+  [
+   "Bắc Ninh",
+   "Hà Nội",
+   "trạm 7441"
+  ],
+  [
+   "Đồng Nai",
+   "TP. Hồ Chí Minh"
+  ],
+  [
+   "Đồng Tháp",
+   "Tây Ninh"
+  ],
+  [
+   "trạm 2161292",
+   "Phú Thọ"
+  ]
+ ],
+ "provinces_with_cams": 33,
+ "provinces_missing": [
+  "Ninh Bình"
+ ],
+ "cams_vs_station": [
+  {
+   "station": 7441,
+   "period": "toàn bộ",
+   "n_days": 701,
+   "from": "2022-09-23",
+   "to": "2025-04-09",
+   "mean_station": 46.1,
+   "mean_cams": 41.7,
+   "bias_cams_minus_station": -4.4,
+   "MAE": 14.3,
+   "RMSE": 19.6,
+   "pearson_r": 0.642,
+   "spearman_r": 0.647
+  },
+  {
+   "station": 2161292,
+   "period": "toàn bộ",
+   "n_days": 661,
+   "from": "2024-01-30",
+   "to": "2026-12-08",
+   "mean_station": 31.8,
+   "mean_cams": 51.0,
+   "bias_cams_minus_station": 19.2,
+   "MAE": 21.0,
+   "RMSE": 26.0,
+   "pearson_r": 0.635,
+   "spearman_r": 0.591
+  },
+  {
+   "station": 7441,
+   "period": "ngày chung hai trạm",
+   "n_days": 335,
+   "from": "2024-01-30",
+   "to": "2025-04-09",
+   "mean_station": 46.5,
+   "mean_cams": 43.0,
+   "bias_cams_minus_station": -3.5,
+   "MAE": 13.5,
+   "RMSE": 18.5,
+   "pearson_r": 0.7,
+   "spearman_r": 0.705
+  },
+  {
+   "station": 2161292,
+   "period": "ngày chung hai trạm",
+   "n_days": 335,
+   "from": "2024-01-30",
+   "to": "2025-04-09",
+   "mean_station": 34.8,
+   "mean_cams": 49.0,
+   "bias_cams_minus_station": 14.2,
+   "MAE": 17.0,
+   "RMSE": 22.7,
+   "pearson_r": 0.655,
+   "spearman_r": 0.673
+  }
+ ],
+ "data_dictionary": [
+  {
+   "nguon": "openaq",
+   "bien": "location_id",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Mã trạm OpenAQ"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "sensors_id",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Mã cảm biến"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "location",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Tên trạm (thay đổi theo thời gian, xem báo cáo GĐ1)"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "datetime",
+   "kieu_bien": "thời gian",
+   "don_vi": "–",
+   "mo_ta": "Mốc thời gian ISO 8601 kèm độ lệch múi giờ"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "lat",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Vĩ độ trạm (WGS84)"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "lon",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Kinh độ trạm (WGS84)"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "parameter",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Tên chất ô nhiễm"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "units",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Đơn vị đo ghi trong tệp"
+  },
+  {
+   "nguon": "openaq",
+   "bien": "value",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "co: µg/m³; no2: µg/m³; o3: µg/m³; pm10: µg/m³; pm25: µg/m³; so2: µg/m³",
+   "mo_ta": "Nồng độ trung bình giờ; −999/−9999 là mã thiếu dữ liệu"
+  },
+  {
+   "nguon": "weather",
+   "bien": "time",
+   "kieu_bien": "thời gian",
+   "don_vi": "iso8601",
+   "mo_ta": "Mốc giờ UTC (yêu cầu timezone=GMT)"
+  },
+  {
+   "nguon": "weather",
+   "bien": "temperature_2m",
+   "kieu_bien": "khoảng",
+   "don_vi": "°C",
+   "mo_ta": "Nhiệt độ không khí 2 m"
+  },
+  {
+   "nguon": "weather",
+   "bien": "relative_humidity_2m",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "%",
+   "mo_ta": "Độ ẩm tương đối 2 m"
+  },
+  {
+   "nguon": "weather",
+   "bien": "dew_point_2m",
+   "kieu_bien": "khoảng",
+   "don_vi": "°C",
+   "mo_ta": "Nhiệt độ điểm sương 2 m"
+  },
+  {
+   "nguon": "weather",
+   "bien": "precipitation",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "mm",
+   "mo_ta": "Lượng mưa trong giờ trước"
+  },
+  {
+   "nguon": "weather",
+   "bien": "surface_pressure",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "hPa",
+   "mo_ta": "Áp suất bề mặt"
+  },
+  {
+   "nguon": "weather",
+   "bien": "wind_speed_10m",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "km/h",
+   "mo_ta": "Tốc độ gió 10 m"
+  },
+  {
+   "nguon": "weather",
+   "bien": "wind_direction_10m",
+   "kieu_bien": "khoảng (vòng tròn)",
+   "don_vi": "°",
+   "mo_ta": "Hướng gió 10 m – biến tuần hoàn, cần mã hoá sin/cos"
+  },
+  {
+   "nguon": "weather",
+   "bien": "cloud_cover",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "%",
+   "mo_ta": "Độ che phủ mây"
+  },
+  {
+   "nguon": "weather",
+   "bien": "shortwave_radiation",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "W/m²",
+   "mo_ta": "Bức xạ sóng ngắn"
+  },
+  {
+   "nguon": "weather",
+   "bien": "boundary_layer_height",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "m",
+   "mo_ta": "Độ cao lớp biên khí quyển"
+  },
+  {
+   "nguon": "cams",
+   "bien": "time",
+   "kieu_bien": "thời gian",
+   "don_vi": "iso8601",
+   "mo_ta": "Mốc giờ UTC; API trả giá trị mỗi giờ (tài liệu nguồn ghi CAMS global bước 3 giờ)"
+  },
+  {
+   "nguon": "cams",
+   "bien": "pm2_5",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "μg/m³",
+   "mo_ta": "PM2.5 – DỮ LIỆU MÔ HÌNH CAMS, không phải đo đạc"
+  },
+  {
+   "nguon": "cams",
+   "bien": "pm10",
+   "kieu_bien": "tỉ lệ",
+   "don_vi": "μg/m³",
+   "mo_ta": "PM10 – DỮ LIỆU MÔ HÌNH CAMS, không phải đo đạc"
+  },
+  {
+   "nguon": "points",
+   "bien": "point_id",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Mã điểm (tỉnh lỵ hoặc trạm OAQ<id>)"
+  },
+  {
+   "nguon": "points",
+   "bien": "province",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Tỉnh/thành sau sắp xếp 01/07/2025"
+  },
+  {
+   "nguon": "points",
+   "bien": "region",
+   "kieu_bien": "định danh",
+   "don_vi": "–",
+   "mo_ta": "Vùng kinh tế – xã hội"
+  },
+  {
+   "nguon": "points",
+   "bien": "lat",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Vĩ độ điểm yêu cầu"
+  },
+  {
+   "nguon": "points",
+   "bien": "lon",
+   "kieu_bien": "không gian",
+   "don_vi": "độ",
+   "mo_ta": "Kinh độ điểm yêu cầu"
+  }
+ ],
+ "thresholds": {
+  "qcvn_before": 50.0,
+  "qcvn_from_2026": 45.0,
+  "qcvn_annual": 25.0,
+  "who_24h": 15.0,
+  "who_annual": 5.0,
+  "min_hours_day": 18,
+  "max_interp_h": 3,
+  "C1": 365,
+  "C2": 10,
+  "C3": 0.5
+ },
+ "student": {
+  "name": "Nguyễn Quốc Kỳ, Nguyễn Hiếu Ngân, Nguyễn Đức Quang, Trần Đoàn Phương Quyên",
+  "id": "3123580020, 3123580027, 3123580037, 3123580039",
+  "members": [
+   {
+    "name": "Nguyễn Quốc Kỳ",
+    "id": "3123580020"
+   },
+   {
+    "name": "Nguyễn Hiếu Ngân",
+    "id": "3123580027"
+   },
+   {
+    "name": "Nguyễn Đức Quang",
+    "id": "3123580037"
+   },
+   {
+    "name": "Trần Đoàn Phương Quyên",
+    "id": "3123580039"
+   }
+  ],
+  "lecturer": "TS. Vũ Ngọc Thanh Sang"
+ },
+ "fmt": {
+  "raw_rows_total": "3.563.098",
+  "openaq_files_total": "4.698",
+  "weather_rows": "1.371.840",
+  "cams_rows": "1.339.800",
+  "2161306": {
+   "records_pm25": "8.299",
+   "rows_all": "44.362",
+   "valid_days": "235",
+   "pairs": "182",
+   "sentinels": "0",
+   "negatives": "0",
+   "mean_hourly": "52,7",
+   "max_hourly": "4.987,8",
+   "pct_present": "33,1",
+   "pct_valid_days": "22,5",
+   "calendar_days": "1.046"
+  },
+  "4946812": {
+   "records_pm25": "127.756",
+   "rows_all": "670.059",
+   "valid_days": "372",
+   "pairs": "340",
+   "sentinels": "0",
+   "negatives": "0",
+   "mean_hourly": "32,4",
+   "max_hourly": "145,8",
+   "pct_present": "80,1",
+   "pct_valid_days": "70,9",
+   "calendar_days": "525"
+  },
+  "7441": {
+   "records_pm25": "59.387",
+   "rows_all": "59.387",
+   "valid_days": "2.080",
+   "pairs": "1.918",
+   "sentinels": "8.197",
+   "negatives": "163",
+   "mean_hourly": "45,1",
+   "max_hourly": "555,0",
+   "pct_present": "69,2",
+   "pct_valid_days": "67,7",
+   "calendar_days": "3.074"
+  },
+  "2161292": {
+   "records_pm25": "17.533",
+   "rows_all": "77.650",
+   "valid_days": "661",
+   "pairs": "601",
+   "sentinels": "57",
+   "negatives": "0",
+   "mean_hourly": "31,4",
+   "max_hourly": "332,2",
+   "pct_present": "69,7",
+   "pct_valid_days": "63,3",
+   "calendar_days": "1.045"
+  }
+ }
+}

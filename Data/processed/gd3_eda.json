@@ -1,0 +1,918 @@
+{
+ "block_days": 14,
+ "seed": 42,
+ "diurnal_harmonics": {
+  "7441": {
+   "n_full_days": 1450,
+   "amp_k1_to_k6": [
+    176.2,
+    113.8,
+    73.0,
+    57.1,
+    46.9,
+    42.2
+   ],
+   "ratio_6h_to_24h": 0.32,
+   "k4_exceeds_k2_and_k3": false
+  },
+  "2161292": {
+   "n_full_days": 542,
+   "amp_k1_to_k6": [
+    98.8,
+    59.4,
+    38.8,
+    33.7,
+    24.4,
+    21.3
+   ],
+   "ratio_6h_to_24h": 0.34,
+   "k4_exceeds_k2_and_k3": false
+  },
+  "4946812": {
+   "n_full_days": 261,
+   "amp_k1_to_k6": [
+    103.2,
+    58.8,
+    37.9,
+    78.0,
+    23.5,
+    17.0
+   ],
+   "ratio_6h_to_24h": 0.76,
+   "k4_exceeds_k2_and_k3": true
+  }
+ },
+ "distribution": {
+  "7441": {
+   "n_hours": 50985,
+   "hourly_median": 35.9,
+   "hourly_p95": 114.0,
+   "n_days": 2080,
+   "daily_median": 37.6,
+   "share_days_gt_50_pct": 31.3,
+   "share_days_gt_who_pct": 95.8,
+   "share_days_gt_qcvn_effective_pct": 31.3,
+   "skew_hourly": 2.1
+  },
+  "2161292": {
+   "n_hours": 17470,
+   "hourly_median": 26.4,
+   "hourly_p95": 73.2,
+   "n_days": 661,
+   "daily_median": 27.0,
+   "share_days_gt_50_pct": 15.4,
+   "share_days_gt_who_pct": 87.3,
+   "share_days_gt_qcvn_effective_pct": 15.6,
+   "skew_hourly": 1.86
+  },
+  "4946812": {
+   "n_hours": 10072,
+   "hourly_median": 28.1,
+   "hourly_p95": 71.1,
+   "n_days": 372,
+   "daily_median": 28.0,
+   "share_days_gt_50_pct": 12.9,
+   "share_days_gt_who_pct": 94.6,
+   "share_days_gt_qcvn_effective_pct": 16.7,
+   "skew_hourly": 1.42
+  }
+ },
+ "season": {
+  "7441": {
+   "Đông": {
+    "n_days": 609,
+    "mean": 61.9,
+    "ci": [
+     56.9,
+     67.0
+    ],
+    "median": 52.5
+   },
+   "Xuân": {
+    "n_days": 454,
+    "mean": 40.6,
+    "ci": [
+     37.4,
+     43.7
+    ],
+    "median": 37.3
+   },
+   "Hè": {
+    "n_days": 437,
+    "mean": 27.1,
+    "ci": [
+     24.9,
+     29.4
+    ],
+    "median": 24.8
+   },
+   "Thu": {
+    "n_days": 580,
+    "mean": 45.4,
+    "ci": [
+     41.1,
+     50.2
+    ],
+    "median": 39.9
+   }
+  },
+  "2161292": {
+   "Đông": {
+    "n_days": 136,
+    "mean": 39.8,
+    "ci": [
+     28.3,
+     53.2
+    ],
+    "median": 33.3
+   },
+   "Xuân": {
+    "n_days": 185,
+    "mean": 32.0,
+    "ci": [
+     27.5,
+     36.3
+    ],
+    "median": 29.7
+   },
+   "Hè": {
+    "n_days": 169,
+    "mean": 23.9,
+    "ci": [
+     21.9,
+     26.2
+    ],
+    "median": 21.8
+   },
+   "Thu": {
+    "n_days": 171,
+    "mean": 33.0,
+    "ci": [
+     26.2,
+     41.2
+    ],
+    "median": 29.1
+   }
+  },
+  "4946812": {
+   "Đông": {
+    "n_days": 62,
+    "mean": 44.7,
+    "ci": [
+     38.3,
+     54.7
+    ],
+    "median": 42.1
+   },
+   "Xuân": {
+    "n_days": 85,
+    "mean": 32.0,
+    "ci": [
+     25.8,
+     40.5
+    ],
+    "median": 28.0
+   },
+   "Hè": {
+    "n_days": 91,
+    "mean": 23.7,
+    "ci": [
+     21.6,
+     25.7
+    ],
+    "median": 22.1
+   },
+   "Thu": {
+    "n_days": 134,
+    "mean": 32.5,
+    "ci": [
+     28.7,
+     37.0
+    ],
+    "median": 29.7
+   }
+  }
+ },
+ "diurnal": {
+  "7441": {
+   "Đông": {
+    "n_days": 653,
+    "peak_hour": 19,
+    "trough_hour": 14,
+    "peak": 67.6,
+    "trough": 51.6
+   },
+   "Xuân": {
+    "n_days": 521,
+    "peak_hour": 9,
+    "trough_hour": 0,
+    "peak": 44.4,
+    "trough": 36.5
+   },
+   "Hè": {
+    "n_days": 491,
+    "peak_hour": 20,
+    "trough_hour": 15,
+    "peak": 33.1,
+    "trough": 22.6
+   },
+   "Thu": {
+    "n_days": 646,
+    "peak_hour": 6,
+    "trough_hour": 14,
+    "peak": 52.2,
+    "trough": 33.3
+   }
+  },
+  "2161292": {
+   "Đông": {
+    "n_days": 172,
+    "peak_hour": 12,
+    "trough_hour": 17,
+    "peak": 41.7,
+    "trough": 34.4
+   },
+   "Xuân": {
+    "n_days": 248,
+    "peak_hour": 18,
+    "trough_hour": 5,
+    "peak": 34.1,
+    "trough": 28.6
+   },
+   "Hè": {
+    "n_days": 246,
+    "peak_hour": 23,
+    "trough_hour": 16,
+    "peak": 27.2,
+    "trough": 20.0
+   },
+   "Thu": {
+    "n_days": 209,
+    "peak_hour": 9,
+    "trough_hour": 17,
+    "peak": 37.0,
+    "trough": 27.8
+   }
+  },
+  "4946812": {
+   "Đông": {
+    "n_days": 98,
+    "peak_hour": 23,
+    "trough_hour": 18,
+    "peak": 49.9,
+    "trough": 40.9
+   },
+   "Xuân": {
+    "n_days": 92,
+    "peak_hour": 17,
+    "trough_hour": 8,
+    "peak": 38.2,
+    "trough": 26.1
+   },
+   "Hè": {
+    "n_days": 146,
+    "peak_hour": 9,
+    "trough_hour": 18,
+    "peak": 32.6,
+    "trough": 15.8
+   },
+   "Thu": {
+    "n_days": 179,
+    "peak_hour": 9,
+    "trough_hour": 18,
+    "peak": 39.7,
+    "trough": 22.8
+   }
+  }
+ },
+ "week_month_year": {
+  "dow": {
+   "7441": {
+    "means": [
+     45.2,
+     47.1,
+     45.0,
+     43.7,
+     44.6,
+     46.4,
+     45.1
+    ],
+    "ci_lo": [
+     42.3,
+     44.0,
+     41.7,
+     40.6,
+     41.6,
+     42.8,
+     41.7
+    ],
+    "ci_hi": [
+     48.4,
+     50.3,
+     48.4,
+     47.0,
+     48.4,
+     50.3,
+     48.5
+    ]
+   },
+   "2161292": {
+    "means": [
+     30.7,
+     31.2,
+     30.9,
+     33.8,
+     33.6,
+     31.0,
+     31.3
+    ],
+    "ci_lo": [
+     26.7,
+     27.0,
+     27.1,
+     29.5,
+     29.8,
+     27.4,
+     27.1
+    ],
+    "ci_hi": [
+     35.7,
+     36.0,
+     35.8,
+     38.7,
+     38.0,
+     35.6,
+     36.4
+    ]
+   },
+   "4946812": {
+    "means": [
+     33.2,
+     34.2,
+     31.3,
+     31.9,
+     33.0,
+     29.9,
+     32.1
+    ],
+    "ci_lo": [
+     29.2,
+     29.0,
+     27.6,
+     28.1,
+     28.7,
+     27.0,
+     28.2
+    ],
+    "ci_hi": [
+     38.2,
+     39.5,
+     34.8,
+     36.0,
+     38.5,
+     33.7,
+     37.1
+    ]
+   }
+  },
+  "month": {
+   "7441": {
+    "means": [
+     65.5,
+     50.3,
+     46.7,
+     42.0,
+     31.7,
+     30.6,
+     23.8,
+     26.8,
+     35.4,
+     44.4,
+     54.7,
+     66.6
+    ]
+   },
+   "2161292": {
+    "means": [
+     58.7,
+     25.2,
+     29.0,
+     42.0,
+     26.2,
+     25.2,
+     23.0,
+     23.7,
+     29.3,
+     38.8,
+     30.1,
+     48.7
+    ]
+   },
+   "4946812": {
+    "means": [
+     36.9,
+     41.1,
+     28.8,
+     40.4,
+     26.3,
+     23.9,
+     23.7,
+     23.6,
+     28.9,
+     34.4,
+     34.9,
+     50.0
+    ]
+   }
+  },
+  "year": {
+   "2016": {
+    "coverage_pct": 12.8,
+    "skipped": true,
+    "raw_mean_biased": 71.3,
+    "months_lt10_days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "2017": {
+    "coverage_pct": 79.2,
+    "mean_balanced": 41.7,
+    "ci": [
+     35.3,
+     47.8
+    ],
+    "share_days_gt50_pct_balanced": 28.2,
+    "share_ci": [
+     18.0,
+     37.0
+    ],
+    "n_valid_days": 289
+   },
+   "2018": {
+    "coverage_pct": 65.8,
+    "skipped": true,
+    "raw_mean_biased": 41.2,
+    "months_lt10_days": [
+     3
+    ]
+   },
+   "2019": {
+    "coverage_pct": 57.3,
+    "skipped": true,
+    "raw_mean_biased": 52.3,
+    "months_lt10_days": [
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "2020": {
+    "coverage_pct": 91.0,
+    "mean_balanced": 43.5,
+    "ci": [
+     39.2,
+     47.4
+    ],
+    "share_days_gt50_pct_balanced": 27.4,
+    "share_ci": [
+     19.7,
+     33.9
+    ],
+    "n_valid_days": 333
+   },
+   "2021": {
+    "coverage_pct": 56.2,
+    "skipped": true,
+    "raw_mean_biased": 42.7,
+    "months_lt10_days": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "2022": {
+    "coverage_pct": 35.1,
+    "skipped": true,
+    "raw_mean_biased": 51.6,
+    "months_lt10_days": [
+     2,
+     3,
+     4,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "2023": {
+    "coverage_pct": 63.8,
+    "skipped": true,
+    "raw_mean_biased": 41.4,
+    "months_lt10_days": [
+     2,
+     3,
+     11
+    ]
+   },
+   "2024": {
+    "coverage_pct": 82.5,
+    "skipped": true,
+    "raw_mean_biased": 43.7,
+    "months_lt10_days": [
+     8
+    ]
+   },
+   "2025": {
+    "coverage_pct": 25.8,
+    "skipped": true,
+    "raw_mean_biased": 55.2,
+    "months_lt10_days": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  }
+ },
+ "decomposition_7441": {
+  "n_days": 2080,
+  "annual_peak_doy": 358,
+  "annual_trough_doy": 196,
+  "annual_peak_to_trough_ratio": 2.68,
+  "r2": 0.293,
+  "trend_start_end_ratio": 1.15
+ },
+ "mstl_2161292": {
+  "hours": 1713,
+  "from": "2024-06-02 09:00:00+07:00",
+  "to": "2024-08-12 17:00:00+07:00",
+  "pct_interpolated": 0.82,
+  "daily_peak_hour": 0,
+  "daily_trough_hour": 15,
+  "daily_amplitude_ratio": 1.56,
+  "weekly_amplitude_ratio": 1.3
+ },
+ "correlation": {
+  "7441": {
+   "n_days": 2080,
+   "weather_point": "OAQ7441",
+   "temperature_2m": {
+    "rho": -0.42,
+    "ci": [
+     -0.48,
+     -0.34
+    ]
+   },
+   "relative_humidity_2m": {
+    "rho": -0.33,
+    "ci": [
+     -0.39,
+     -0.26
+    ]
+   },
+   "wind_speed_10m": {
+    "rho": -0.39,
+    "ci": [
+     -0.46,
+     -0.33
+    ]
+   },
+   "boundary_layer_height": {
+    "rho": -0.22,
+    "ci": [
+     -0.3,
+     -0.13
+    ]
+   },
+   "blh_min": {
+    "rho": -0.53,
+    "ci": [
+     -0.59,
+     -0.47
+    ]
+   },
+   "precipitation": {
+    "rho": -0.5,
+    "ci": [
+     -0.55,
+     -0.44
+    ]
+   },
+   "surface_pressure": {
+    "rho": 0.46,
+    "ci": [
+     0.39,
+     0.51
+    ]
+   },
+   "shortwave_radiation": {
+    "rho": -0.03,
+    "ci": [
+     -0.09,
+     0.06
+    ]
+   },
+   "within_season_rho": {
+    "Đông": {
+     "wind_speed_10m": -0.65,
+     "boundary_layer_height": -0.45,
+     "relative_humidity_2m": -0.17
+    },
+    "Xuân": {
+     "wind_speed_10m": -0.43,
+     "boundary_layer_height": -0.34,
+     "relative_humidity_2m": -0.22
+    },
+    "Hè": {
+     "wind_speed_10m": -0.37,
+     "boundary_layer_height": -0.07,
+     "relative_humidity_2m": -0.17
+    },
+    "Thu": {
+     "wind_speed_10m": -0.39,
+     "boundary_layer_height": -0.12,
+     "relative_humidity_2m": -0.4
+    }
+   }
+  },
+  "2161292": {
+   "n_days": 659,
+   "weather_point": "OAQ2161292",
+   "temperature_2m": {
+    "rho": -0.07,
+    "ci": [
+     -0.3,
+     0.11
+    ]
+   },
+   "relative_humidity_2m": {
+    "rho": -0.3,
+    "ci": [
+     -0.46,
+     -0.17
+    ]
+   },
+   "wind_speed_10m": {
+    "rho": -0.24,
+    "ci": [
+     -0.36,
+     -0.09
+    ]
+   },
+   "boundary_layer_height": {
+    "rho": -0.01,
+    "ci": [
+     -0.14,
+     0.11
+    ]
+   },
+   "blh_min": {
+    "rho": -0.3,
+    "ci": [
+     -0.41,
+     -0.2
+    ]
+   },
+   "precipitation": {
+    "rho": -0.37,
+    "ci": [
+     -0.53,
+     -0.26
+    ]
+   },
+   "surface_pressure": {
+    "rho": 0.13,
+    "ci": [
+     -0.04,
+     0.36
+    ]
+   },
+   "shortwave_radiation": {
+    "rho": 0.12,
+    "ci": [
+     -0.04,
+     0.24
+    ]
+   },
+   "within_season_rho": {
+    "Đông": {
+     "wind_speed_10m": -0.53,
+     "boundary_layer_height": 0.04,
+     "relative_humidity_2m": -0.43
+    },
+    "Xuân": {
+     "wind_speed_10m": -0.12,
+     "boundary_layer_height": -0.31,
+     "relative_humidity_2m": -0.16
+    },
+    "Hè": {
+     "wind_speed_10m": -0.3,
+     "boundary_layer_height": -0.07,
+     "relative_humidity_2m": -0.15
+    },
+    "Thu": {
+     "wind_speed_10m": -0.22,
+     "boundary_layer_height": -0.11,
+     "relative_humidity_2m": -0.29
+    }
+   }
+  },
+  "4946812": {
+   "n_days": 369,
+   "weather_point": "OAQ2161292 (thay thế)",
+   "temperature_2m": {
+    "rho": -0.15,
+    "ci": [
+     -0.32,
+     0.12
+    ]
+   },
+   "relative_humidity_2m": {
+    "rho": -0.32,
+    "ci": [
+     -0.47,
+     -0.17
+    ]
+   },
+   "wind_speed_10m": {
+    "rho": -0.26,
+    "ci": [
+     -0.4,
+     -0.11
+    ]
+   },
+   "boundary_layer_height": {
+    "rho": -0.09,
+    "ci": [
+     -0.3,
+     0.1
+    ]
+   },
+   "blh_min": {
+    "rho": -0.27,
+    "ci": [
+     -0.42,
+     -0.12
+    ]
+   },
+   "precipitation": {
+    "rho": -0.49,
+    "ci": [
+     -0.6,
+     -0.38
+    ]
+   },
+   "surface_pressure": {
+    "rho": 0.3,
+    "ci": [
+     0.05,
+     0.44
+    ]
+   },
+   "shortwave_radiation": {
+    "rho": 0.04,
+    "ci": [
+     -0.1,
+     0.24
+    ]
+   },
+   "within_season_rho": {
+    "Đông": {
+     "wind_speed_10m": -0.48,
+     "boundary_layer_height": -0.35,
+     "relative_humidity_2m": -0.25
+    },
+    "Xuân": {
+     "wind_speed_10m": -0.3,
+     "boundary_layer_height": -0.24,
+     "relative_humidity_2m": -0.41
+    },
+    "Hè": {
+     "wind_speed_10m": -0.22,
+     "boundary_layer_height": 0.22,
+     "relative_humidity_2m": -0.3
+    },
+    "Thu": {
+     "wind_speed_10m": -0.41,
+     "boundary_layer_height": -0.24,
+     "relative_humidity_2m": -0.35
+    }
+   }
+  }
+ },
+ "cams_map": {
+  "station_2161292_share_gt50_pct": 13.0,
+  "station_2161292_valid_days": 300,
+  "year": 2025,
+  "n_provinces": 33,
+  "top5": [
+   {
+    "province": "Hưng Yên",
+    "share_gt_qcvn": 56.4,
+    "mean": 57.4
+   },
+   {
+    "province": "Phú Thọ",
+    "share_gt_qcvn": 55.6,
+    "mean": 56.7
+   },
+   {
+    "province": "Hà Nội",
+    "share_gt_qcvn": 45.2,
+    "mean": 52.0
+   },
+   {
+    "province": "Bắc Ninh",
+    "share_gt_qcvn": 45.2,
+    "mean": 52.0
+   },
+   {
+    "province": "Lào Cai",
+    "share_gt_qcvn": 28.2,
+    "mean": 40.7
+   }
+  ],
+  "bottom5": [
+   {
+    "province": "Cà Mau",
+    "share_gt_qcvn": 0.0,
+    "mean": 13.9
+   },
+   {
+    "province": "Gia Lai",
+    "share_gt_qcvn": 0.0,
+    "mean": 13.5
+   },
+   {
+    "province": "Đắk Lắk",
+    "share_gt_qcvn": 0.0,
+    "mean": 12.1
+   },
+   {
+    "province": "Khánh Hòa",
+    "share_gt_qcvn": 0.0,
+    "mean": 14.4
+   },
+   {
+    "province": "Lâm Đồng",
+    "share_gt_qcvn": 0.0,
+    "mean": 9.5
+   }
+  ],
+  "hanoi": [
+   {
+    "share_gt_qcvn": 45.2,
+    "mean": 52.0
+   }
+  ],
+  "shared_province_pairs": [
+   "Bắc Ninh – Hà Nội",
+   "TP. Hồ Chí Minh – Đồng Nai",
+   "Tây Ninh – Đồng Tháp"
+  ]
+ },
+ "cams_vs_station_agreement": {
+  "7441": {
+   "n_days": 701,
+   "agree_gt50_pct": 78.2,
+   "cams_gt50_when_obs_gt50_pct": 59.2,
+   "obs_gt50_days": 228
+  },
+  "2161292": {
+   "n_days": 661,
+   "agree_gt50_pct": 67.8,
+   "cams_gt50_when_obs_gt50_pct": 91.2,
+   "obs_gt50_days": 102
+  }
+ },
+ "figures": [
+  "gd3_eda_phan_phoi.png",
+  "gd3_eda_chuoi_thoi_gian.png",
+  "gd3_eda_mua_violin.png",
+  "gd3_eda_ho_so_gio.png",
+  "gd3_eda_thu_thang_nam.png",
+  "gd3_eda_phan_ra.png",
+  "gd3_eda_tuong_quan.png",
+  "gd3_eda_hexbin.png",
+  "gd3_eda_cams_ban_do_2025.png",
+  "gd3_eda_cams_vs_tram.png"
+ ]
+}

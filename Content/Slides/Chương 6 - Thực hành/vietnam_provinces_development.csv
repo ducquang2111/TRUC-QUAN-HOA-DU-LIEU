@@ -1,0 +1,64 @@
+province,region,population_thousands,area_km2,grdp_billion_vnd,grdp_per_capita_million_vnd,urbanization_rate_pct,pci_score,active_enterprises,poverty_rate_pct
+Hà Nội,Đồng bằng sông Hồng,8435,3359,1196000,142.0,49.2,68.6,178000,0.04
+Hải Phòng,Đồng bằng sông Hồng,2085,1561,365000,175.1,45.6,70.8,26000,0.62
+Quảng Ninh,Đồng bằng sông Hồng,1358,6178,270000,198.8,67.5,72.9,14000,0.1
+Vĩnh Phúc,Đồng bằng sông Hồng,1192,1236,155000,130.0,48.0,68.9,11500,0.69
+Bắc Ninh,Đồng bằng sông Hồng,1488,822,235000,157.9,42.0,69.4,18500,0.94
+Hải Dương,Đồng bằng sông Hồng,1937,1668,170000,87.8,32.5,65.2,13000,1.34
+Hưng Yên,Đồng bằng sông Hồng,1285,930,132000,102.7,30.2,67.9,11200,1.63
+Thái Bình,Đồng bằng sông Hồng,1879,1586,130000,69.2,15.6,66.1,9800,1.85
+Hà Nam,Đồng bằng sông Hồng,872,861,85000,97.5,38.0,64.5,6200,1.72
+Nam Định,Đồng bằng sông Hồng,1836,1668,118000,64.3,20.5,65.3,9100,1.32
+Ninh Bình,Đồng bằng sông Hồng,1011,1386,87000,86.1,23.4,65.8,6400,1.55
+Hà Giang,Trung du miền núi phía Bắc,893,7929,30500,34.2,16.5,59.8,2100,17.5
+Cao Bằng,Trung du miền núi phía Bắc,543,6700,21000,38.7,24.5,60.1,1600,22.1
+Bắc Kạn,Trung du miền núi phía Bắc,324,4859,15200,46.9,21.0,61.2,1100,NA
+Tuyên Quang,Trung du miền núi phía Bắc,801,5867,43000,53.7,14.2,63.8,2800,14.5
+Lào Cai,Trung du miền núi phía Bắc,756,6364,68000,89.9,26.0,66.8,3900,11.2
+Yên Bái,Trung du miền núi phía Bắc,843,6887,47000,55.7,20.8,63.5,3100,12.8
+Thái Nguyên,Trung du miền núi phía Bắc,1336,3526,150000,112.3,36.8,67.4,9500,3.4
+Lạng Sơn,Trung du miền núi phía Bắc,802,8310,45000,56.1,21.5,62.9,3200,9.8
+Bắc Giang,Trung du miền núi phía Bắc,1891,3895,182000,96.2,23.0,72.8,12500,2.6
+Phú Thọ,Trung du miền núi phía Bắc,1515,3534,98000,64.7,21.0,65.5,7800,4.3
+Điện Biên,Trung du miền núi phía Bắc,635,9541,24000,37.8,15.8,NA,1500,26.3
+Lai Châu,Trung du miền núi phía Bắc,478,9068,26500,55.4,17.2,NA,1400,23.5
+Sơn La,Trung du miền núi phía Bắc,1301,14123,66000,50.7,15.5,63.1,3600,18.2
+Hòa Bình,Trung du miền núi phía Bắc,875,4590,62000,70.9,16.2,64.2,4200,9.2
+Thanh Hóa,Bắc Trung Bộ & Duyên hải miền Trung,3722,11114,255000,68.5,16.5,65.4,18200,4.9
+Nghệ An,Bắc Trung Bộ & Duyên hải miền Trung,3442,16486,190000,55.2,15.2,66.5,16500,5.8
+Hà Tĩnh,Bắc Trung Bộ & Duyên hải miền Trung,1314,5994,102000,77.6,21.5,66.8,8200,4.2
+Quảng Bình,Bắc Trung Bộ & Duyên hải miền Trung,913,8065,52000,57.0,22.8,65.0,4900,5.1
+Quảng Trị,Bắc Trung Bộ & Duyên hải miền Trung,650,4739,46000,70.8,31.5,63.8,4100,5.6
+Thừa Thiên Huế,Bắc Trung Bộ & Duyên hải miền Trung,1160,4902,73000,62.9,54.0,68.2,7500,3.1
+Đà Nẵng,Bắc Trung Bộ & Duyên hải miền Trung,1220,1284,135000,110.7,87.2,70.2,24500,1.2
+Quảng Nam,Bắc Trung Bộ & Duyên hải miền Trung,1519,10574,115000,75.7,26.0,66.3,9800,5.2
+Quảng Ngãi,Bắc Trung Bộ & Duyên hải miền Trung,1245,5155,125000,100.4,18.2,65.1,7100,5.4
+Bình Định,Bắc Trung Bộ & Duyên hải miền Trung,1504,6071,110000,73.1,32.5,66.7,8900,4.1
+Phú Yên,Bắc Trung Bộ & Duyên hải miền Trung,876,5025,51000,58.2,33.1,64.9,4500,4.3
+Khánh Hòa,Bắc Trung Bộ & Duyên hải miền Trung,1254,5137,105000,83.7,44.2,66.9,12800,2.8
+Ninh Thuận,Bắc Trung Bộ & Duyên hải miền Trung,598,3356,50000,83.6,38.5,65.4,4100,6.2
+Bình Thuận,Bắc Trung Bộ & Duyên hải miền Trung,1252,7942,108000,86.3,38.0,66.0,8200,2.5
+Kon Tum,Tây Nguyên,568,9676,34000,59.9,32.0,63.8,2300,12.8
+Gia Lai,Tây Nguyên,1591,15510,95000,59.7,29.5,65.0,6100,8.5
+Đắk Lắk,Tây Nguyên,1919,13030,118000,61.5,25.4,64.2,9200,7.2
+Đắk Nông,Tây Nguyên,670,6509,43000,64.2,16.5,63.1,3200,9.4
+Lâm Đồng,Tây Nguyên,1332,9783,112000,84.1,40.2,66.5,11000,1.8
+TP Hồ Chí Minh,Đông Nam Bộ,9456,2095,1620000,171.3,83.5,67.5,285000,0.02
+Bình Dương,Đông Nam Bộ,2763,2694,480000,173.7,84.0,70.6,45000,0.01
+Đồng Nai,Đông Nam Bộ,3255,5863,460000,141.3,44.5,67.8,38000,0.35
+Bà Rịa - Vũng Tàu,Đông Nam Bộ,1181,1980,275000,232.8,59.0,70.3,14500,NA
+Tây Ninh,Đông Nam Bộ,1188,4049,115000,96.8,23.5,66.4,7600,1.1
+Bình Phước,Đông Nam Bộ,1034,6873,93000,89.9,24.0,65.1,7200,1.95
+Long An,Đồng bằng sông Cửu Long,1763,4494,168000,95.3,22.0,68.5,14800,1.15
+Tiền Giang,Đồng bằng sông Cửu Long,1785,2510,122000,68.3,15.5,66.0,7800,1.8
+Bến Tre,Đồng bằng sông Cửu Long,1298,2394,67000,51.6,11.2,67.2,5400,3.4
+Trà Vinh,Đồng bằng sông Cửu Long,1019,2358,76000,74.6,17.5,65.9,4100,3.9
+Vĩnh Long,Đồng bằng sông Cửu Long,1028,1525,69000,67.1,21.0,66.8,5100,2.1
+Đồng Tháp,Đồng bằng sông Cửu Long,1603,3383,110000,68.6,19.5,69.7,7200,2.25
+An Giang,Đồng bằng sông Cửu Long,1908,3536,118000,61.8,32.5,66.1,7600,2.45
+Kiên Giang,Đồng bằng sông Cửu Long,1740,6348,130000,74.7,34.0,65.8,9200,1.95
+Cần Thơ,Đồng bằng sông Cửu Long,1252,1439,125000,99.8,72.0,68.9,11200,0.45
+Hậu Giang,Đồng bằng sông Cửu Long,729,1621,55000,75.4,27.5,67.5,4100,3.2
+Sóc Trăng,Đồng bằng sông Cửu Long,1206,3311,73000,60.5,33.0,65.3,4400,4.8
+Bạc Liêu,Đồng bằng sông Cửu Long,918,2669,61000,66.4,28.5,65.6,4200,3.6
+Cà Mau,Đồng bằng sông Cửu Long,1207,5221,80000,66.3,23.5,66.4,5300,3.1

@@ -1,0 +1,41 @@
+{
+ "checked_at": "2026-12-16T00:23:24+00:00",
+ "n_files_raw": 5104,
+ "manifests": {
+  "manifest_2161292": {
+   "n_files": 899,
+   "n_mismatch": 0,
+   "examples": []
+  },
+  "manifest_2161306": {
+   "n_files": 703,
+   "n_mismatch": 0,
+   "examples": []
+  },
+  "manifest_4946812": {
+   "n_files": 518,
+   "n_mismatch": 0,
+   "examples": []
+  },
+  "manifest_7441": {
+   "n_files": 2578,
+   "n_mismatch": 0,
+   "examples": []
+  },
+  "basemap": {
+   "n_files": 1,
+   "n_mismatch": 0,
+   "examples": []
+  }
+ },
+ "reference": {
+  "created": false,
+  "n_files_reference": 5104,
+  "n_changed": 0,
+  "n_missing": 0,
+  "n_added": 0,
+  "examples_changed": [],
+  "examples_added": []
+ },
+ "ok": true
+}

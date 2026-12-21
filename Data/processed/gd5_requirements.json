@@ -1,0 +1,816 @@
+[
+ {
+  "group": "Đề bài",
+  "code": "C.1",
+  "requirement": "Nhóm ≤ 5 SV hoặc cá nhân",
+  "where": "Nhóm 4 SV (src/config.py STUDENTS; bìa báo cáo, slide, dashboard)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'3123580039' trong src/config.py",
+    "ok": true
+   },
+   {
+    "check": "'N5[\"student\"][\"members\"]' trong src/build_latex_report.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "C.2",
+  "requirement": "Lĩnh vực thực tế, dữ liệu thực nghiệm ≥ 1.000 dòng thô",
+  "where": "3.563.098 dòng thô OpenAQ + Open-Meteo",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "≥ 1000 dòng",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "C.3",
+  "requirement": "Giữa kỳ: báo cáo và slide",
+  "where": "reports/BaoCao_GiuaKy_PM25.docx; reports/Slide_GiuaKy_PM25.pptx",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_GiuaKy_PM25.docx",
+    "ok": true
+   },
+   {
+    "check": "tồn tại reports/Slide_GiuaKy_PM25.pptx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "C.4",
+  "requirement": "Cuối kỳ: báo cáo tổng kết",
+  "where": "reports/BaoCao_CuoiKy_PM25.docx",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.1a",
+  "requirement": "Giới thiệu lĩnh vực, bài toán, mục tiêu",
+  "where": "Báo cáo cuối kỳ Chương 1",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.1b",
+  "requirement": "Thu thập và phân loại dữ liệu (định danh, thứ tự, tỉ lệ, thời gian, không gian)",
+  "where": "Chương 2; data/data_dictionary/*.csv",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại data/data_dictionary/raw_data_dictionary.csv",
+    "ok": true
+   },
+   {
+    "check": "tồn tại data/data_dictionary/processed_data_dictionary.csv",
+    "ok": true
+   },
+   {
+    "check": "'thứ tự' trong data/data_dictionary/processed_data_dictionary.csv",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.1c",
+  "requirement": "Quy trình xử lý và trực quan hoá từ thô đến sản phẩm",
+  "where": "Chương 3 (Hình quy trình); run_all.sh",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại run_all.sh",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd2_h1_quy_trinh.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.2",
+  "requirement": "02 User Story cho 2 vai trò, dạng \"Là …, tôi muốn …, để …\"",
+  "where": "Chương 1.3; Bảng tiêu chí chấp nhận",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.3a",
+  "requirement": "Chọn nhóm biểu đồ cho từng User Story",
+  "where": "Chương 4 (Bảng câu hỏi → biểu đồ → lý do)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.3b",
+  "requirement": "Phác thảo bố cục dashboard",
+  "where": "Wireframe GĐ2 (Hình) và dashboard thật app.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd2_h3_wireframe_us1.png",
+    "ok": true
+   },
+   {
+    "check": "tồn tại app.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "1.3c",
+  "requirement": "Thuộc tính tiền chú ý, Gestalt",
+  "where": "Chương 4; app.py (viền đậm, khung nét đứt, một màu nhấn)",
+  "status": "Đạt",
+  "note": "Kết nối: bấm điểm trên bản đồ hoặc thanh xếp hạng để chọn tỉnh ở mọi khung",
+  "checks": [
+   {
+    "check": "'panel-main' trong app.py",
+    "ok": true
+   },
+   {
+    "check": "'on_select=\"rerun\"' trong app.py",
+    "ok": true
+   },
+   {
+    "check": "'plotly_click' trong web/app.js",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.1a",
+  "requirement": "Tối ưu data-ink, loại rác thị giác, tránh lỗi thiết kế",
+  "where": "Chương 4 (bảng lỗi thiết kế đã sửa); figures/gd3_*",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "figures/gd3_*.png ≥ 16 tệp (16)",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.1b",
+  "requirement": "Phối màu HSL",
+  "where": "src/style.py; Hình bảng màu",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'def hsl' trong src/style.py",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd4_bang_mau_hsl.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.1c",
+  "requirement": "Đọc được khi in đen trắng và với người mù màu",
+  "where": "src/accessibility.py; ảnh mô phỏng",
+  "status": "Đạt",
+  "note": "Mô phỏng (Machado 2009), chưa thử với người mù màu thật",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd4_mo_phong_trang1_us1.png",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd4_mo_phong_trang2_us2_2161292.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.2a",
+  "requirement": "Trực quan hoá phân phối",
+  "where": "Hình KDE+ECDF, violin, hexbin",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd3_eda_phan_phoi.png",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd3_eda_mua_violin.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.2b",
+  "requirement": "Bất định / khoảng tin cậy cho thống kê và mô hình dự báo",
+  "where": "Bootstrap khối; khoảng dự báo 80/95 % + CQR; kiểm tra độ phủ",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại src/uncertainty.py",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd3_model_do_phu.png",
+    "ok": true
+   },
+   {
+    "check": "độ phủ CQR 80 % trong ±5",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.3a",
+  "requirement": "Trực quan hoá dữ liệu thiếu và phương án xử lý",
+  "where": "Ma trận thiếu; cơ chế thiếu; che giả",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd3_missing_matrix.png",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd3_missing_masking.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.3b",
+  "requirement": "Chuỗi thời gian và dữ liệu không gian",
+  "where": "Chuỗi, phân rã, bản đồ có Hoàng Sa – Trường Sa",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd3_eda_phan_ra.png",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures/gd3_eda_cams_ban_do_2025.png",
+    "ok": true
+   },
+   {
+    "check": "'Hoàng Sa' trong src/dash_figs.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề bài",
+  "code": "2.3c",
+  "requirement": "Đánh giá mức đáp ứng so với 02 User Story",
+  "where": "Chương 10 (tiêu chí đo được)",
+  "status": "Đạt một phần",
+  "note": "Tiêu chí US1(c), US2(d) cần kiểm thử người dùng – chưa thực hiện",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D1",
+  "requirement": "Chỉ dùng dữ liệu thật; OpenAQ 7441, 2161292; xác minh trạm, độ phủ, giấy phép",
+  "where": "GĐ1; reports/GD1_bao_cao_chat_luong_du_lieu.md (độ phủ, chất lượng); reports/GD1_KE_HOACH.md §2 (thông tin trạm, giấy phép)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/GD1_bao_cao_chat_luong_du_lieu.md",
+    "ok": true
+   },
+   {
+    "check": "'Không ghi giấy phép' trong reports/GD1_KE_HOACH.md",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D2",
+  "requirement": "Open-Meteo thời tiết + CAMS cho 34 tỉnh; CAMS ghi rõ là dữ liệu mô hình",
+  "where": "data/raw/openmeteo; nhãn \"mô hình\" mọi nơi",
+  "status": "Đạt một phần",
+  "note": "33/34 tỉnh – thiếu Ninh Bình (chờ dữ liệu)",
+  "checks": [
+   {
+    "check": "kiểm thử test_cams_figures_labelled_as_model",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D3",
+  "requirement": "Đổi giờ về UTC+7, kiểm tra đơn vị trước khi ghép",
+  "where": "src/clean.py; quy ước giờ bắt đầu",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'Asia/Ho_Chi_Minh' trong src/config.py",
+    "ok": true
+   },
+   {
+    "check": "kiểm thử test_clean_matches_gd1_logic",
+    "ok": true
+   },
+   {
+    "check": "kiểm thử test_subhourly_aggregation",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D4",
+  "requirement": "data/raw giữ nguyên; dữ liệu sạch ở data/processed",
+  "where": "src/integrity.py (SHA-256)",
+  "status": "Đạt",
+  "note": "5104 tệp, 0 thay đổi",
+  "checks": [
+   {
+    "check": "toàn vẹn data/raw",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D5",
+  "requirement": "Từ điển dữ liệu: tên, kiểu biến, đơn vị",
+  "where": "data/data_dictionary/ (thô, đã xử lý, dự báo)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại data/data_dictionary/forecast_data_dictionary.csv",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D6",
+  "requirement": "Python, pandas, Plotly, Streamlit; phiên bản ghim; seed cố định",
+  "where": "requirements.txt; config.SEED = 42",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'streamlit==' trong requirements.txt",
+    "ok": true
+   },
+   {
+    "check": "'plotly==' trong requirements.txt",
+    "ok": true
+   },
+   {
+    "check": "'SEED = 42' trong src/config.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D7",
+  "requirement": "Trùng lặp, âm, kẹt, ngoại lai: gắn cờ, không tự xoá",
+  "where": "src/clean.py (flag_*)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'flag_hampel' trong src/clean.py",
+    "ok": true
+   },
+   {
+    "check": "'flag_stuck' trong src/clean.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D8",
+  "requirement": "TB ngày chỉ khi ≥ 18 giờ",
+  "where": "config.MIN_HOURS_PER_DAY",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'MIN_HOURS_PER_DAY = 18' trong src/config.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D9",
+  "requirement": "Thiếu dữ liệu: ma trận, cơ chế, nội suy ≤ 3 giờ, đánh giá bằng che giả",
+  "where": "src/missing.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "kiểm thử test_interp_only_short_gaps",
+    "ok": true
+   },
+   {
+    "check": "tồn tại data/processed/gd3_masking_summary.csv",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D10",
+  "requirement": "QCVN 05:2023 (50; 45 từ 01/01/2026) và WHO 2021 (15), xác minh văn bản gốc",
+  "where": "config.qcvn_24h_limit; TLTK [2], [3]",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'QCVN_24H_FROM_2026 = 45.0' trong src/config.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D11",
+  "requirement": "EDA: histogram, ECDF, violin, chuỗi thời gian, phân rã mùa vụ, tương quan (không nhân quả), bản đồ",
+  "where": "src/eda.py",
+  "status": "Đạt",
+  "note": "Histogram thay bằng mật độ hạt nhân do dữ liệu số nguyên tạo răng cưa; STL năm thay bằng hồi quy điều hoà (không có đoạn 2 năm liên tục)",
+  "checks": [
+   {
+    "check": "figures/gd3_eda_*.png ≥ 10 tệp (10)",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D12",
+  "requirement": "Khoảng tin cậy bằng block bootstrap",
+  "where": "src/uncertainty.py (khối 14 ngày, B = 1.000)",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'block' trong src/uncertainty.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D13",
+  "requirement": "Dự báo: persistence vs LightGBM quantile; rolling-origin; không rò rỉ; MAE, RMSE, độ phủ 80/95 %",
+  "where": "src/model.py; tests/test_model_leakage.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "kiểm thử test_features_ignore_future",
+    "ok": true
+   },
+   {
+    "check": "'assert train' trong src/model.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D14",
+  "requirement": "Thiết kế: data-ink, tiền chú ý, Gestalt; HSL đọc được khi in xám và mù màu, có ảnh mô phỏng",
+  "where": "GĐ4",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại figures/gd4_bang_mau_hsl.png",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D15",
+  "requirement": "Mô hình riêng từng trạm, không nối chuỗi, không gộp sai số",
+  "where": "gd3_model.json tách theo trạm; dashboard",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "hai khoá trạm riêng",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D16",
+  "requirement": "Dashboard ghi \"dữ liệu đến ngày …\", không như thời gian thực, kèm cảnh báo cỡ mẫu",
+  "where": "app.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "kiểm thử test_app_pages_banner_and_caveats",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D17",
+  "requirement": "4946812 chỉ trình diễn: ghi rõ không đạt C1, C2, thêm sau khi xem dữ liệu, thiết bị chưa xác minh",
+  "where": "config.STATION_ROLES; dashboard; báo cáo",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'KHÔNG đạt C1, C2' trong src/config.py",
+    "ok": true
+   },
+   {
+    "check": "kiểm thử test_bplus_roles",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D18",
+  "requirement": "Giữ nguyên ngưỡng C1–C3",
+  "where": "config; tests/test_station_roles.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'SCREEN_C1_MIN_PAIRS = 365' trong src/config.py",
+    "ok": true
+   },
+   {
+    "check": "kiểm thử test_thresholds_unchanged",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D19",
+  "requirement": "Sản phẩm: data/, src/, notebooks/, app.py, figures/, reports/",
+  "where": "cây thư mục",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại src",
+    "ok": true
+   },
+   {
+    "check": "notebooks/*.ipynb ≥ 1 tệp (1)",
+    "ok": true
+   },
+   {
+    "check": "tồn tại app.py",
+    "ok": true
+   },
+   {
+    "check": "tồn tại figures",
+    "ok": true
+   },
+   {
+    "check": "tồn tại reports",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D20",
+  "requirement": "README hướng dẫn chạy lại từ đầu",
+  "where": "README.md; run_all.sh / run_all.bat",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'run_all' trong README.md",
+    "ok": true
+   },
+   {
+    "check": "tồn tại run_all.bat",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D21",
+  "requirement": "CAU_HOI_BAO_VE.md – 20 câu hỏi kèm trả lời",
+  "where": "CAU_HOI_BAO_VE.md",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại CAU_HOI_BAO_VE.md",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D22",
+  "requirement": "Không bịa số liệu; mọi số trong báo cáo sinh từ code; nguồn mở kiểm tra được",
+  "where": "gd5_numbers.json; build_final_docx.js đọc JSON",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "'gd5_numbers.json' trong src/build_final_docx.js",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D23",
+  "requirement": "Không tự nhận đã khảo sát người dùng; chỉ soạn kịch bản và phiếu",
+  "where": "Phụ lục A báo cáo cuối kỳ",
+  "status": "Đạt",
+  "note": "Kiểm thử người dùng: CHƯA thực hiện",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_CuoiKy_PM25.docx",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Bổ sung",
+  "code": "L1",
+  "requirement": "Báo cáo tổng kết bản LaTeX: PDF và mã nguồn .tex",
+  "where": "reports/BaoCao_TongKet_PM25.pdf; reports/latex/baocao/",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/BaoCao_TongKet_PM25.pdf",
+    "ok": true
+   },
+   {
+    "check": "tồn tại reports/latex/baocao/BaoCao_TongKet_PM25.tex",
+    "ok": true
+   },
+   {
+    "check": "biên dịch sạch (0 ký tự thiếu, 0 tham chiếu hỏng)",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Bổ sung",
+  "code": "L2",
+  "requirement": "Slide thuyết minh bản LaTeX Beamer: PDF và mã nguồn .tex",
+  "where": "reports/Slide_ThuyetMinh_PM25.pdf; reports/latex/slide/",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/Slide_ThuyetMinh_PM25.pdf",
+    "ok": true
+   },
+   {
+    "check": "tồn tại reports/latex/slide/Slide_ThuyetMinh_PM25.tex",
+    "ok": true
+   },
+   {
+    "check": "biên dịch sạch",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Bổ sung",
+  "code": "W1",
+  "requirement": "Dashboard dạng web tĩnh (không cần Python để xem), số liệu trùng bản Streamlit",
+  "where": "web/index.html, web/app.js, web/data.js; src/build_web.py",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại web/index.html",
+    "ok": true
+   },
+   {
+    "check": "tồn tại web/app.js",
+    "ok": true
+   },
+   {
+    "check": "tồn tại web/data.js",
+    "ok": true
+   },
+   {
+    "check": "kiểm thử test_web_logic_matches_python",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Bổ sung",
+  "code": "L3",
+  "requirement": "Xuất mã nguồn đầy đủ",
+  "where": "pm25vn_FINAL.zip; reports/latex_source.zip",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/latex_source.zip",
+    "ok": true
+   },
+   {
+    "check": "tồn tại src/build_latex.py",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "group": "Đề cương",
+  "code": "D24",
+  "requirement": "Chạy lại toàn bộ từ đầu trước khi kết thúc",
+  "where": "run_all.sh; reports/GD5_NHAT_KY_CHAY_LAI.md",
+  "status": "Đạt",
+  "note": "",
+  "checks": [
+   {
+    "check": "tồn tại reports/GD5_NHAT_KY_CHAY_LAI.md",
+    "ok": true
+   }
+  ]
+ }
+]

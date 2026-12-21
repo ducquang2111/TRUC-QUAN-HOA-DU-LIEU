@@ -1,0 +1,2109 @@
+---
+title: "CHƯƠNG 2"
+subtitle: "Kỹ thuật trực quan hóa dữ liệu cơ bản"
+author: "Môn học: Trực quan hóa dữ liệu"
+instructor: "Giảng viên: TS. Vũ Ngọc Thanh Sang"
+lang: vi
+format:
+  revealjs:
+    theme: default
+    template-partials:
+      - title-slide.html
+    slide-number: c/t
+    transition: fade
+    background-transition: fade
+    center: false
+    controls: true
+    progress: true
+    hash: true
+    history: true
+    preview-links: auto
+    code-overflow: wrap
+    code-line-numbers: false
+    width: 1600
+    height: 900
+    margin: 0.055
+    chalkboard: true
+    scrollable: true
+    revealjs-plugins:
+      - pointer
+    pointer:
+      key: "q"
+      color: "#B2182B"
+      pointerSize: 22
+      alwaysVisible: false
+    css:
+      - ../styles/classic-university.css
+    include-after-body:
+      - ../styles/university-quiz.html
+filters:
+  - webr
+webr:
+  packages: ['ggplot2']
+  autoload-packages: true
+  show-startup-message: false
+  show-header-message: false
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    dpi: 180
+    fig.align: center
+    out.width: "100%"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+
+theme_set(
+  theme_minimal(base_size = 17) +
+    theme(
+      plot.title = element_text(face = "bold", colour = "#1D2A27", size = 20),
+      plot.subtitle = element_text(colour = "#6B746E", size = 13),
+      axis.title = element_text(colour = "#6B746E"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = "#E2DFD7", linewidth = .35),
+      plot.margin = margin(10, 14, 10, 10),
+      legend.position = "bottom"
+    )
+)
+
+# Dữ liệu minh họa dùng xuyên suốt chương
+set.seed(2026)
+products <- data.frame(
+  product = c("Aster", "Bamboo", "Cedar", "Dune", "Elm", "Flora"),
+  revenue = c(128, 93, 154, 81, 116, 102),
+  margin = c(19, 24, 15, 28, 21, 18)
+)
+
+sales_ts <- expand.grid(
+  month = 1:12,
+  region = c("Bắc", "Trung", "Nam")
+)
+base <- c(Bắc = 92, Trung = 76, Nam = 108)
+slope <- c(Bắc = 2.3, Trung = 0.8, Nam = 1.4)
+sales_ts$revenue <- base[as.character(sales_ts$region)] +
+  slope[as.character(sales_ts$region)] * sales_ts$month +
+  8 * sin((sales_ts$month - 1) / 12 * 2*pi) +
+  rnorm(nrow(sales_ts), 0, 3.2)
+
+stores <- data.frame(
+  promo = runif(120, 0, 30),
+  traffic = rnorm(120, 950, 180)
+)
+stores$revenue <- 72 + 2.2 * stores$promo + .045 * stores$traffic + rnorm(120, 0, 15)
+stores$size <- round(runif(120, 35, 220))
+
+# ---------------------------------------------------------------
+# Dữ liệu thật: 63 tỉnh/thành Việt Nam (trích từ data/vietnam_provinces_development.csv)
+# Nhúng trực tiếp để slide không phụ thuộc đường dẫn file khi render.
+# ---------------------------------------------------------------
+vn_prov <- data.frame(
+  region = rep(
+    c("Đồng bằng sông Hồng", "Trung du miền núi phía Bắc",
+      "Bắc Trung Bộ & Duyên hải miền Trung", "Tây Nguyên",
+      "Đông Nam Bộ", "Đồng bằng sông Cửu Long"),
+    times = c(11, 14, 14, 5, 6, 13)
+  ),
+  grdp_pc = c(
+    142.0, 175.1, 198.8, 130.0, 157.9, 87.8, 102.7, 69.2, 97.5, 64.3, 86.1, 34.2,
+    38.7, 46.9, 53.7, 89.9, 55.7, 112.3, 56.1, 96.2, 64.7, 37.8, 55.4, 50.7,
+    70.9, 68.5, 55.2, 77.6, 57.0, 70.8, 62.9, 110.7, 75.7, 100.4, 73.1, 58.2,
+    83.7, 83.6, 86.3, 59.9, 59.7, 61.5, 64.2, 84.1, 171.3, 173.7, 141.3, 232.8,
+    96.8, 89.9, 95.3, 68.3, 51.6, 74.6, 67.1, 68.6, 61.8, 74.7, 99.8, 75.4,
+    60.5, 66.4, 66.3
+  ),
+  urban = c(
+    49.2, 45.6, 67.5, 48.0, 42.0, 32.5, 30.2, 15.6, 38.0, 20.5, 23.4, 16.5,
+    24.5, 21.0, 14.2, 26.0, 20.8, 36.8, 21.5, 23.0, 21.0, 15.8, 17.2, 15.5,
+    16.2, 16.5, 15.2, 21.5, 22.8, 31.5, 54.0, 87.2, 26.0, 18.2, 32.5, 33.1,
+    44.2, 38.5, 38.0, 32.0, 29.5, 25.4, 16.5, 40.2, 83.5, 84.0, 44.5, 59.0,
+    23.5, 24.0, 22.0, 15.5, 11.2, 17.5, 21.0, 19.5, 32.5, 34.0, 72.0, 27.5,
+    33.0, 28.5, 23.5
+  ),
+  stringsAsFactors = FALSE
+)
+```
+
+# Mở đầu
+
+## Khởi động
+
+::: columns
+::: {.column width="37%"}
+
+Bạn có **một** bảng dữ liệu bán hàng:
+
+| Sản phẩm | Tháng | Khu vực | Doanh thu | Chi phí QC |
+|:---|:--:|:--|--:|--:|
+| Aster | 01 | Bắc | 128 | 18 |
+| Bamboo | 01 | Nam | 93 | 22 |
+| Cedar | 02 | Bắc | 154 | 31 |
+| … | … | … | … | … |
+
+<div class="question">Nên trực quan hóa bảng này như thế nào?</div>
+:::
+
+::: {.column width="63%"}
+<div class="card" style="padding:10px 18px; margin-top:0; margin-bottom:7px">
+<span class="pill">Nhiệm vụ 1 · So sánh hạng mục</span><br>
+<strong>“Sản phẩm nào doanh thu cao nhất?”</strong>
+<div class="small muted" style="margin-top:4px">Cột dùng: <strong>Sản phẩm</strong> × <strong>Doanh thu</strong><span class="fragment"> → <span class="teal">Bar chart</span> · so sánh độ dài các cột</span></div>
+</div>
+
+<div class="card" style="padding:10px 18px; margin-top:0; margin-bottom:7px">
+<span class="pill">Nhiệm vụ 2 · Xu hướng theo thời gian</span><br>
+<strong>“Doanh thu thay đổi thế nào qua các tháng?”</strong>
+<div class="small muted" style="margin-top:4px">Cột dùng: <strong>Tháng</strong> × <strong>Doanh thu</strong><span class="fragment"> → <span class="teal">Line chart</span> · đường nối thể hiện sự liên tục</span></div>
+</div>
+
+<div class="card" style="padding:13px 18px; margin-top:0; margin-bottom:0">
+<span class="pill">Nhiệm vụ 3 · Quan hệ giữa hai biến</span><br>
+<strong>“Chi quảng cáo nhiều thì doanh thu có tăng không?”</strong>
+<div class="small muted" style="margin-top:4px">Cột dùng: <strong>Chi phí QC</strong> × <strong>Doanh thu</strong><span class="fragment"> → <span class="teal">Scatter plot</span> · mỗi điểm là một quan sát</span></div>
+</div>
+:::
+:::
+
+::: {.fragment .centered}
+**Dữ liệu không tự quyết định biểu đồ — _câu hỏi_ mới quyết định biểu đồ.**
+:::
+
+## Từ Chương 1 sang Chương 2
+
+<div class="flow">
+  <div class="node">WHAT<br><span class="muted small">Dữ liệu gì?</span></div><div class="arrow">→</div>
+  <div class="node">WHY<br><span class="muted small">Cần biết gì?</span></div><div class="arrow">→</div>
+  <div class="node" style="border:3px solid #A77B32">HOW<br><span class="muted small">Biểu diễn thế nào?</span></div><div class="arrow">→</div>
+  <div class="node">PERCEPTION<br><span class="muted small">Đọc có chính xác?</span></div>
+</div>
+
+::: {.card-teal}
+**Chương 2 tập trung vào HOW**.
+:::
+
+<div class="source">Khung tiếp nối từ Munzner, Visualization Analysis and Design.</div>
+
+
+# 2.1 Xác định mục tiêu của việc trực quan hóa
+
+## Từ câu hỏi đến biểu đồ
+
+::: columns
+::: {.column width="50%"}
+<div class="card" style="padding:10px 18px; margin:0">
+<strong>Bước 1 · Câu hỏi thực tế là gì?</strong>
+<div class="small muted" style="margin-top:4px">Ghi lại nguyên văn câu hỏi của người dùng, bằng ngôn ngữ công việc chứ không phải ngôn ngữ biểu đồ.</div>
+<div class="small" style="margin-top:6px"><span class="teal">Ví dụ:</span> trưởng phòng hỏi — <em>“Cửa hàng chi quảng cáo nhiều hơn thì doanh thu có cao hơn không?”</em></div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card" style="padding:10px 18px; margin:0">
+<strong>Bước 2 · Phải làm gì với dữ liệu để trả lời?</strong>
+<div class="small muted" style="margin-top:4px">Dịch câu hỏi thành một nhiệm vụ đọc dữ liệu: so sánh, xếp hạng, xem xu hướng, tìm liên hệ…</div>
+<div class="small" style="margin-top:6px"><span class="teal">Ví dụ:</span> cần xem chi quảng cáo và doanh thu có **cùng tăng, cùng giảm** hay không → nhiệm vụ **tìm liên hệ**.</div>
+</div>
+:::
+:::
+
+::: columns
+::: {.column width="50%"}
+<div class="card" style="padding:10px 18px; margin:0">
+<strong>Bước 3 · Cần những cột dữ liệu nào?</strong>
+<div class="small muted" style="margin-top:4px">Xác định các cột phải dùng và **một dòng dữ liệu đại diện cho cái gì**.</div>
+<div class="small" style="margin-top:6px"><span class="teal">Ví dụ:</span> hai cột `promo` (chi quảng cáo) và `revenue` (doanh thu), đều là số; mỗi dòng là **một cửa hàng**.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card" style="padding:10px 18px; margin:0">
+<strong>Bước 4 · Biểu đồ nào làm được việc đó?</strong>
+<div class="small muted" style="margin-top:4px">Chọn biểu đồ đặt được các cột đó lên kênh thị giác phục vụ đúng nhiệm vụ ở bước 2.</div>
+<div class="small" style="margin-top:6px"><span class="teal">Ví dụ:</span> mỗi cửa hàng thành **một điểm** có tọa độ (chi quảng cáo, doanh thu) → **scatter plot**.</div>
+</div>
+:::
+:::
+
+<div class="card-orange" style="padding:12px 18px; margin-top:16px">
+<span class="small">Bỏ qua bước 2 và 3 thì chỉ còn cách chọn biểu đồ theo thói quen — khi đó không có căn cứ nào để nói biểu đồ phù hợp hay không.</span><br>
+<span class="tiny muted">Trình tự “câu hỏi → nhiệm vụ → biểu đồ” theo Munzner (2014), <em>Visualization Analysis and Design</em>, chương 3.</span>
+</div>
+
+## Ba câu hỏi khác nhau dẫn tới ba biểu đồ khác nhau
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 5
+p <- products[order(products$revenue),]
+p$product <- factor(p$product, levels = p$product)
+ggplot(p, aes(revenue, product)) +
+  geom_col(fill = "#244B43", width = .68) +
+  labs(title = "Sản phẩm nào bán chạy nhất?",
+       subtitle = "Nhiệm vụ: so sánh và xếp hạng",
+       x = "Doanh thu", y = NULL)
+```
+<div class="card" style="padding:10px 14px"><span class="small"><strong>Bar chart.</strong> Xếp theo giá trị nên thứ hạng hiện ra ngay, không phải dò tìm.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 5
+z <- sales_ts[sales_ts$region == "Nam",]
+ggplot(z, aes(month, revenue)) +
+  geom_line(linewidth = 1.2, colour = "#244B43") +
+  geom_point(size = 2.3, colour = "#7A2935") +
+  scale_x_continuous(breaks = c(1,4,7,10,12)) +
+  labs(title = "Doanh thu đi lên hay xuống?",
+       subtitle = "Nhiệm vụ: xem xu hướng",
+       x = "Tháng", y = "Doanh thu")
+```
+<div class="card" style="padding:10px 14px"><span class="small"><strong>Line chart.</strong> Trục ngang có thứ tự thời gian nên đường nối mang ý nghĩa.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 5
+ggplot(stores, aes(promo, revenue)) +
+  geom_point(alpha = .6, colour = "#244B43", size = 2) +
+  geom_smooth(method = "lm", se = FALSE, colour = "#7A2935", linewidth = 1) +
+  labs(title = "Quảng cáo có liên hệ doanh thu?",
+       subtitle = "Nhiệm vụ: tìm liên hệ",
+       x = "Quảng cáo", y = "Doanh thu")
+```
+<div class="card" style="padding:10px 14px"><span class="small"><strong>Scatter plot.</strong> Hai đại lượng số cùng lúc, mỗi điểm là một cửa hàng.</span></div>
+:::
+:::
+
+::: {.centered}
+Ba biểu đồ này dùng **chung một bộ dữ liệu**. Thứ thay đổi là **câu hỏi**, không phải dữ liệu.
+:::
+
+## Sáu nhiệm vụ đọc dữ liệu thường gặp
+
+::: columns
+::: {.column width="50%"}
+<div class="card" style="padding:12px 16px">
+<strong>Tra cứu giá trị</strong> <span class="tiny muted">(lookup)</span><br>
+<span class="small">Giá trị của một mục cụ thể là bao nhiêu?</span>
+</div>
+<div class="card" style="padding:12px 16px">
+<strong>So sánh và xếp hạng</strong> <span class="tiny muted">(compare / rank)</span><br>
+<span class="small">A lớn hơn B bao nhiêu? Mục nào đứng đầu?</span>
+</div>
+<div class="card" style="padding:12px 16px">
+<strong>Xem xu hướng</strong> <span class="tiny muted">(trend)</span><br>
+<span class="small">Giá trị thay đổi thế nào theo thời gian hoặc theo một trục có thứ tự?</span>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card" style="padding:12px 16px">
+<strong>Tìm liên hệ</strong> <span class="tiny muted">(relationship)</span><br>
+<span class="small">Hai đại lượng có cùng tăng, cùng giảm với nhau không?</span>
+</div>
+<div class="card" style="padding:12px 16px">
+<strong>Phát hiện bất thường và phân cụm</strong> <span class="tiny muted">(anomaly / cluster)</span><br>
+<span class="small">Có điểm nào khác hẳn phần còn lại? Có nhóm nào tách riêng ra không?</span>
+</div>
+<div class="card" style="padding:12px 16px">
+<strong>Tóm tắt để truyền đạt</strong> <span class="tiny muted">(summarize)</span><br>
+<span class="small">Điều gì cần được người xem nhận ra trước tiên?</span>
+</div>
+:::
+:::
+
+<div class="source">Cách tách “câu hỏi thực tế” khỏi “hình thức biểu đồ” theo Munzner (2014); phân loại nhiệm vụ chi tiết trong Brehmer &amp; Munzner (2013), <em>IEEE TVCG</em> 19(12).</div>
+
+## Khám phá và trình bày là hai mục đích khác nhau
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 6
+ggplot(stores, aes(promo, revenue)) +
+  geom_point(alpha = .55, colour = "#244B43", size = 1.9) +
+  labs(title = "Khám phá",
+       subtitle = "Giữ nguyên mọi điểm, chưa nhấn mạnh gì",
+       x = "Chi quảng cáo", y = "Doanh thu")
+```
+<div class="card-blue" style="padding:12px 16px">
+<strong>Khám phá</strong> — tìm điều mình <em>chưa</em> biết.<br>
+<span class="small">Xem nhiều biến, thử nhiều góc nhìn, chấp nhận biểu đồ thô; ưu tiên khả năng phát hiện quy luật.</span>
+</div>
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 6
+s <- stores
+s$nhom <- ifelse(s$promo >= 20, "cao", "khac")
+ggplot(s, aes(promo, revenue)) +
+  geom_point(aes(colour = nhom), size = 1.9, alpha = .85) +
+  geom_smooth(method = "lm", se = FALSE, colour = "#7A2935", linewidth = .9) +
+  scale_colour_manual(values = c(cao = "#7A2935", khac = "#C6C2B8")) +
+  annotate("text", x = 0.5, y = max(s$revenue), hjust = 0, vjust = 1,
+           label = "Chi quảng cáo cao hơn\nđi cùng doanh thu cao hơn",
+           colour = "#7A2935", size = 4, fontface = "bold", lineheight = .95) +
+  labs(title = "Trình bày",
+       subtitle = "Làm nổi bật nhóm cần chú ý, thêm chú thích",
+       x = "Chi quảng cáo", y = "Doanh thu") +
+  theme(legend.position = "none")
+```
+<div class="card-orange" style="padding:12px 16px">
+<strong>Trình bày</strong> — truyền đạt điều mình <em>đã</em> biết.<br>
+<span class="small">Chọn lọc dữ liệu, phân cấp rõ ràng, chú thích có chủ đích; ưu tiên một thông điệp chính.</span>
+</div>
+:::
+:::
+
+## Người xem khác nhau cần mức chi tiết khác nhau
+
+<div class="question" style="margin-bottom:6px">Cùng một nhiệm vụ: tìm nơi doanh thu sụt giảm trong quý.</div>
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 5
+cn <- data.frame(
+  ten = c("Bến Thành", "Tân Bình", "Gò Vấp", "Thủ Đức",
+          "Bình Thạnh", "Phú Nhuận", "Quận 7", "Hóc Môn"),
+  thay_doi = c(-14.2, -9.6, -6.1, -1.8, 0.9, 2.4, 3.8, 5.2)
+)
+cn$ten <- factor(cn$ten, levels = cn$ten[order(cn$thay_doi)])
+
+ggplot(cn, aes(thay_doi, ten)) +
+  geom_vline(xintercept = 0, colour = "#8C8779", linewidth = .5) +
+  geom_segment(aes(x = 0, xend = thay_doi, yend = ten),
+               colour = "#B9B5AB", linewidth = .5) +
+  geom_point(colour = "#244B43", size = 3) +
+  geom_text(aes(label = sprintf("%+.1f", thay_doi)),
+            hjust = ifelse(cn$thay_doi < 0, 1.3, -0.3),
+            size = 3.4, colour = "#4A544E") +
+  scale_x_continuous(limits = c(-19, 9)) +
+  labs(title = "Cho nhà phân tích",
+       subtitle = "Đủ số liệu để kiểm tra từng chi nhánh",
+       x = "Thay đổi doanh thu (%)", y = NULL)
+```
+<div class="card" style="padding:11px 15px">
+<strong>Nhà phân tích</strong><br>
+<span class="small">Giữ đủ 8 chi nhánh và con số cụ thể để tự kiểm tra, so sánh.</span>
+</div>
+:::
+
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 5
+cn$nhom <- ifelse(cn$thay_doi <= -6, "canh_bao", "binh_thuong")
+
+ggplot(cn, aes(thay_doi, ten, fill = nhom)) +
+  geom_col(width = .7) +
+  geom_vline(xintercept = 0, colour = "#8C8779", linewidth = .5) +
+  scale_fill_manual(values = c(canh_bao = "#7A2935", binh_thuong = "#CFCBC1")) +
+  scale_x_continuous(limits = c(-19, 9)) +
+  annotate("text", x = -18.5, y = 4.9, hjust = 0, vjust = 0, size = 3.8,
+           fontface = "bold", colour = "#7A2935", lineheight = .95,
+           label = "3 chi nhánh giảm mạnh
+cần kiểm tra trước") +
+  annotate("segment", x = -12.6, xend = -14.6, y = 4.6, yend = 1.45,
+           colour = "#7A2935", linewidth = .5,
+           arrow = grid::arrow(length = grid::unit(.16, "cm"), type = "closed")) +
+  labs(title = "Cho quản lý",
+       subtitle = "Chỉ thẳng nơi phải xử lý trước",
+       x = "Thay đổi doanh thu (%)", y = NULL) +
+  theme(legend.position = "none")
+```
+<div class="card" style="padding:11px 15px">
+<strong>Quản lý</strong><br>
+<span class="small">Chỉ cần biết vấn đề ở đâu, mức độ ra sao và xử lý cái nào trước.</span>
+</div>
+:::
+
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 5
+kv <- data.frame(
+  khu_vuc = c("Trung tâm", "Phía Đông", "Phía Tây"),
+  thay_doi = c(-10.0, -1.8, 3.8)
+)
+kv$khu_vuc <- factor(kv$khu_vuc, levels = kv$khu_vuc[order(kv$thay_doi)])
+
+ggplot(kv, aes(thay_doi, khu_vuc)) +
+  geom_col(aes(fill = thay_doi < 0), width = .62) +
+  geom_vline(xintercept = 0, colour = "#8C8779", linewidth = .5) +
+  geom_text(aes(label = sprintf("%+.1f%%", thay_doi)),
+            hjust = ifelse(kv$thay_doi < 0, 1.2, -0.2),
+            size = 4.6, fontface = "bold", colour = "#3A433E") +
+  scale_fill_manual(values = c("TRUE" = "#7A2935", "FALSE" = "#4F766A")) +
+  scale_x_continuous(limits = c(-15, 9)) +
+  labs(title = "Cho công chúng",
+       subtitle = "Gộp theo khu vực, dán nhãn ngay trên cột",
+       x = NULL, y = NULL) +
+  theme(legend.position = "none",
+        panel.grid = element_blank(),
+        axis.text.x = element_blank())
+```
+<div class="card" style="padding:11px 15px">
+<strong>Công chúng</strong><br>
+<span class="small">Cần một thông điệp gọn, nhãn đọc thẳng, không phải dò trục.</span>
+</div>
+:::
+:::
+
+::: {.fragment .centered}
+:::
+
+## Phát biểu mục tiêu trực quan hóa bằng một câu
+
+<div class="card-teal" style="padding:16px 20px">
+<div class="kicker" style="color:#4F766A">Khung câu</div>
+<div style="font-size:1.12em; line-height:1.5; margin-top:6px">
+“Giúp <b style="color:#7A2935">[ai]</b> <b style="color:#244B43">[làm gì với dữ liệu]</b> trên <b style="color:#8C6420">[dữ liệu nào]</b> để <b style="color:#2E4E6E">[quyết định điều gì]</b>.”
+</div>
+</div>
+
+<div class="card" style="padding:16px 20px; margin-top:14px">
+<div class="kicker">Ví dụ</div>
+<div style="font-size:1.12em; line-height:1.5; margin-top:6px">
+“Giúp <b style="color:#7A2935">trưởng vùng</b> <b style="color:#244B43">xếp hạng mức giảm doanh thu</b> giữa <b style="color:#8C6420">các cửa hàng trong quý gần nhất</b> để <b style="color:#2E4E6E">chọn ra 5 cửa hàng cần kiểm tra trước</b>.”
+</div>
+</div>
+
+<div class="centered small muted" style="margin-top:12px">
+<b style="color:#7A2935">■</b> người xem &nbsp;·&nbsp;
+<b style="color:#244B43">■</b> nhiệm vụ đọc dữ liệu &nbsp;·&nbsp;
+<b style="color:#8C6420">■</b> phạm vi dữ liệu &nbsp;·&nbsp;
+<b style="color:#2E4E6E">■</b> quyết định cần ra
+</div>
+
+::: {.fragment .card-orange}
+Câu này đã chỉ ra: nhiệm vụ là **xếp hạng** và cần đọc được **độ lớn chênh lệch** → nên dùng **vị trí hoặc chiều dài** để mã hóa → bar chart hoặc dot plot có sắp xếp.
+:::
+
+## Thực hành: từ câu hỏi thực tế đến biểu đồ {.smaller}
+
+Hàng **Mẫu** cho thấy dạng câu trả lời cần có. Trong 5 phút, điền ba cột còn lại cho câu 1–4.
+
+| # | Câu hỏi thực tế | Nhiệm vụ | Cột dữ liệu | Biểu đồ đề xuất |
+|:--:|:---|:---|:---|:---|
+| **Mẫu** | “Cửa hàng chi quảng cáo nhiều hơn thì doanh thu có cao hơn không?” | tìm liên hệ | Chi quảng cáo × Doanh thu | scatter plot |
+| 1 | “Chi nhánh nào đang hoạt động tốt?” | [so sánh và xếp hạng]{.fragment fragment-index=1} | [Chi nhánh × Doanh thu]{.fragment fragment-index=1} | [bar chart sắp xếp giảm dần]{.fragment fragment-index=1} |
+| 2 | “Doanh số có tăng sau chiến dịch không?” | [xem thay đổi theo thời gian]{.fragment fragment-index=1} | [Tháng × Doanh số]{.fragment fragment-index=1} | [line chart, đánh dấu mốc]{.fragment fragment-index=1} |
+| 3 | “Giá bán và số lượng bán có liên hệ không?” | [tìm liên hệ]{.fragment fragment-index=1} | [Giá bán × Số lượng bán]{.fragment fragment-index=1} | [scatter plot]{.fragment fragment-index=1} |
+| 4 | “Có cửa hàng nào khác thường không?” | [phát hiện điểm bất thường]{.fragment fragment-index=1} | [Doanh thu × Chi phí]{.fragment fragment-index=1} | [scatter plot, tìm điểm tách nhóm]{.fragment fragment-index=1} |
+
+::: {.fragment fragment-index=2}
+<div class="card-orange" style="padding:9px 16px; margin-top:4px">
+<span class="small">Câu 3 và câu 4 cùng ra **scatter plot** nhưng **đọc khác nhau**: câu 3 nhìn xu thế chung của cả đám điểm, câu 4 nhìn những điểm tách khỏi đám.</span>
+</div>
+:::
+
+# 2.2 Nhóm biểu đồ so sánh: Bar, Column, Line
+
+## Bar/column chart: từ hạng mục đến lượng
+
+::: columns
+::: {.column width="43%"}
+<div class="card-blue" style="padding:12px 16px; margin-top:0">
+<strong>Bar chart mã hóa lượng bằng <span class="accent">chiều dài</span>.</strong>
+<div style="margin-top:6px"></div>
+<span class="small"><strong>Mã hóa</strong> <span class="tiny muted">(encoding)</span> — quy tắc biến một con số thành **một đặc điểm nhìn thấy được** của hình vẽ. Ở đây: doanh thu **154** → thanh **dài 154 đơn vị**; người xem **giải mã** ngược bằng cách ước lượng chiều dài.</span>
+</div>
+
+**Phù hợp khi:**
+
+- một trục là **hạng mục** <span class="tiny muted">(category)</span>
+- một trục là **giá trị định lượng**
+- nhiệm vụ chính là **so sánh / xếp hạng**
+
+<div class="card-teal fragment" style="padding:10px 16px">
+<span class="small">Các thanh cùng xuất phát từ **một mốc chung** (baseline) nên so sánh chiều dài khá chính xác.</span>
+</div>
+:::
+::: {.column width="57%"}
+```{r}
+#| fig-height: 4.1
+#| fig-width: 7.4
+p <- products[order(products$revenue),]
+p$product <- factor(p$product, levels = p$product)
+ggplot(p, aes(revenue, product)) +
+  geom_col(fill = "#244B43", width = .67) +
+  geom_text(aes(label = revenue), hjust = -0.2, fontface = "bold", size = 5) +
+  coord_cartesian(xlim = c(0, 170), clip = "off") +
+  labs(title = "Doanh thu theo sản phẩm", x = "Doanh thu", y = NULL)
+```
+:::
+:::
+
+<div class="source">Cleveland &amp; McGill: vị trí và chiều dài trên cùng một trục chung là những kênh mạnh nhất cho việc so sánh định lượng.</div>
+
+## Bar và column: cùng một cách mã hóa, khác nhau ở hướng trục
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.8
+#| fig-width: 7
+p <- products[order(products$revenue, decreasing = TRUE),]
+p$product <- factor(p$product, levels = p$product)
+ggplot(p, aes(product, revenue)) +
+  geom_col(fill = "#244B43", width = .68) +
+  labs(title = "Column chart", subtitle = "Tốt khi nhãn ngắn / thứ tự tự nhiên", x = NULL, y = "Doanh thu")
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.8
+#| fig-width: 7
+p <- products[order(products$revenue),]
+p$product <- factor(p$product, levels = p$product)
+ggplot(p, aes(revenue, product)) +
+  geom_col(fill = "#244B43", width = .68) +
+  labs(title = "Horizontal bar", subtitle = "Dễ chứa nhãn dài và ranking", x = "Doanh thu", y = NULL)
+```
+:::
+:::
+
+::: {.card-blue}
+**Orientation là vấn đề layout**, không phải một loại dữ liệu hoàn toàn khác.
+:::
+
+## Nhiệm vụ xếp hạng đòi hỏi sắp xếp hạng mục theo giá trị
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.9
+#| fig-width: 7
+x <- products
+x$product <- factor(x$product, levels = x$product)
+ggplot(x, aes(revenue, product)) +
+  geom_col(fill = "#C9C5BB") +
+  labs(title = "Theo alphabet", subtitle = "Người xem phải tự tìm thứ hạng", x = NULL, y = NULL)
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.9
+#| fig-width: 7
+x <- products[order(products$revenue),]
+x$product <- factor(x$product, levels = x$product)
+ggplot(x, aes(revenue, product)) +
+  geom_col(fill = "#244B43") +
+  labs(title = "Theo giá trị", subtitle = "Ranking trở thành cấu trúc thị giác", x = NULL, y = NULL)
+```
+:::
+:::
+
+::: {.fragment .centered .big}
+Thứ tự category là một phần của **encoding**.
+:::
+
+## Cleveland dot plot: khi nhãn dài hoặc nhiều category
+
+```{r}
+#| fig-height: 3.3
+#| fig-width: 7.1
+#| layout-ncol: 2
+pd <- products[order(products$revenue), ]
+pd$product <- factor(pd$product, levels = pd$product)
+
+ggplot(pd, aes(revenue, product)) +
+  geom_col(fill = "#244B43", width = .68) +
+  labs(title = "Bar ngang", x = "Doanh thu", y = NULL)
+
+ggplot(pd, aes(revenue, product)) +
+  geom_segment(aes(x = 0, xend = revenue, yend = product),
+               colour = "#D5D1C8", linewidth = .8) +
+  geom_point(size = 5, colour = "#244B43") +
+  labs(title = "Cleveland dot plot", x = "Doanh thu", y = NULL)
+```
+
+::: columns
+::: {.column width="49%"}
+<div class="card-teal">
+**Vì sao dùng dot plot:** ít mực hơn hẳn mà vẫn giữ **vị trí** làm kênh mã hóa. Với 15–30 hạng mục hoặc nhãn dài, rừng cột trở nên nặng nề còn các điểm vẫn dễ đọc.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-orange">
+**Một điểm tinh tế:** dot plot “thuần” mã hóa bằng **vị trí** nên **không** buộc bắt đầu từ 0. Nhưng khi vẽ đoạn nối về 0 (lollipop) thì **chiều dài** thành kênh mã hóa, và quy tắc baseline 0 quay lại.
+</div>
+:::
+:::
+
+## Bar chart và baseline 0
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 7
+b <- data.frame(team = c("A", "B", "C"), score = c(97, 101, 104))
+ggplot(b, aes(team, score)) +
+  geom_col(fill = "#244B43", width = .65) +
+  coord_cartesian(ylim = c(0, 110)) +
+  labs(title = "Baseline 0", subtitle = "Chiều dài thanh tỷ lệ với giá trị", x = NULL, y = "Điểm")
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.2
+#| fig-width: 7
+ggplot(b, aes(team, score)) +
+  geom_col(fill = "#7A2935", width = .65) +
+  coord_cartesian(ylim = c(94, 106)) +
+  labs(title = "Truncated bar axis", subtitle = "Khác biệt bị phóng đại bằng chiều dài", x = NULL, y = "Điểm")
+```
+:::
+:::
+
+::: {.card-red}
+Vì **chiều dài của thanh chính là dữ liệu**, cắt baseline làm thay đổi tỷ lệ hình học mà người xem dùng để so sánh.
+:::
+
+<div class="source">Nguyên lý “proportional ink” do Bergstrom &amp; West (2016) đề xuất, được Wilke trình bày lại trong <em>Fundamentals of Data Visualization</em>: bar chart cần baseline phù hợp để chiều dài mang đúng tỷ lệ.</div>
+
+## Trắc nghiệm: Quy tắc Baseline 0 {.smaller}
+
+### Khi nào trục tọa độ BẮT BUỘC phải bắt đầu từ giá trị 0?
+
+```{=html}
+<div class="quiz-container" data-correct="B" data-explanation="Chính xác! Với bar chart, kênh thị giác mã hóa dữ liệu là CHIỀU DÀI của thanh cột — bề rộng là hằng số, nên đừng nói 'diện tích'. Cắt trục Y khiến tỷ lệ chiều dài giữa các thanh không còn phản ánh tỷ lệ số liệu: đó là vi phạm nguyên lý proportional ink (Bergstrom &amp; West, 2016; Wilke trình bày lại). Line chart mã hóa vị trí nên CÓ THỂ zoom vào dải biến động — nhưng vẫn phải ghi rõ khoảng trục, vì cắt trục làm người xem cảm nhận mức thay đổi lớn hơn thực tế.">
+  <div class="quiz-badge">CÂU HỎI 01 / 02 · GRAPHICAL INTEGRITY</div>
+  <div class="quiz-prompt">Trong các tình huống biểu diễn sau, loại biểu đồ nào <strong>BẮT BUỘC</strong> trục giá trị phải bắt đầu từ số 0 để không gây ngụy biện dữ liệu?</div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text"><strong>Line chart (Biểu đồ đường):</strong> Theo dõi thân nhiệt bệnh nhân dao động từ 36.5°C đến 39.5°C.</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text"><strong>Bar / Column chart:</strong> So sánh doanh thu hoặc sản lượng điện giữa các năm.</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text"><strong>Scatter plot (Điểm phân tán):</strong> Khảo sát mối tương quan giữa cân nặng và chiều cao.</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text"><strong>Tất cả các loại biểu đồ:</strong> Mọi biểu đồ khoa học đều bắt buộc trục phải luôn xuất phát từ 0.</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+## Đếm số quan sát hay vẽ giá trị đã có?
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue" style="padding:10px 16px">
+<strong>1 · Đếm số quan sát</strong>
+<div class="small" style="margin-top:5px">Dữ liệu còn **thô**: mỗi dòng là một quan sát (một đơn hàng, một khách), bảng **không có** cột y. Biểu đồ phải tự đếm số dòng của mỗi hạng mục → chiều cao cột = **số dòng**.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:10px 16px">
+<strong>2 · Vẽ giá trị đã có</strong>
+<div class="small" style="margin-top:5px">Dữ liệu đã **tổng hợp sẵn**: mỗi hạng mục một dòng, bảng **đã có** cột y (tổng doanh thu, trung bình…) → chiều cao cột = **chính con số đó**.</div>
+</div>
+:::
+:::
+
+```python
+import seaborn as sns, matplotlib.pyplot as plt
+
+# 1. Dữ liệu thô — thư viện tự đếm số dòng
+sns.countplot(data=df, x="category")
+
+# 2. Dữ liệu đã tổng hợp — vẽ con số có sẵn
+tong = df.groupby("category")["revenue"].sum()
+plt.bar(tong.index, tong.values)
+```
+
+<div class="card-orange" style="padding:9px 16px">
+<span class="small">Hai việc cho ra hai biểu đồ **khác hẳn về ý nghĩa**: “có bao nhiêu đơn hàng” và “doanh thu bao nhiêu”.</span>
+</div>
+
+## Hai việc đó trong ggplot2: `geom_bar()` và `geom_col()`
+
+<div class="small muted" style="margin-bottom:10px">Cùng phân biệt ở slide trước, nhưng ggplot2 gói nó vào **một tham số duy nhất**: <code>stat</code>.</div>
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue" style="padding:12px 16px">
+<strong><code>geom_bar()</code></strong> — ứng với việc **đếm số quan sát**
+<div class="small" style="margin-top:5px">Mặc định <code>stat = "count"</code>: chỉ cần khai báo trục x, hàm tự đếm số dòng ở mỗi giá trị.</div>
+</div>
+:::
+::: {.column width="52%"}
+<div class="card-teal" style="padding:12px 16px">
+<strong><code>geom_col()</code></strong> — ứng với việc **vẽ giá trị đã có**
+<div class="small" style="margin-top:5px">Mặc định <code>stat = "identity"</code>: chiều cao lấy nguyên giá trị y trong dữ liệu, không tính toán lại.</div>
+</div>
+:::
+:::
+
+```{r}
+#| eval: false
+#| echo: true
+# Dữ liệu thô — tự đếm
+ggplot(df, aes(category)) + geom_bar()
+
+# Dữ liệu đã tổng hợp — vẽ giá trị có sẵn
+ggplot(summary_df, aes(category, revenue)) + geom_col()
+```
+
+<div class="card" style="padding:11px 16px">
+<span class="small">Khác biệt về thiết kế thư viện: Python tách thành **hai hàm riêng**, còn ggplot2 dùng **một họ hàm** và đổi hành vi qua tham số `stat`. Điều cần nhớ vẫn là câu hỏi ở slide trước: **dữ liệu của mình đã tổng hợp hay chưa?**</span>
+</div>
+
+<div class="source">Theo tài liệu chính thức ggplot2: <code>geom_bar()</code> dùng <code>stat_count()</code>, còn <code>geom_col()</code> giữ nguyên giá trị dữ liệu.</div>
+
+## Grouped bars: so sánh trong nhiều nhóm
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+g <- expand.grid(product = c("A", "B", "C", "D"), region = c("Bắc", "Nam"))
+g$value <- c(82, 96, 73, 91, 88, 106, 79, 101)
+
+ggplot(g, aes(product, value, fill = region)) +
+  geom_col(position = position_dodge(width = .72), width = .65) +
+  scale_fill_manual(values = c("Bắc" = "#244B43", "Nam" = "#7A2935")) +
+  labs(title = "Grouped bar: so sánh từng sản phẩm giữa hai vùng", x = NULL, y = "Doanh thu", fill = "Khu vực")
+```
+
+::: {.fragment .card-orange}
+Grouped bars vẫn hỗ trợ so sánh, nhưng số nhóm tăng nhanh sẽ làm biểu đồ dày đặc. Khi có nhiều chuỗi dữ liệu, cân nhắc tách thành **nhiều biểu đồ nhỏ** (small multiples) hoặc chọn cách mã hóa khác.
+:::
+
+## Stacked bars: mạnh ở tổng thể, yếu ở so sánh từng thành phần
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+mix <- data.frame(
+  quarter = rep(c("Q1", "Q2", "Q3", "Q4"), each = 3),
+  channel = rep(c("Online", "Store", "Partner"), 4),
+  value = c(52,35,13, 57,31,12, 63,29,8, 67,25,8)
+)
+ggplot(mix, aes(quarter, value, fill = channel)) +
+  geom_col(width = .68) +
+  scale_fill_manual(values = c("Online"="#244B43", "Store"="#7A2935", "Partner"="#969B96")) +
+  labs(title = "Stacked bar: tổng và composition", subtitle = "Chỉ segment ở baseline chung dễ so sánh chính xác", x = NULL, y = "Tỷ trọng / lượng", fill = "Kênh")
+```
+
+::: {.card-blue}
+Dùng xếp chồng khi **tổng có ý nghĩa**. Nếu nhiệm vụ là so sánh chính xác từng thành phần giữa nhiều nhóm, xếp chồng thường không phải lựa chọn đầu tiên.
+:::
+
+## Pie chart: điều kiện sử dụng và giới hạn cố hữu
+
+```{r}
+#| fig-height: 3.2
+#| fig-width: 7.05
+#| layout-ncol: 2
+pie_df <- products
+pie_df$share <- pie_df$revenue / sum(pie_df$revenue)
+
+ggplot(pie_df, aes(x = "", y = share, fill = product)) +
+  geom_col(width = 1, colour = "white", linewidth = .6) +
+  coord_polar(theta = "y") +
+  scale_fill_manual(values = grDevices::hcl(seq(15, 330, length.out = 6), 55, 62)) +
+  labs(title = "Pie — giải mã bằng GÓC", fill = NULL) +
+  theme_void() + theme(legend.position = "bottom")
+
+pb <- pie_df[order(pie_df$share), ]
+pb$product <- factor(pb$product, levels = pb$product)
+ggplot(pb, aes(share, product)) +
+  geom_col(fill = "#244B43", width = .68) +
+  scale_x_continuous(labels = function(v) paste0(round(v * 100), "%")) +
+  labs(title = "Bar — giải mã bằng VỊ TRÍ", x = NULL, y = NULL)
+```
+
+::: columns
+::: {.column width="49%"}
+<div class="card-orange">
+**Vì sao pie thường yếu.** Theo Cleveland &amp; McGill, **góc** ở tầng 3 còn **vị trí trên trục chung** ở tầng 1. Thử xếp Bamboo, Elm, Flora giảm dần: trên bar đọc được ngay, trên pie phải ước lượng góc.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-teal">
+**Khi nào pie vẫn ổn.** Chỉ **2–3 phần** và thông điệp dạng “chiếm khoảng bao nhiêu của tổng thể”. Nếu phải dán nhãn số lên mọi lát mới đọc được, thứ đang truyền tin là **nhãn chữ**, không phải biểu đồ.
+</div>
+:::
+:::
+
+## Line chart: khi x có thứ tự và khoảng lân cận có ý nghĩa
+
+::: columns
+::: {.column width="40%"}
+<div class="hero">Line chart mã hóa <span class="accent">quỹ đạo thay đổi</span>.</div>
+
+**Phù hợp khi:**
+
+- x có **natural order**
+- thường là **time**
+- nhiệm vụ là **xu hướng / mức thay đổi / tốc độ thay đổi**
+- việc nối hai điểm kề nhau có ý nghĩa
+
+::: {.fragment .card-teal}
+Đường nối ngầm nói rằng các điểm là một **chuỗi liên tục hoặc có thứ tự**.
+:::
+:::
+::: {.column width="60%"}
+```{r}
+#| fig-height: 4.3
+#| fig-width: 8
+z <- sales_ts[sales_ts$region == "Nam",]
+ggplot(z, aes(month, revenue)) +
+  geom_line(linewidth = 1.35, colour = "#244B43") +
+  geom_point(size = 2.8, colour = "#7A2935") +
+  scale_x_continuous(breaks = 1:12) +
+  labs(title = "Doanh thu theo tháng — miền Nam", x = "Tháng", y = "Doanh thu")
+```
+:::
+:::
+
+<div class="source">Wilke: line graphs phù hợp khi dữ liệu có natural order trên trục x, đặc biệt time series.</div>
+
+## Đường nối chỉ hợp lệ khi trục x có trật tự tự nhiên
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 7
+x <- products
+x$product <- factor(x$product, levels = x$product)
+ggplot(x, aes(product, revenue, group = 1)) +
+  geom_line(linewidth = 1.1, colour = "#7A2935") +
+  geom_point(size = 3, colour = "#7A2935") +
+  labs(title = "Sai — đường nối vô nghĩa", subtitle = "Aster → Bamboo → Cedar không phải một lộ trình", x = NULL, y = "Doanh thu")
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.8
+#| fig-width: 7
+x <- products[order(products$revenue),]
+x$product <- factor(x$product, levels = x$product)
+ggplot(x, aes(revenue, product)) +
+  geom_col(fill = "#244B43") +
+  labs(title = "Đúng — hạng mục thì dùng cột", subtitle = "Hạng mục × lượng → so sánh, xếp hạng", x = "Doanh thu", y = NULL)
+```
+:::
+:::
+
+<div class="card-red" style="padding:12px 18px">
+<span class="small">Đoạn nối giữa hai điểm là **một phát biểu về dữ liệu**: nó ngụ ý giữa hai điểm **có tồn tại các giá trị trung gian**, và **thứ tự hai điểm là cố định**. Với trục thời gian, cả hai điều đều đúng — giữa tháng 3 và tháng 4 có những ngày thực sự tồn tại. Với sáu sản phẩm thì sai: giữa *Bamboo* và *Cedar* không có sản phẩm nào, và chỉ cần xếp theo doanh thu thay vì theo bảng chữ cái là **hình dạng đường gấp khúc đổi hẳn**. Hình bên trái vì thế tạo ra một xu hướng không có thật.</span>
+</div>
+
+## Lựa chọn bar hay line cho dữ liệu theo thời gian
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 6
+z <- sales_ts[sales_ts$region == "Nam",]
+ggplot(z, aes(factor(month), revenue)) +
+  geom_col(fill = "#244B43", width = .72) +
+  labs(title = "Column — đọc độ lớn từng tháng",
+       subtitle = "Mỗi tháng là một khối riêng, dễ so sánh tháng với tháng",
+       x = "Tháng", y = "Doanh thu")
+```
+<div class="card-blue" style="padding:12px 16px">
+<strong>Bar / Column</strong> — nhấn mạnh **độ lớn tại từng thời điểm**.
+<div class="small" style="margin-top:5px">Hữu ích khi số thời điểm ít, mỗi kỳ được xem như một **khoảng rời rạc**, hoặc khi cần so sánh chính xác giữa các kỳ.</div>
+</div>
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.3
+#| fig-width: 6
+ggplot(z, aes(month, revenue)) +
+  geom_line(linewidth = 1.3, colour = "#244B43") +
+  geom_point(size = 2.4, colour = "#7A2935") +
+  scale_x_continuous(breaks = c(1, 3, 5, 7, 9, 11)) +
+  labs(title = "Line — đọc hình dạng thay đổi",
+       subtitle = "Đường nối làm lộ ra chiều đi lên, đi xuống và điểm đảo chiều",
+       x = "Tháng", y = "Doanh thu")
+```
+<div class="card-teal" style="padding:12px 16px">
+<strong>Line</strong> — nhấn mạnh **hình dạng của sự thay đổi**.
+<div class="small" style="margin-top:5px">Hữu ích khi nhiệm vụ là xem **xu hướng, điểm đảo chiều, tốc độ thay đổi** và quỹ đạo qua nhiều thời điểm.</div>
+</div>
+:::
+:::
+
+## Giới hạn số lượng đường: hiện tượng spaghetti chart
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+set.seed(15)
+sp <- expand.grid(month = 1:12, store = paste0("S", sprintf("%02d", 1:14)))
+sp$value <- 100 + rep(rnorm(14, 0, 15), each = 12) +
+  rep(runif(14, -2, 3), each = 12) * sp$month + rnorm(nrow(sp), 0, 6)
+
+ggplot(sp, aes(month, value, group = store)) +
+  geom_line(alpha = .52, linewidth = .75, colour = "#6B746E") +
+  scale_x_continuous(breaks = c(1,3,6,9,12)) +
+  labs(title = "14 series cùng lúc", subtitle = "Có data, nhưng task compare từng store trở nên khó", x = "Tháng", y = "Doanh thu")
+```
+
+::: {.card-orange}
+Giải pháp tùy nhiệm vụ: **làm nổi bật một vài chuỗi**, dán nhãn trực tiếp, tách thành nhiều biểu đồ nhỏ, hoặc tóm tắt bằng dải phân bố.
+:::
+
+## Highlight có chọn lọc như một kỹ thuật giảm tải thị giác
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+sp$focus <- sp$store == "S07"
+ggplot(sp, aes(month, value, group = store)) +
+  geom_line(data = sp[!sp$focus,], colour = "#D2D0C8", linewidth = .7) +
+  geom_line(data = sp[sp$focus,], colour = "#7A2935", linewidth = 1.6) +
+  geom_point(data = sp[sp$focus,], colour = "#7A2935", size = 2.5) +
+  annotate("text", x = 11.8, y = sp$value[sp$store=="S07" & sp$month==12] + 5,
+           label = "S07", colour = "#7A2935", fontface = "bold", size = 6, hjust = 1) +
+  labs(title = "Khi task là theo dõi một cửa hàng", subtitle = "Context vẫn còn, nhưng attention được điều khiển", x = "Tháng", y = "Doanh thu")
+```
+
+## Điểm kiểm tra 2.2 — chọn Bar hay Line?
+
+| Câu hỏi | Phương án tốt hơn | Lý do |
+|---|---|---|
+| Sản phẩm nào bán nhiều nhất? | **Bar** | category → amount → rank |
+| Doanh thu 24 tháng thay đổi ra sao? | **Line** | ordered x → trajectory |
+| So sánh doanh số Q1 của 6 vùng | **Bar** | độ lớn tại một kỳ |
+| Khi nào xu hướng bắt đầu đảo chiều? | **Line** | shape / turning point |
+| 3 tháng nào cao nhất? | **Bar hoặc dot** | rank từng kỳ; line không bắt buộc |
+
+::: {.fragment .card-teal}
+**Tên biểu đồ là kết quả của lập luận**, không phải bước đầu tiên.
+:::
+
+# 2.3 Nhóm biểu đồ tương quan và phân tán: Scatter, Bubble
+
+## Scatterplot: hai biến định lượng → vị trí 2D
+
+::: columns
+::: {.column width="40%"}
+<div class="hero">Mỗi quan sát là một <span class="accent">điểm</span>.</div>
+
+<br>
+
+- x = quantitative variable 1
+- y = quantitative variable 2
+- position thể hiện cặp giá trị
+
+**Nhiệm vụ:** tìm liên hệ, phát hiện cụm, phát hiện điểm bất thường, nhận dạng hình dạng.
+:::
+::: {.column width="60%"}
+```{r}
+#| fig-height: 5.2
+#| fig-width: 8
+ggplot(stores, aes(promo, revenue)) +
+  geom_point(size = 2.8, alpha = .68, colour = "#244B43") +
+  labs(title = "Quảng bá và doanh thu", x = "Chi phí quảng bá", y = "Doanh thu")
+```
+:::
+:::
+
+<div class="source">Wilke: scatterplot là biểu diễn archetypal cho relationship giữa hai quantitative variables.</div>
+
+## Bốn khía cạnh cần đọc trên một scatterplot
+
+::: columns
+::: {.column width="44%"}
+<div class="card-blue" style="padding:10px 16px; margin-top:0; margin-bottom:8px">
+<strong>1 · Hướng</strong> <span class="tiny muted">(direction)</span><br>
+<span class="small">Đi lên, đi xuống hay không rõ?</span>
+</div>
+<div class="card-teal" style="padding:10px 16px; margin-top:0; margin-bottom:8px">
+<strong>2 · Độ mạnh</strong> <span class="tiny muted">(strength)</span><br>
+<span class="small">Các điểm bám sát quy luật đến mức nào?</span>
+</div>
+<div class="card-orange" style="padding:10px 16px; margin-top:0; margin-bottom:8px">
+<strong>3 · Dạng</strong> <span class="tiny muted">(form)</span><br>
+<span class="small">Thẳng, cong hay gãy khúc?</span>
+</div>
+<div class="card" style="padding:10px 16px; margin-top:0; margin-bottom:0">
+<strong>4 · Ngoại lệ</strong> <span class="tiny muted">(exceptions)</span><br>
+<span class="small">Có điểm bất thường, cụm hay khoảng trống nào?</span>
+</div>
+:::
+::: {.column width="56%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 5.9
+# Hàm dùng chung cho các slide minh họa scatter plot
+scat <- function(df, title, sub = NULL) {
+  ggplot(df, aes(x, y)) +
+    geom_point(alpha = .72, colour = "#244B43", size = 2.1) +
+    labs(title = title, subtitle = sub, x = NULL, y = NULL) +
+    theme(axis.text = element_blank(), axis.ticks = element_blank(),
+          panel.grid.minor = element_blank())
+}
+
+set.seed(7)
+d1 <- data.frame(x = runif(85, 0, 30))
+d1$y <- 60 + 2.4 * d1$x + rnorm(85, 0, 11)
+d1 <- rbind(d1, data.frame(x = 27.2, y = 57))
+d1$loai <- c(rep("thuong", 85), "ngoaile")
+
+ggplot(d1, aes(x, y)) +
+  geom_smooth(data = subset(d1, loai == "thuong"), method = "lm", se = FALSE,
+              colour = "#A77B32", linewidth = .9) +
+  geom_point(aes(colour = loai, size = loai), alpha = .85) +
+  scale_colour_manual(values = c(thuong = "#244B43", ngoaile = "#7A2935")) +
+  scale_size_manual(values = c(thuong = 2.1, ngoaile = 4.4)) +
+  annotate("text", x = 26.4, y = 57, label = "ngoại lệ ", hjust = 1,
+           colour = "#7A2935", fontface = "bold", size = 4.2) +
+  labs(title = "Một hình, bốn điều phải đọc",
+       x = "Chi quảng cáo", y = "Doanh thu") +
+  theme(legend.position = "none")
+```
+
+<div class="card" style="padding:10px 16px">
+<span class="small">Hình bên: hướng **đi lên**, độ mạnh **vừa phải**, dạng **thẳng**, và **một cửa hàng ngoại lệ** chi nhiều nhưng doanh thu thấp.</span>
+</div>
+:::
+:::
+
+## Hướng: đi lên, đi xuống hay không rõ
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(21); n <- 70; xh <- runif(n, 0, 10)
+dpos <- data.frame(x = xh, y = 2 * xh + rnorm(n, 0, 3))
+scat(dpos, "Hướng đi lên", sprintf("r ≈ %+.2f", cor(dpos$x, dpos$y)))
+```
+<div class="card-teal" style="padding:9px 14px"><span class="small">x tăng thì y **có xu hướng tăng**.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+dneg <- data.frame(x = xh, y = 30 - 2 * xh + rnorm(n, 0, 3))
+scat(dneg, "Hướng đi xuống", sprintf("r ≈ %+.2f", cor(dneg$x, dneg$y)))
+```
+<div class="card-orange" style="padding:9px 14px"><span class="small">x tăng thì y **có xu hướng giảm**.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+dnone <- data.frame(x = xh, y = rnorm(n, 15, 5))
+scat(dnone, "Không rõ hướng", sprintf("r ≈ %+.2f", cor(dnone$x, dnone$y)))
+```
+<div class="card" style="padding:9px 14px"><span class="small">Biết x **không giúp** đoán y.</span></div>
+:::
+:::
+
+::: {.card-blue}
+Hướng là điều đọc được **nhanh nhất**, nhưng chỉ mới trả lời “tăng hay giảm”, chưa nói được mức độ chắc chắn.
+:::
+
+## Độ mạnh: các điểm bám sát quy luật đến đâu
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(33); xs3 <- runif(70, 0, 10)
+s1 <- data.frame(x = xs3, y = 2 * xs3 + rnorm(70, 0, 1.2))
+scat(s1, "Mạnh", sprintf("r ≈ %+.2f", cor(s1$x, s1$y)))
+```
+<div class="card-teal" style="padding:9px 14px"><span class="small">Dự đoán y từ x **khá tin cậy**.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+s2 <- data.frame(x = xs3, y = 2 * xs3 + rnorm(70, 0, 4.5))
+scat(s2, "Vừa phải", sprintf("r ≈ %+.2f", cor(s2$x, s2$y)))
+```
+<div class="card-orange" style="padding:9px 14px"><span class="small">Xu hướng có thật nhưng **sai số lớn**.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+s3 <- data.frame(x = xs3, y = 2 * xs3 + rnorm(70, 0, 11))
+scat(s3, "Yếu", sprintf("r ≈ %+.2f", cor(s3$x, s3$y)))
+```
+<div class="card" style="padding:9px 14px"><span class="small">Chỉ nhìn thấy khi có **nhiều quan sát**.</span></div>
+:::
+:::
+
+::: {.card-blue}
+Ba hình có **cùng một hướng và cùng độ dốc**; thứ khác nhau là mức phân tán quanh đường xu hướng.
+:::
+
+## Dạng: thẳng, cong hay gãy khúc
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(44); xf <- runif(80, 0.2, 10)
+f1 <- data.frame(x = xf, y = 1.8 * xf + rnorm(80, 0, 2))
+scat(f1, "Thẳng", "Mỗi bước tăng của x cho cùng mức tăng y")
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+f2 <- data.frame(x = xf, y = 9 * log(xf + 1) + rnorm(80, 0, 1.4))
+scat(f2, "Cong — bão hòa", "Tăng nhanh lúc đầu rồi chững lại")
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+f3 <- data.frame(x = xf, y = ifelse(xf < 5, 0.3 * xf, 1.5 + 5 * (xf - 5)) + rnorm(80, 0, 1.2))
+scat(f3, "Gãy khúc", "Quy luật đổi tại một ngưỡng") +
+  geom_vline(xintercept = 5, linetype = "22", colour = "#7A2935", linewidth = .7) +
+  annotate("text", x = 4.7, y = max(f3$y), hjust = 1, vjust = 1,
+           label = "ngưỡng", colour = "#7A2935", fontface = "bold", size = 3.8)
+```
+:::
+:::
+
+::: {.card-orange}
+Dạng quyết định cách tóm tắt: đường thẳng chỉ hợp với hình bên trái. Ở hai hình còn lại, một đường thẳng sẽ **che mất điều quan trọng nhất** — mức bão hòa và điểm gãy.
+:::
+
+## Ngoại lệ: điểm bất thường, cụm và khoảng trống
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(55); xe <- runif(70, 0, 10)
+e1 <- data.frame(x = xe, y = 2 * xe + rnorm(70, 0, 2), loai = "thuong")
+e1 <- rbind(e1, data.frame(x = 8.6, y = 2.5, loai = "ngoaile"))
+ggplot(e1, aes(x, y)) +
+  geom_point(aes(colour = loai, size = loai), alpha = .85) +
+  scale_colour_manual(values = c(thuong = "#244B43", ngoaile = "#7A2935")) +
+  scale_size_manual(values = c(thuong = 2.1, ngoaile = 4.4)) +
+  labs(title = "Điểm bất thường", subtitle = "Một quan sát lệch hẳn khỏi phần còn lại",
+       x = NULL, y = NULL) +
+  theme(legend.position = "none", axis.text = element_blank(),
+        axis.ticks = element_blank(), panel.grid.minor = element_blank())
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(56)
+e2 <- rbind(
+  data.frame(x = runif(35, 0, 4),  y = runif(35, 1, 5)  + rnorm(35, 0, .5)),
+  data.frame(x = runif(35, 6, 10), y = runif(35, 12, 16) + rnorm(35, 0, .5))
+)
+scat(e2, "Hai cụm", "Có thể là hai nhóm khác hẳn nhau")
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 4.3
+set.seed(57); xg <- c(runif(35, 0, 3.5), runif(35, 6.5, 10))
+e3 <- data.frame(x = xg, y = 2 * xg + rnorm(70, 0, 2))
+scat(e3, "Khoảng trống", "Không có quan sát nào ở khoảng giữa")
+```
+:::
+:::
+
+::: {.card-red}
+Ba trường hợp này đều **biến mất** nếu chỉ báo cáo một hệ số tương quan. Cụm thường báo hiệu còn **một biến phân nhóm chưa được đưa vào**; khoảng trống báo hiệu **cách lấy mẫu có vấn đề**.
+:::
+
+::: {.fragment .centered}
+Một hệ số correlation không thay thế được việc quan sát trực tiếp phân bố của các điểm.
+:::
+
+## Correlation không mô tả hết hình dạng
+
+```{r}
+#| fig-height: 4.3
+#| fig-width: 9.5
+set.seed(10)
+xs <- seq(-3, 3, length.out = 180)
+curve_df <- data.frame(x = xs, y = xs^2 + rnorm(length(xs), 0, .8))
+ggplot(curve_df, aes(x, y)) +
+  geom_point(alpha = .6, colour = "#244B43", size = 2.1) +
+  geom_smooth(se = FALSE, colour = "#7A2935", linewidth = 1.2) +
+  labs(title = "Relationship mạnh nhưng không tuyến tính", subtitle = paste0("Pearson r ≈ ", round(cor(curve_df$x, curve_df$y), 2)), x = "X", y = "Y")
+```
+
+::: {.card-orange}
+Một con số tóm tắt duy nhất có thể bỏ sót **hình dạng, cụm và điểm bất thường**; cần quan sát phân bố trước khi kết luận.
+:::
+
+## Tương quan không hàm ý quan hệ nhân quả
+
+<div class="hero centered" style="margin-bottom:2px">Association ≠ Causation</div>
+<div class="centered muted small" style="margin-bottom:14px">Có liên hệ với nhau ≠ cái này gây ra cái kia</div>
+
+::: columns
+::: {.column width="33%"}
+<div class="card" style="padding:12px 16px">
+<strong>Nhiễu do biến thứ ba</strong><br>
+<span class="tiny muted">confounding</span>
+<div class="small" style="margin-top:6px">Một biến thứ ba tác động lên **cả X và Y**, tạo ra liên hệ giữa chúng dù X không gây ra Y.</div>
+<div class="small" style="margin-top:6px"><em>Ví dụ:</em> doanh số kem và số vụ đuối nước cùng tăng — biến thứ ba là **thời tiết nóng**.</div>
+</div>
+:::
+::: {.column width="33%"}
+<div class="card" style="padding:12px 16px">
+<strong>Nhân quả ngược chiều</strong><br>
+<span class="tiny muted">reverse causality</span>
+<div class="small" style="margin-top:6px">Chiều tác động ngược với giả định: chính **Y ảnh hưởng X**, không phải X ảnh hưởng Y.</div>
+<div class="small" style="margin-top:6px"><em>Ví dụ:</em> bệnh viện tuyến trên có tỷ lệ tử vong cao hơn — vì **ca nặng được chuyển đến đó**.</div>
+</div>
+:::
+::: {.column width="33%"}
+<div class="card" style="padding:12px 16px">
+<strong>Thiên lệch chọn mẫu</strong><br>
+<span class="tiny muted">selection bias / trùng hợp ngẫu nhiên</span>
+<div class="small" style="margin-top:6px">Cách chọn mẫu hoặc yếu tố ngẫu nhiên tạo ra quy luật **không tồn tại trong tổng thể**.</div>
+<div class="small" style="margin-top:6px"><em>Ví dụ:</em> chỉ khảo sát khách **đã mua hàng** thì chiến dịch nào cũng có vẻ hiệu quả.</div>
+</div>
+:::
+:::
+
+::: {.fragment .card-teal}
+Scatter plot chỉ cho thấy **sự cùng biến thiên** (association). Muốn kết luận **nhân quả** (causation) phải dựa vào **thiết kế nghiên cứu** — thí nghiệm có đối chứng, ngẫu nhiên hóa, hoặc kiểm soát biến gây nhiễu — chứ không suy ra được từ hình vẽ.
+:::
+
+## Đường xu hướng: giả định của linear fit và LOESS
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 2.2
+#| fig-width: 7
+ggplot(stores, aes(promo, revenue)) +
+  geom_point(alpha = .48, colour = "#244B43", size = 2.2) +
+  geom_smooth(method = "lm", se = FALSE, colour = "#7A2935", linewidth = 1.2) +
+  labs(title = "Linear fit — đường thẳng hồi quy", x = "Quảng bá", y = "Doanh thu")
+```
+<div class="card-blue" style="padding:12px 16px">
+<strong>Linear fit</strong> <span class="tiny muted">(khớp đường thẳng)</span>
+<div class="small" style="margin-top:5px">**Giả định** quan hệ là đường thẳng trên **toàn miền** dữ liệu. Cho một hệ số góc duy nhất nên dễ kiểm định; nhưng nếu quan hệ thực không thẳng, đường này **làm phẳng mất** cấu trúc đó.</div>
+</div>
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 2.2
+#| fig-width: 7
+ggplot(stores, aes(promo, revenue)) +
+  geom_point(alpha = .48, colour = "#244B43", size = 2.2) +
+  geom_smooth(method = "loess", se = FALSE, colour = "#7A2935", linewidth = 1.2) +
+  labs(title = "LOESS — làm trơn cục bộ", x = "Quảng bá", y = "Doanh thu")
+```
+<div class="card-orange" style="padding:12px 16px">
+<strong>LOESS</strong> <span class="tiny muted">(làm trơn cục bộ)</span>
+<div class="small" style="margin-top:5px">**Không giả định** dạng hàm: mỗi vị trí chỉ dùng các điểm **lân cận**. Bám dữ liệu sát hơn nên lộ ra chỗ cong hay gãy, nhưng **không cho hệ số** để diễn giải và **nhạy với nhiễu**.</div>
+</div>
+:::
+:::
+
+::: {.card-teal}
+Cả hai đường đều là **mô hình do người phân tích chọn**, không phải dữ liệu. Cần một con số để kiểm định → **linear fit**; cần kiểm tra quan hệ có thẳng không → **LOESS**.
+:::
+
+## Overplotting: 3.000 điểm có thể che mất cấu trúc
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+set.seed(77)
+dense <- data.frame(
+  x = c(rnorm(2200, 0, 1), rnorm(800, 2.2, .55)),
+  y = c(rnorm(2200, 0, 1), rnorm(800, 1.8, .65))
+)
+ggplot(dense, aes(x, y)) +
+  geom_point(size = 1.5, colour = "#244B43") +
+  labs(title = "Opaque points", subtitle = "Mật độ bị bão hòa — nhiều điểm cùng vị trí trông như một", x = NULL, y = NULL)
+```
+
+::: {.fragment .card-red}
+Không thấy điểm không có nghĩa là không có dữ liệu — có thể chúng đang **chồng lên nhau**.
+:::
+
+## Giải pháp 1: transparency + point size
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+ggplot(dense, aes(x, y)) +
+  geom_point(size = 1.2, alpha = .16, colour = "#244B43") +
+  labs(title = "Alpha thấp làm density xuất hiện", subtitle = "Vùng đậm hơn ≈ nhiều observations hơn", x = NULL, y = NULL)
+```
+
+::: {.card-teal}
+Tăng độ trong suốt vẫn giữ mỗi quan sát là một điểm, phù hợp khi cần cảm nhận về từng quan sát.
+:::
+
+## Giải pháp 2: aggregate không gian bằng 2D bins
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+ggplot(dense, aes(x, y)) +
+  geom_bin2d(bins = 30) +
+  scale_fill_gradient(low = "#E8F0EC", high = "#244B43") +
+  labs(title = "2D binning", subtitle = "Task chuyển từ individual points sang spatial density", x = NULL, y = NULL, fill = "Count")
+```
+
+::: {.card-orange}
+Aggregation giải overplotting mạnh hơn, nhưng đổi **mức độ chi tiết**. Hỏi lại: tác vụ cần từng điểm hay cần density?
+
+<div class="small muted">Đây là nơi học kỹ thuật xử lý overplotting. Chương 3 chỉ nhắc lại nó như một lỗi thiết kế; Chương 6 áp dụng các kỹ thuật này trong EDA.</div>
+:::
+
+## Bubble chart: thêm biến thứ ba bằng diện tích
+
+```{r}
+#| fig-height: 4.5
+#| fig-width: 10
+bubble <- stores[seq(1, nrow(stores), by = 4),]
+ggplot(bubble, aes(promo, revenue, size = size)) +
+  geom_point(alpha = .58, colour = "#244B43") +
+  scale_size_area(max_size = 16) +
+  labs(title = "Bubble chart", subtitle = "x = quảng bá · y = doanh thu · area = quy mô cửa hàng", x = "Quảng bá", y = "Doanh thu", size = "Diện tích cửa hàng")
+```
+
+::: {.card-blue}
+Bubble chart có thể đưa **ba biến định lượng** vào cùng một hình, nhưng biến thứ ba được đọc bằng **diện tích** — kém chính xác hơn vị trí.
+:::
+
+## `scale_size()` và `scale_size_area()`: yêu cầu neo diện tích về 0
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red" style="padding:12px 16px">
+<span class="bad">Ngộ nhận thường gặp</span>
+<div class="small" style="margin-top:5px">Tưởng rằng `size` mã hóa **bán kính**. Nếu thật vậy thì bán kính gấp 2 sẽ cho diện tích gấp **4** — người xem đọc sai gấp bốn lần.</div>
+</div>
+:::
+::: {.column width="52%"}
+<div class="card-teal" style="padding:12px 16px">
+<span class="good">Thực tế trong ggplot2</span>
+<div class="small" style="margin-top:5px">`scale_size()` **mặc định đã** ánh xạ theo diện tích. Điểm khác của `scale_size_area()` là **neo giá trị 0 vào kích thước 0**, nhờ đó tỷ lệ diện tích đúng tuyệt đối chứ không chỉ đúng thứ tự.</div>
+</div>
+:::
+:::
+
+::: columns
+::: {.column width="37%"}
+<div class="card" style="padding:12px 16px; margin-top:14px">
+<strong>Vì sao phải lấy căn bậc hai</strong>
+<div class="centered" style="font-family:var(--serif); font-size:1.24em; margin:8px 0 6px">
+A = π r² &nbsp;⟹&nbsp; r = √(A/π)
+</div>
+<div class="small">Muốn **diện tích tỉ lệ với giá trị** (A ∝ v) thì bán kính phải tỉ lệ với **căn bậc hai** của giá trị: <b>r ∝ √v</b>.</div>
+<div class="small" style="margin-top:6px">Để r ∝ v thì giá trị gấp đôi hiện ra với diện tích **gấp bốn**.</div>
+</div>
+:::
+::: {.column width="63%"}
+```{r}
+#| fig-height: 3.7
+#| fig-width: 8
+vals <- 1:4
+d <- rbind(
+  data.frame(v = vals, sz = 6 * vals,       nhom = "Sai — bán kính tỉ lệ với giá trị"),
+  data.frame(v = vals, sz = 6 * sqrt(vals), nhom = "Đúng — diện tích tỉ lệ với giá trị")
+)
+d$nhom <- factor(d$nhom, levels = c("Sai — bán kính tỉ lệ với giá trị",
+                                    "Đúng — diện tích tỉ lệ với giá trị"))
+d$nhan <- ifelse(d$nhom == "Sai — bán kính tỉ lệ với giá trị",
+                 paste0("×", d$v^2), paste0("×", d$v))
+
+ggplot(d, aes(v, 1)) +
+  geom_point(aes(size = sz, colour = nhom), alpha = .85) +
+  geom_text(aes(label = paste0("v = ", v)), y = 1.78, size = 4.1, colour = "#4B5550") +
+  geom_text(aes(label = nhan), y = 0.24, size = 4.6, fontface = "bold", colour = "#4B5550") +
+  labs(caption = "Số dưới mỗi vòng là diện tích so với vòng nhỏ nhất") +
+  scale_size_identity() +
+  scale_colour_manual(values = c("#7A2935", "#244B43")) +
+  facet_wrap(~ nhom, nrow = 1) +
+  coord_cartesian(ylim = c(0.12, 1.85), xlim = c(0.35, 4.65)) +
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "none",
+        axis.text = element_blank(), axis.ticks = element_blank(),
+        panel.grid = element_blank(),
+        strip.text = element_text(face = "bold", size = 13, colour = "#1D2A27"))
+```
+:::
+:::
+
+## Chi phí nhận thức của bubble chart
+
+::: columns
+::: {.column width="33%"}
+<div class="card">
+<strong>Area khó so sánh</strong><br><br>
+Khó nói bubble A lớn hơn B chính xác bao nhiêu.
+</div>
+:::
+::: {.column width="33%"}
+<div class="card">
+<strong>Overlap</strong><br><br>
+Bubble lớn có thể che bubble nhỏ.
+</div>
+:::
+::: {.column width="33%"}
+<div class="card">
+<strong>Visual load</strong><br><br>
+Thêm color + size + labels dễ vượt quá khả năng đọc nhanh.
+</div>
+:::
+:::
+
+::: {.fragment .card-orange}
+Dùng bubble khi biến thứ ba cần **ước lượng tương đối**, không phải so sánh chính xác. Nếu biến thứ ba quan trọng, cân nhắc **faceting / small multiples**.
+:::
+
+<div class="source">Cleveland–McGill và Heer–Bostock cho thấy ước lượng bằng diện tích kém chính xác hơn bằng vị trí và chiều dài trong các nhiệm vụ so sánh định lượng.</div>
+
+## Khi thêm group vào scatterplot
+
+```{r}
+#| fig-height: 4.9
+#| fig-width: 11
+ggplot(vn_prov, aes(urban, grdp_pc, colour = region)) +
+  geom_point(size = 3.4, alpha = .85) +
+  scale_colour_manual(values = grDevices::hcl(seq(15, 330, length.out = 6), 58, 55)) +
+  labs(
+    title = "Đô thị hóa và GRDP bình quân đầu người, 63 tỉnh/thành",
+    subtitle = "Quan hệ nằm ở vị trí x–y; màu chỉ để tách vùng kinh tế",
+    x = "Tỷ lệ dân số đô thị (%)", y = "GRDP/người (triệu VNĐ)", colour = NULL
+  )
+```
+
+::: {.card-teal}
+Color ở đây dùng để **tách nhóm**, còn quan hệ định lượng vẫn nằm ở **vị trí x/y**. Thử che phần chú giải màu đi: bạn vẫn đọc được xu hướng chung. Rồi thử ngược lại — chỉ nhìn màu, không nhìn vị trí — thì không còn gì để đọc.
+:::
+
+<div class="source">Dữ liệu: <code>data/vietnam_provinces_development.csv</code>, nhúng sẵn trong slide.</div>
+
+## Điểm kiểm tra 2.3 — Scatter hay Bubble?
+
+| Nhu cầu | Phương án | Lưu ý |
+|---|---|---|
+| X liên hệ với Y thế nào? | **Scatter** | vị trí trên hai trục là trọng tâm |
+| Có cụm hay điểm bất thường không? | **Scatter** | giữ được từng quan sát |
+| X–Y và cần thêm quy mô Z để tham khảo | **Bubble** | diện tích chỉ nên là biến phụ |
+| Nhiều nghìn điểm chồng lấn | **Alpha / binning** | chọn theo mức chi tiết cần thấy |
+| Cần so sánh Z thật chính xác | **Tách biểu đồ riêng** | không ép Z vào kích thước bong bóng |
+
+# 2.4 Nguyên tắc lựa chọn biểu đồ
+
+## Bốn yếu tố quyết định lựa chọn biểu đồ
+
+<div class="flow" style="margin-top:6px; margin-bottom:6px">
+  <div class="node">Loại dữ liệu</div><div class="arrow">+</div>
+  <div class="node">Nhiệm vụ</div><div class="arrow">+</div>
+  <div class="node">Kênh thị giác</div><div class="arrow">+</div>
+  <div class="node">Người xem</div><div class="arrow">→</div>
+  <div class="node" style="border:3px solid #A77B32">Cách mã hóa</div>
+</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue" style="padding:10px 16px; margin:0">
+<strong>1 · Loại dữ liệu</strong> — các cột thuộc kiểu gì?
+<div class="small muted" style="margin-top:3px">Hạng mục, có thứ tự, số, hay thời gian? Ví dụ: `region` là hạng mục, `revenue` là số.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:10px 16px; margin:0">
+<strong>2 · Nhiệm vụ</strong> — người xem cần làm gì?
+<div class="small muted" style="margin-top:3px">So sánh, xếp hạng, xem xu hướng hay tìm liên hệ? Ví dụ: xếp hạng doanh thu 6 vùng.</div>
+</div>
+:::
+:::
+
+::: columns
+::: {.column width="50%"}
+<div class="card-orange" style="padding:10px 16px; margin:0">
+<strong>3 · Kênh thị giác</strong> — chở đại lượng chính bằng gì?
+<div class="small muted" style="margin-top:3px">Kênh đó chính xác đến đâu? Ví dụ: chiều dài cột đọc chính xác hơn diện tích bong bóng.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card" style="padding:10px 16px; margin:0">
+<strong>4 · Người xem</strong> — ai đọc, đọc trong bao lâu?
+<div class="small muted" style="margin-top:3px">Quen với loại biểu đồ nào? Ví dụ: báo cáo cho công chúng nên tránh biểu đồ lạ.</div>
+</div>
+:::
+:::
+
+<div class="card-red" style="padding:11px 18px; margin-top:12px">
+<strong>Vì sao một bảng tra cứu không đủ.</strong>
+<span class="small">Cùng cấu trúc **hạng mục + lượng**, nhưng nếu nhiệm vụ là *xếp hạng 6 vùng* thì chọn **bar ngang sắp xếp giảm dần**; còn nếu nhiệm vụ là *xem một vùng chiếm bao nhiêu phần của tổng* thì lại cần cách khác. Bảng tra cứu chỉ nhìn **yếu tố 1**, nên không phân biệt được hai trường hợp này.</span>
+</div>
+
+## Hai khái niệm nền: mark và channel
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue" style="padding:14px 18px">
+<strong>Mark</strong> <span class="tiny muted">(hình cơ bản)</span>
+<div class="small" style="margin-top:6px">**Hình hình học đại diện cho một đối tượng dữ liệu.** Một dòng trong bảng hiện ra thành một mark.</div>
+<div class="small" style="margin-top:8px">Chỉ có vài loại: **điểm**, **đường**, **vùng** (thanh, ô, miền).</div>
+<div class="small muted" style="margin-top:8px">Trong scatter plot, mỗi cửa hàng là **một điểm** — đó là mark.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:14px 18px">
+<strong>Channel</strong> <span class="tiny muted">(kênh thị giác)</span>
+<div class="small" style="margin-top:6px">**Thuộc tính của mark được dùng để chở giá trị dữ liệu**: đặt ở đâu, dài bao nhiêu, màu gì, to cỡ nào.</div>
+<div class="small" style="margin-top:8px">Một mark có thể chở **nhiều kênh** cùng lúc.</div>
+<div class="small muted" style="margin-top:8px">Điểm đó nằm ở **tọa độ nào** (kênh vị trí), **to hay nhỏ** (kênh kích thước).</div>
+</div>
+:::
+:::
+
+::: {.card}
+**Mã hóa** của một biểu đồ chính là: chọn **mark** nào, rồi gán mỗi cột dữ liệu vào **channel** nào. “Tôi chọn scatter plot” viết đầy đủ là: **mark là điểm**, chở **hai kênh vị trí** (trục x và trục y), tùy chọn thêm **kênh màu** hoặc **kênh kích thước**.
+:::
+
+## Sáu kênh thị giác thường gặp
+
+| Kênh thị giác | Thể hiện trong biểu đồ | Câu hỏi thiết kế |
+|---|---|---|
+| **Position** — vị trí | trục x, trục y | Vị trí mang giá trị số hay thứ tự? |
+| **Length** — chiều dài | chiều dài cột | Có cần so sánh độ lớn? |
+| **Angle / slope** — góc, độ dốc | đoạn thẳng | Cần đọc chiều và tốc độ thay đổi? |
+| **Area / size** — diện tích | bong bóng | Có chấp nhận so sánh tương đối? |
+| **Color** — màu | tông màu, độ sáng | Phân nhóm hay thể hiện độ lớn? |
+| **Shape** — hình dạng | tròn, tam giác | Phân biệt vài hạng mục? |
+
+::: {.card-orange}
+Sáu kênh này **không tương đương nhau** về độ chính xác khi người xem giải mã. Slide sau xếp chúng theo thứ bậc đo được bằng thực nghiệm.
+:::
+
+## Graphical perception: các kênh không chính xác như nhau
+
+<div class="card-blue" style="padding:7px 18px; margin-top:0; margin-bottom:6px">
+<span class="small"><strong>Graphical perception</strong> <span class="tiny muted">(tri giác đồ họa)</span> — mức độ **chính xác** mà mắt người giải mã một con số từ mỗi kênh.</span>
+</div>
+
+| Tầng | Kênh thị giác | Độ chính xác khi đọc ra con số |
+|:--:|:---|:---|
+| **1** | **Vị trí trên cùng một trục chung** | <span style="color:#1F5C4A;letter-spacing:2px">▰▰▰▰▰▰</span> |
+| **2** | **Vị trí trên trục rời, không thẳng hàng** | <span style="color:#2F7A5F;letter-spacing:2px">▰▰▰▰▰</span> |
+| **3** | **Chiều dài · Hướng · Góc** | <span style="color:#6E8A3C;letter-spacing:2px">▰▰▰▰</span> |
+| **4** | **Diện tích** | <span style="color:#A07A25;letter-spacing:2px">▰▰▰</span> |
+| **5** | **Thể tích · Độ cong** | <span style="color:#A85A2A;letter-spacing:2px">▰▰</span> |
+| **6** | **Độ đậm nhạt · Độ bão hòa màu** | <span style="color:#7A2935;letter-spacing:2px">▰</span> |
+
+<div class="card-orange" style="padding:7px 18px; margin-top:6px">
+<span class="small">Tầng 2 là cơ sở của **small multiples** — nhiều biểu đồ nhỏ **dùng chung một thang đo**.</span>
+<div class="tiny muted" style="margin-top:2px">Nguyên tắc kinh nghiệm, không phải quy luật bất biến · tên tiếng Anh theo thứ tự: position, non-aligned scales, length/direction/angle, area, volume/curvature, shading/saturation · Cleveland &amp; McGill (1984); Heer &amp; Bostock (2010).</div>
+</div>
+
+## Thực nghiệm nhỏ về graphical perception
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.9
+#| fig-width: 7
+cmp <- data.frame(item = c("A","B"), value = c(64, 79))
+ggplot(cmp, aes(item, value)) +
+  geom_col(width = .58, fill = "#244B43") +
+  coord_cartesian(ylim = c(0, 90)) +
+  labs(title = "Chiều dài trên trục chung", x = NULL, y = NULL)
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 4.9
+#| fig-width: 7
+ggplot(cmp, aes(x = item, y = 1, size = value)) +
+  geom_point(colour = "#7A2935", alpha = .8) +
+  scale_size_area(max_size = 28, guide = "none") +
+  coord_cartesian(ylim = c(.5,1.5)) +
+  theme(axis.text.y = element_blank(), axis.title = element_blank(), panel.grid = element_blank()) +
+  labs(title = "Diện tích")
+```
+:::
+:::
+
+<div class="question centered">B lớn hơn A khoảng bao nhiêu phần trăm?</div>
+
+::: {.fragment .card-teal}
+Nếu nhiệm vụ cần **ước lượng tỷ lệ chính xác**, mã hóa bằng chiều dài hoặc vị trí thường có lợi thế rõ rệt.
+:::
+
+## Trắc nghiệm tương tác: Phân cấp thị giác Cleveland & McGill {.smaller}
+
+```{=html}
+<div class="quiz-container" data-correct="A" data-explanation="Chính xác! Theo thực nghiệm kinh điển của Cleveland & McGill (1984) và kiểm chứng bởi Heer & Bostock (2010), mắt người giải mã vị trí trên cùng một trục chuẩn (Position on common scale) với sai số nhận thức nhỏ nhất và tốc độ nhanh nhất. Ngược lại, so sánh qua góc (Angle của Pie chart) hoặc diện tích (Area của Bubble) có sai số cao hơn gấp nhiều lần.">
+  <div class="quiz-badge">CÂU HỎI 02 / 02 · KÊNH THỊ GIÁC</div>
+  <div class="quiz-prompt">Khi so sánh sản lượng điện giữa 6 nguồn phát, kênh mã hóa nào cho phép nhận biết độ chênh lệch với <strong>sai số nhận thức thấp nhất</strong>?</div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text"><strong>Position on common scale</strong> — vị trí trên trục chung, như điểm của dot plot hay đỉnh thanh bar.</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text"><strong>Angle</strong> — góc của các lát trong pie chart.</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text"><strong>Area</strong> — diện tích vòng tròn trong bubble chart.</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text"><strong>Color saturation</strong> — độ đậm nhạt của màu.</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+## Expressiveness: mã hóa không được nói điều dữ liệu không chứa
+
+<div class="card-blue" style="padding:11px 18px; margin-top:0">
+<span class="small"><strong>Expressiveness</strong> <span class="tiny muted">(tính biểu đạt đúng)</span> — một cách mã hóa chỉ được thể hiện **đúng những quan hệ có trong dữ liệu**: không **thêm** quan hệ không có, cũng không **giấu** quan hệ đang có.</span>
+</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-red" style="padding:12px 16px">
+<span class="bad">Trường hợp vi phạm</span>
+<div class="small" style="margin-top:5px">Dữ liệu là **hạng mục không có thứ tự** — ví dụ ba chi nhánh A, B, C. Người thiết kế tô chúng bằng **một dải màu từ nhạt đến đậm**.</div>
+<div class="small" style="margin-top:6px">Độ đậm nhạt bản thân **đã có trật tự**, nên người xem suy ra **A &lt; B &lt; C** — một quan hệ **không hề tồn tại** trong dữ liệu.</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:12px 16px">
+<span class="good">Cách mã hóa hợp lệ</span>
+<div class="small" style="margin-top:5px">**Hạng mục không có thứ tự** → dùng kênh **cũng không có trật tự**: tông màu khác nhau, hình dạng khác nhau, hoặc vị trí tách rời.</div>
+<div class="small" style="margin-top:6px">**Dữ liệu có thứ tự hoặc định lượng** → dùng kênh **bản thân đã có trật tự**: vị trí, chiều dài, độ sáng.</div>
+</div>
+:::
+:::
+
+::: {.fragment .card-orange}
+Quy tắc đối chiếu: **trật tự của kênh thị giác phải khớp với trật tự của dữ liệu**. Kênh có trật tự mà dữ liệu không có → bịa ra quan hệ. Dữ liệu có trật tự mà kênh không có → giấu mất quan hệ.
+:::
+
+## Expressiveness — cùng một dữ liệu, hai cách tô màu
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 6
+cn3 <- data.frame(
+  chi_nhanh = c("A", "B", "C"),
+  doanh_thu = c(120, 150, 95)
+)
+
+ggplot(cn3, aes(chi_nhanh, doanh_thu, fill = chi_nhanh)) +
+  geom_col(width = .62) +
+  scale_fill_manual(values = c(A = "#CBDCD5", B = "#5C857A", C = "#1D4038")) +
+  labs(title = "Sai — tô bằng dải nhạt → đậm",
+       subtitle = "Độ đậm nhạt tự nó đã có trật tự",
+       x = NULL, y = "Doanh thu") +
+  theme(legend.position = "none")
+```
+<div class="card-red" style="padding:11px 16px">
+<span class="small">Màu nói **A &lt; B &lt; C**, nhưng chiều cao cột nói **B cao nhất, C thấp nhất**. Hai kênh **mâu thuẫn nhau** — và trật tự mà màu gợi ra vốn **không tồn tại** trong dữ liệu.</span>
+</div>
+:::
+::: {.column width="50%"}
+```{r}
+#| fig-height: 3.2
+#| fig-width: 6
+ggplot(cn3, aes(chi_nhanh, doanh_thu, fill = chi_nhanh)) +
+  geom_col(width = .62) +
+  scale_fill_manual(values = c(A = "#2E6E8E", B = "#A87C2A", C = "#7A2935")) +
+  labs(title = "Đúng — ba tông màu riêng biệt",
+       subtitle = "Màu chỉ để phân biệt, không gợi thứ tự",
+       x = NULL, y = "Doanh thu") +
+  theme(legend.position = "none")
+```
+<div class="card-teal" style="padding:11px 16px">
+<span class="small">Ba tông màu **khác nhau nhưng ngang nhau về độ đậm**, nên không kênh nào gợi ra thứ tự. Việc so sánh doanh thu hoàn toàn do **chiều cao cột** đảm nhiệm.</span>
+</div>
+:::
+:::
+
+## Effectiveness: trong các cách hợp lệ, chọn cách dễ đọc nhất
+
+<div class="card-blue" style="padding:11px 18px; margin-top:0">
+<span class="small"><strong>Effectiveness</strong> <span class="tiny muted">(tính hiệu quả)</span> — khi **nhiều cách mã hóa đều hợp lệ**, chọn cách giúp người xem làm **đúng nhiệm vụ** nhanh và chính xác nhất. Tiêu chí so sánh chính là thứ bậc tri giác ở slide trước.</span>
+</div>
+
+<div class="card" style="padding:10px 18px; margin-top:12px">
+<strong>Bài toán:</strong> xếp hạng doanh thu của 20 sản phẩm.
+</div>
+
+::: columns
+::: {.column width="33%"}
+<div class="card" style="padding:12px 16px">
+<strong>Phương án A</strong><br>
+<span class="small muted">Kích thước bong bóng</span>
+<div class="small" style="margin-top:6px">Hợp lệ: **có**<br>Dễ xếp hạng: **kém**</div>
+<div class="tiny muted" style="margin-top:5px">Diện tích nằm ở tầng 4 của thứ bậc tri giác.</div>
+</div>
+:::
+::: {.column width="33%"}
+<div class="card" style="padding:12px 16px">
+<strong>Phương án B</strong><br>
+<span class="small muted">Chiều dài cột</span>
+<div class="small" style="margin-top:6px">Hợp lệ: **có**<br>Dễ xếp hạng: **tốt**</div>
+<div class="tiny muted" style="margin-top:5px">Chiều dài trên trục chung nằm ở tầng 1–3.</div>
+</div>
+:::
+::: {.column width="33%"}
+<div class="card-teal" style="padding:12px 16px">
+<strong>Phương án C</strong><br>
+<span class="small muted">Cột **sắp xếp theo giá trị**</span>
+<div class="small" style="margin-top:6px">Hợp lệ: **có**<br>Dễ xếp hạng: **rất tốt**</div>
+<div class="tiny muted" style="margin-top:5px">Thứ hạng biến thành thứ tự hình học, đọc thẳng không phải dò.</div>
+</div>
+:::
+:::
+
+<div class="source">Khái niệm expressiveness và effectiveness có nguồn gốc từ Mackinlay (1986).</div>
+
+## Effectiveness — ba cách mã hóa cho cùng một bảng xếp hạng
+
+::: columns
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 4.4
+set.seed(9)
+sp20 <- data.frame(
+  sp  = sprintf("SP%02d", 1:20),
+  doanh_thu = round(runif(20, 40, 160))
+)
+sp20$hang <- rank(-sp20$doanh_thu)
+
+ggplot(sp20, aes(x = (seq_len(20) - 1) %% 5, y = -((seq_len(20) - 1) %/% 5))) +
+  geom_point(aes(size = doanh_thu), colour = "#7A2935", alpha = .8) +
+  scale_size_area(max_size = 11, guide = "none") +
+  labs(title = "A · Kích thước bong bóng", x = NULL, y = NULL) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(),
+        panel.grid = element_blank())
+```
+<div class="card" style="padding:9px 14px"><span class="small">Xếp hạng 20 bong bóng bằng mắt gần như **không làm được**.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 4.4
+ggplot(sp20, aes(doanh_thu, sp)) +
+  geom_col(fill = "#8C9B94", width = .72) +
+  labs(title = "B · Cột, thứ tự bảng chữ cái", x = NULL, y = NULL) +
+  theme(axis.text.y = element_text(size = 7))
+```
+<div class="card" style="padding:9px 14px"><span class="small">Đọc được từng giá trị, nhưng **phải dò cả 20 dòng** mới ra thứ hạng.</span></div>
+:::
+::: {.column width="33%"}
+```{r}
+#| fig-height: 3.4
+#| fig-width: 4.4
+sp_sorted <- sp20[order(sp20$doanh_thu), ]
+sp_sorted$sp <- factor(sp_sorted$sp, levels = sp_sorted$sp)
+
+ggplot(sp_sorted, aes(doanh_thu, sp)) +
+  geom_col(fill = "#244B43", width = .72) +
+  labs(title = "C · Cột sắp xếp theo giá trị", x = NULL, y = NULL) +
+  theme(axis.text.y = element_text(size = 7))
+```
+<div class="card-teal" style="padding:9px 14px"><span class="small">Thứ hạng **đọc thẳng từ trên xuống**, không cần so sánh từng cặp.</span></div>
+:::
+:::
+
+## Bảng quyết định cho các biểu đồ trong Chương 2
+
+| Nhiệm vụ chính | Cấu trúc dữ liệu | Phương án đầu tiên | Cần kiểm tra |
+|---|---|---|---|
+| So sánh, xếp hạng | hạng mục + lượng | **Bar / dot** | thứ tự, baseline, nhãn |
+| Xu hướng, mức thay đổi | trục x có thứ tự + lượng | **Line** | thứ tự tự nhiên, khoảng trống, số chuỗi |
+| Tìm liên hệ | hai biến định lượng | **Scatter** | hình dạng, điểm bất thường, overplotting |
+| Tìm liên hệ + một độ lớn phụ | x + y + z | **Bubble** | sai số khi đọc diện tích, chồng lấn |
+| Tra cứu chính xác, rất ít giá trị | bảng nhỏ | **Bảng có thể tốt hơn biểu đồ** | độ chính xác so với việc thấy quy luật |
+
+::: {.fragment .card-orange}
+“Không vẽ biểu đồ” cũng là một lựa chọn thiết kế hợp lệ.
+:::
+
+## Năm tiêu chí biện minh cho lựa chọn biểu đồ
+
+1. **Nhiệm vụ:** người xem cần so sánh, xếp hạng, xem xu hướng hay tìm liên hệ?
+2. **Ý nghĩa dữ liệu:** trục x, trục y, hạng mục và thời gian có được biểu diễn đúng ý nghĩa không?
+3. **Tri giác:** đại lượng quan trọng nhất có được mã hóa bằng kênh đủ chính xác không?
+4. **Mật độ:** số lượng mark và số chuỗi có vượt quá khả năng đọc không?
+5. **Người xem:** người xem có hiểu biểu đồ và nhận ra đúng điều cần thấy trong thời gian cho phép không?
+
+::: {.fragment .centered .big}
+Mỗi lựa chọn biểu diễn cần được **biện minh bằng nhiệm vụ**.
+:::
+
+## Bài tập: một bộ dữ liệu, năm nhiệm vụ {.smaller}
+
+Bộ dữ liệu bán lẻ gồm `month`, `region`, `store`, `promo`, `revenue`, `store_size`.
+
+| # | Câu hỏi | Nhiệm vụ | Phương án và lý do |
+|:--:|:---|:---|:---|
+| 1 | Vùng nào có doanh thu quý này cao nhất? | xếp hạng <span class="tiny muted">(rank)</span> | [**Bar ngang sắp xếp giảm dần** — ít hạng mục, thứ hạng đọc thẳng từ vị trí đầu mút]{.fragment fragment-index=1} |
+| 2 | Doanh thu miền Nam thay đổi thế nào qua 24 tháng? | xu hướng <span class="tiny muted">(trend)</span> | [**Line chart** — trục thời gian có thứ tự nên đường nối mang ý nghĩa]{.fragment fragment-index=1} |
+| 3 | Quảng bá và doanh thu có liên hệ không? | tìm liên hệ <span class="tiny muted">(relationship)</span> | [**Scatter plot**, thêm LOESS nếu nghi ngờ quan hệ không thẳng]{.fragment fragment-index=1} |
+| 4 | Cửa hàng lớn có làm đổi quan hệ X–Y không? | so sánh liên hệ giữa các nhóm | [**Scatter tô màu theo nhóm**, hoặc tách thành nhiều biểu đồ nhỏ — không dùng bubble vì so sánh diện tích kém chính xác]{.fragment fragment-index=1} |
+| 5 | Ba cửa hàng nào cần kiểm tra trước? | xếp hạng + phát hiện bất thường | [**Dot plot xếp hạng**, làm nổi bật ba cửa hàng thấp nhất]{.fragment fragment-index=1} |
+
+## Dạng lập luận được chấm điểm
+
+<div class="kicker">Ví dụ trả lời đầy đủ cho câu 1</div>
+<div class="question" style="margin-bottom:12px">Câu 1 — “Vùng nào có doanh thu quý này cao nhất?”</div>
+
+::: {.card-teal}
+“Câu hỏi cần **xếp hạng** giữa 6 vùng, tức so sánh độ lớn giữa các hạng mục rời rạc. Theo phân cấp Cleveland & McGill, **vị trí trên trục chung** là kênh chính xác nhất cho nhiệm vụ này, nên tôi chọn **bar ngang sắp xếp giảm dần**. Tôi loại pie chart vì nó buộc người xem so sánh bằng **góc** — kênh ở tầng thấp hơn, sai số lớn hơn.”
+:::
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue" style="padding:12px 16px">
+<strong>Một lập luận đạt yêu cầu phải nêu đủ</strong>
+<div class="small" style="margin-top:6px">
+1. **Nhiệm vụ** người xem phải thực hiện<br>
+2. **Kênh mã hóa** mà biểu đồ dùng cho đại lượng chính<br>
+3. **Lý do loại bỏ** ít nhất một phương án khác
+</div>
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-orange" style="padding:12px 16px">
+<strong>Không được chấm theo</strong>
+<div class="small" style="margin-top:6px">
+· “tên biểu đồ đúng duy nhất”<br>
+· mức độ đẹp mắt của hình<br>
+· việc dùng thư viện hay công cụ nào
+</div>
+</div>
+:::
+:::
+
+## Ví dụ hoàn chỉnh: từ câu hỏi miền ứng dụng đến biểu đồ
+
+<div class="card-blue">
+<strong>Domain question:</strong> “Sản phẩm nào đang tạo doanh thu cao nhất và thấp nhất?”
+</div>
+
+::: {.fragment}
+**WHAT** — product = nominal; revenue = quantitative.
+:::
+
+::: {.fragment}
+**WHY** — compare → rank → find extrema.
+:::
+
+::: {.fragment}
+**HOW** — horizontal bars; common baseline; sort by value; optional labels.
+:::
+
+::: {.fragment}
+**KIỂM TRA VỀ TRI GIÁC** — đại lượng chính dùng chiều dài hoặc vị trí; không dùng diện tích hay độ đậm màu để thay cho độ lớn.
+:::
+
+::: {.fragment .card-teal}
+Đây là một **lập luận**, không chỉ là “vì bar chart dùng để so sánh”.
+:::
+
+## Giới hạn của một biểu đồ quen thuộc: ví dụ đối chiếu
+
+<div class="card-orange">
+<strong>Domain question:</strong> “Trong 20 cửa hàng, cửa hàng nào lệch khỏi mối quan hệ quảng bá–doanh thu chung?”
+</div>
+
+::: {.fragment}
+**Nhiệm vụ:** tìm liên hệ và phát hiện điểm bất thường.
+:::
+
+::: {.fragment}
+**Phương án:** scatter plot, vì cả hai biến đều định lượng và điểm bất thường được thể hiện bằng vị trí.
+:::
+
+::: {.fragment}
+**Refinement:** trend line nhẹ + label chỉ các điểm lệch mạnh; không label tất cả 20 điểm nếu không cần.
+:::
+
+::: {.fragment .card-blue}
+Nếu biểu đồ trả lời đúng nhiệm vụ nhưng chú thích không giúp người xem tìm ra điểm bất thường, thiết kế vẫn chưa hoàn chỉnh.
+:::
+
+# Luyện tập & Thảo luận
+
+## Dữ liệu thực hành — Chuyển dịch năng lượng Việt Nam {.smaller}
+
+<div class="kicker">Thực hành Chương 2</div>
+
+::: columns
+::: {.column width="52%"}
+<div class="card-blue">
+<strong>Bối cảnh bộ dữ liệu</strong><br>
+Sản lượng điện phát (TWh) theo **6 nguồn năng lượng** và phát thải CO₂ bình quân đầu người, giai đoạn **2000–2023**, tại **Việt Nam, Thái Lan, Indonesia và Malaysia**.
+
+<span class="tiny muted">Bộ dữ liệu đã được **biên tập lại cho mục đích giảng dạy**: rút gọn số cột, làm tròn số liệu và đổi tên cột cho dễ đọc. Không dùng để trích dẫn như nguồn chính thức.</span>
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal">
+<strong>File dùng trong môn học</strong>
+
+- `data/vietnam_energy_transition.csv` — kèm theo tài liệu môn học
+
+<strong style="display:inline-block;margin-top:8px">Nguồn gốc số liệu (công khai)</strong>
+
+- [Our World in Data — Energy](https://ourworldindata.org/energy)
+- [Bộ dữ liệu gốc trên GitHub](https://github.com/owid/energy-data)
+</div>
+:::
+:::
+
+::: {.card-orange}
+Đọc file bằng **công cụ tùy chọn** — R, Python hay phần mềm bảng tính đều được. Lưu ý: file của môn học **đã đổi tên cột** nên không trùng tên cột với bộ dữ liệu gốc của OWID.
+:::
+
+## Từ điển biến của bộ dữ liệu năng lượng
+
+| Tên biến | Ý nghĩa |
+|:---|:---|
+| `country` | Quốc gia: `Vietnam`, `Thailand`, `Indonesia`, `Malaysia` |
+| `year` | Năm quan sát, 2000 – 2023 |
+| `coal_twh`, `hydro_twh`, `solar_twh`, `wind_twh`, `gas_twh`, `oil_twh` | Sản lượng điện của từng nguồn (TWh) |
+| `total_generation_twh` | Tổng sản lượng điện (TWh) |
+| `co2_per_capita_tonnes` | Phát thải CO₂ bình quân đầu người (tấn/người) |
+| `gdp_per_capita_usd` | GDP bình quân đầu người (USD) |
+
+::: {.card-blue}
+Sáu cột `*_twh` là **hạng mục × lượng** → hợp với bar chart; `year` là trục có thứ tự → hợp với line chart; `gdp_per_capita_usd` và `co2_per_capita_tonnes` là **hai biến định lượng** → hợp với scatter plot.
+:::
+
+## Bài tập 1 — Phân cấp thị giác và quy tắc baseline 0 {.smaller}
+
+<div class="kicker">Tư duy & phân tích thiết kế · 10 phút · Đánh giá các phương án biểu diễn cơ cấu năng lượng</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-orange">
+<strong>Tình huống 1: Pie Chart vs Cleveland Dot Plot</strong><br>
+So sánh cơ cấu 6 nguồn điện phát của Việt Nam **năm 2023**; tự lọc số liệu từ file (`country == "Vietnam"`, `year == 2023`).
+
+<span class="tiny muted">Đối chiếu sau khi lọc: Than đá 118,3 · Thủy điện 78,4 · Khí gas 30,7 · Mặt trời 25,8 · Gió 11,2 · Dầu 0,5 TWh — tổng 264,9 TWh.</span>
+
+1. Dùng **Pie Chart**: kênh giải mã là góc (angle), diện tích (area) hay độ dài cung (arc length)?
+2. Chuyển sang **Cleveland Dot Plot** hoặc **bar ngang** sắp xếp giảm dần: kênh chuyển thành gì?
+3. Theo Cleveland & McGill (1984), vì sao so sánh *Điện mặt trời* với *Khí gas* trên Dot Plot nhanh và chính xác hơn Pie Chart?
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>Tình huống 2: Lie Factor & Cắt ngắn trục Y</strong><br>
+Hai trường hợp (số liệu lấy từ file):
+
+- **Biểu đồ A — cột:** sản lượng điện than 2020 → 2023 (105,4 → 118,3 TWh), trục Y cắt từ 100 TWh thay vì 0.
+- **Biểu đồ B — đường:** phát thải CO2 đầu người 2020–2023 (3,18 → 3,46 tấn), trục Y bắt đầu từ 3,0.
+
+**Câu hỏi thảo luận:**
+
+- **Lie Factor** (Tufte, 1983) = mức thay đổi trên hình ÷ mức thay đổi trong dữ liệu; bằng 1 là trung thực. Trường hợp nào vi phạm nặng hơn?
+- Vì sao **chiều dài cột** chịu ràng buộc baseline 0 chặt hơn **vị trí điểm** trên biểu đồ đường?
+- Khi nào trục Y được phép khác 0 mà không bị coi là ngụy biện dữ liệu?
+</div>
+:::
+:::
+
+## Bài tập 2 — Thực hành trực quan hóa {.smaller}
+
+<div class="kicker">Tự chọn công cụ · Dữ liệu chuyển dịch năng lượng Việt Nam</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue">
+<strong>Nhiệm vụ 1 — Bar chart xếp hạng, có nhãn trực tiếp</strong>
+
+1. Lọc số liệu **năm 2023 của Việt Nam** cho 6 nguồn điện.
+2. Vẽ **bar chart ngang**, mỗi nguồn một thanh.
+3. **Bắt buộc:** sắp xếp nguồn có sản lượng lớn nhất **lên trên cùng**.
+4. Dán **nhãn giá trị TWh ngay đầu mỗi thanh**, thay vì bắt người xem dóng mắt xuống trục.
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal">
+<strong>Nhiệm vụ 2 — Line chart tốc độ bùng nổ điện mặt trời và gió</strong>
+
+1. Lọc số liệu **Việt Nam giai đoạn 2015–2023**.
+2. Vẽ **line chart** cho `solar_twh` và `wind_twh`.
+3. Dùng **màu** để phân biệt hai nguồn; **đánh dấu điểm** tại các năm có bước ngoặt chính sách (2019–2021).
+4. Đặt **tiêu đề mang tính phân tích**, nêu bật thông điệp chính thay vì chỉ mô tả trục.
+</div>
+:::
+:::
+
+::: {.card-orange}
+Bài được chấm theo **biểu đồ đọc ra điều gì** và **lập luận vì sao chọn cách đó**, không theo thư viện hay ngôn ngữ sử dụng. Tên viết dạng `mã` là **tên cột trong file dữ liệu**, không phải tên hàm của một thư viện cụ thể.
+:::
+
+## Tài liệu tham khảo {.smaller}
+
+1. **Tamara Munzner (2014).** *Visualization Analysis and Design*. CRC Press.  
+   https://www.cs.ubc.ca/~tmm/vadbook/
+2. **Claus O. Wilke (2019).** *Fundamentals of Data Visualization*. O'Reilly.  
+   https://clauswilke.com/dataviz/
+3. **William S. Cleveland & Robert McGill (1984).** “Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods.” *Journal of the American Statistical Association*, 79(387), 531–554.  
+   https://doi.org/10.1080/01621459.1984.10478080
+4. **Jock D. Mackinlay (1986).** “Automating the Design of Graphical Presentations of Relational Information.” *ACM Transactions on Graphics*, 5(2), 110–141.  
+   https://doi.org/10.1145/22949.22950
+5. **Jeffrey Heer & Michael Bostock (2010).** “Crowdsourcing Graphical Perception: Using Mechanical Turk to Assess Visualization Design.” *CHI 2010*.  
+   https://idl.uw.edu/papers/crowdsourcing-graphical-perception
+6. **Ghulam Jilani Quadri & Paul Rosen (2021).** “A Survey of Perception-Based Visualization Studies by Task.” *IEEE TVCG*.  
+   https://doi.org/10.1109/TVCG.2021.3106494
+
+## Tài liệu thực hành và hướng dẫn {.smaller}
+
+- **ggplot2 official reference** — `geom_bar()`, `geom_col()`, `geom_line()`, `geom_point()`, size scales.  
+  https://ggplot2.tidyverse.org/reference/
+- **Data Visualisation Guide — Publications Office of the European Union / data.europa.eu.**  
+  https://data.europa.eu/apps/data-visualisation-guide/
+- **Wilke — Visualizing amounts, associations, time series.**  
+  https://clauswilke.com/dataviz/visualizing-amounts.html  
+  https://clauswilke.com/dataviz/visualizing-associations.html  
+  https://clauswilke.com/dataviz/time-series.html
+

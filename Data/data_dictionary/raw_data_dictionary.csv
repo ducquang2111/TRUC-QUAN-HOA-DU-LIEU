@@ -1,0 +1,29 @@
+﻿nguon,bien,kieu_bien,don_vi,mo_ta
+openaq,location_id,định danh,–,Mã trạm OpenAQ
+openaq,sensors_id,định danh,–,Mã cảm biến
+openaq,location,định danh,–,"Tên trạm (thay đổi theo thời gian, xem báo cáo GĐ1)"
+openaq,datetime,thời gian,–,Mốc thời gian ISO 8601 kèm độ lệch múi giờ
+openaq,lat,không gian,độ,Vĩ độ trạm (WGS84)
+openaq,lon,không gian,độ,Kinh độ trạm (WGS84)
+openaq,parameter,định danh,–,Tên chất ô nhiễm
+openaq,units,định danh,–,Đơn vị đo ghi trong tệp
+openaq,value,tỉ lệ,co: µg/m³; no2: µg/m³; o3: µg/m³; pm10: µg/m³; pm25: µg/m³; so2: µg/m³,Nồng độ trung bình giờ; −999/−9999 là mã thiếu dữ liệu
+weather,time,thời gian,iso8601,Mốc giờ UTC (yêu cầu timezone=GMT)
+weather,temperature_2m,khoảng,°C,Nhiệt độ không khí 2 m
+weather,relative_humidity_2m,tỉ lệ,%,Độ ẩm tương đối 2 m
+weather,dew_point_2m,khoảng,°C,Nhiệt độ điểm sương 2 m
+weather,precipitation,tỉ lệ,mm,Lượng mưa trong giờ trước
+weather,surface_pressure,tỉ lệ,hPa,Áp suất bề mặt
+weather,wind_speed_10m,tỉ lệ,km/h,Tốc độ gió 10 m
+weather,wind_direction_10m,khoảng (vòng tròn),°,"Hướng gió 10 m – biến tuần hoàn, cần mã hoá sin/cos"
+weather,cloud_cover,tỉ lệ,%,Độ che phủ mây
+weather,shortwave_radiation,tỉ lệ,W/m²,Bức xạ sóng ngắn
+weather,boundary_layer_height,tỉ lệ,m,Độ cao lớp biên khí quyển
+cams,time,thời gian,iso8601,Mốc giờ UTC; API trả giá trị mỗi giờ (tài liệu nguồn ghi CAMS global bước 3 giờ)
+cams,pm2_5,tỉ lệ,μg/m³,"PM2.5 – DỮ LIỆU MÔ HÌNH CAMS, không phải đo đạc"
+cams,pm10,tỉ lệ,μg/m³,"PM10 – DỮ LIỆU MÔ HÌNH CAMS, không phải đo đạc"
+points,point_id,định danh,–,Mã điểm (tỉnh lỵ hoặc trạm OAQ<id>)
+points,province,định danh,–,Tỉnh/thành sau sắp xếp 01/07/2025
+points,region,định danh,–,Vùng kinh tế – xã hội
+points,lat,không gian,độ,Vĩ độ điểm yêu cầu
+points,lon,không gian,độ,Kinh độ điểm yêu cầu

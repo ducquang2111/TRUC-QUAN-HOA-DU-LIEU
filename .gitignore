@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+__MACOSX/
+._*
+# Python and notebooks
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+# Node and editor
+node_modules/
+.vscode/
+.idea/
+# Credentials / local configuration
+.env
+.env.*
+!.env.example
+# Local generated releases
+dist/

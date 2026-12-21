@@ -1,0 +1,29 @@
+﻿bang,bien,kieu_du_lieu,kieu_bien,don_vi,mo_ta
+forecast_rolling_<trạm>,issue_date,datetime64[ns],thời gian,"ngày, UTC+7","Ngày phát hành D (dự báo lúc 20:00, dùng dữ liệu đến hết giờ 19:00–20:00)"
+forecast_rolling_<trạm>,target_date,datetime64[ns],thời gian,"ngày, UTC+7",Ngày mục tiêu D+1
+forecast_rolling_<trạm>,y,float64,tỉ lệ,µg/m³,PM2.5 trung bình ngày D+1 quan sát (≥18 giờ hợp lệ)
+forecast_rolling_<trạm>,n_train,int64,tỉ lệ,ngày,Số mẫu huấn luyện tại gốc thời gian (origin) đó
+forecast_rolling_<trạm>,lgb_full_q0.025,float64,tỉ lệ,µg/m³,"Biến thể lgb_full: phân vị 0.025 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_full_q0.1,float64,tỉ lệ,µg/m³,"Biến thể lgb_full: phân vị 0.1 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_full_q0.5,float64,tỉ lệ,µg/m³,"Biến thể lgb_full: phân vị 0.5 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_full_q0.9,float64,tỉ lệ,µg/m³,"Biến thể lgb_full: phân vị 0.9 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_full_q0.975,float64,tỉ lệ,µg/m³,"Biến thể lgb_full: phân vị 0.975 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_full_cqr80_lo,float64,tỉ lệ,µg/m³,Biến thể lgb_full: cận dưới khoảng 80 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_full_cqr80_hi,float64,tỉ lệ,µg/m³,Biến thể lgb_full: cận trên khoảng 80 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_full_cqr95_lo,float64,tỉ lệ,µg/m³,Biến thể lgb_full: cận dưới khoảng 95 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_full_cqr95_hi,float64,tỉ lệ,µg/m³,Biến thể lgb_full: cận trên khoảng 95 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_pm_q0.025,float64,tỉ lệ,µg/m³,"Biến thể lgb_pm: phân vị 0.025 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_pm_q0.1,float64,tỉ lệ,µg/m³,"Biến thể lgb_pm: phân vị 0.1 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_pm_q0.5,float64,tỉ lệ,µg/m³,"Biến thể lgb_pm: phân vị 0.5 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_pm_q0.9,float64,tỉ lệ,µg/m³,"Biến thể lgb_pm: phân vị 0.9 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_pm_q0.975,float64,tỉ lệ,µg/m³,"Biến thể lgb_pm: phân vị 0.975 (LightGBM quantile, đã sắp xếp chống giao cắt)"
+forecast_rolling_<trạm>,lgb_pm_cqr80_lo,float64,tỉ lệ,µg/m³,Biến thể lgb_pm: cận dưới khoảng 80 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_pm_cqr80_hi,float64,tỉ lệ,µg/m³,Biến thể lgb_pm: cận trên khoảng 80 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_pm_cqr95_lo,float64,tỉ lệ,µg/m³,Biến thể lgb_pm: cận dưới khoảng 95 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,lgb_pm_cqr95_hi,float64,tỉ lệ,µg/m³,Biến thể lgb_pm: cận trên khoảng 95 % sau hiệu chỉnh CQR (cận dưới cắt tại 0)
+forecast_rolling_<trạm>,pers,float64,tỉ lệ,µg/m³,Dự báo persistence = TB 24 giờ cuối trước 20:00 ngày D
+forecast_rolling_<trạm>,pers_q0.025,float64,tỉ lệ,µg/m³,Persistence + phân vị 0.025 của sai số trên tập huấn luyện
+forecast_rolling_<trạm>,pers_q0.1,float64,tỉ lệ,µg/m³,Persistence + phân vị 0.1 của sai số trên tập huấn luyện
+forecast_rolling_<trạm>,pers_q0.5,float64,tỉ lệ,µg/m³,Persistence + phân vị 0.5 của sai số trên tập huấn luyện
+forecast_rolling_<trạm>,pers_q0.9,float64,tỉ lệ,µg/m³,Persistence + phân vị 0.9 của sai số trên tập huấn luyện
+forecast_rolling_<trạm>,pers_q0.975,float64,tỉ lệ,µg/m³,Persistence + phân vị 0.975 của sai số trên tập huấn luyện

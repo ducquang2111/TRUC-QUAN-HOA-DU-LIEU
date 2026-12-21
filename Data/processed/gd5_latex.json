@@ -1,0 +1,20 @@
+{
+ "baocao": {
+  "tex": "BaoCao_TongKet_PM25.tex",
+  "ok": true,
+  "missing_chars": 0,
+  "undefined_refs": 0,
+  "overfull_hbox": 0,
+  "overfull_big": 0,
+  "pages": 72
+ },
+ "slide": {
+  "tex": "Slide_ThuyetMinh_PM25.tex",
+  "ok": true,
+  "missing_chars": 0,
+  "undefined_refs": 0,
+  "overfull_hbox": 1,
+  "overfull_big": 0,
+  "pages": 34
+ }
+}

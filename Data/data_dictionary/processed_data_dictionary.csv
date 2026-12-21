@@ -1,0 +1,76 @@
+﻿bang,bien,kieu_du_lieu,kieu_bien,don_vi,mo_ta,ti_le_thieu_%
+pm25_hourly,station,int64,định danh,–,Mã trạm OpenAQ,0.0
+pm25_hourly,time,"datetime64[ns, Asia/Ho_Chi_Minh]",thời gian,"giờ, UTC+7",Giờ BẮT ĐẦU của khoảng đo 1 giờ,0.0
+pm25_hourly,n_records,int64,tỉ lệ,bản ghi,Số bản ghi gốc trong giờ,0.0
+pm25_hourly,n_code,int64,tỉ lệ,bản ghi,Số bản ghi là mã thiếu −999/−9999,0.0
+pm25_hourly,n_neg,int64,tỉ lệ,bản ghi,Số bản ghi âm thật,0.0
+pm25_hourly,pm25_raw_mean,float64,tỉ lệ,µg/m³,Giá trị giờ trước khi loại (trung vị/TB mẫu hợp lệ),27.65
+pm25_hourly,n_valid_samples,int64,tỉ lệ,mẫu,Số mẫu hợp lệ trong giờ,0.0
+pm25_hourly,flag_missing_code,bool,định danh (nhị phân),–,Giờ chỉ có mã thiếu,0.0
+pm25_hourly,flag_negative,bool,định danh (nhị phân),–,Giờ chỉ có giá trị âm,0.0
+pm25_hourly,flag_incomplete,bool,định danh (nhị phân),–,Dữ liệu dưới giờ không đủ ≥ 75 % mẫu,0.0
+pm25_hourly,flag_implausible,bool,định danh (nhị phân),–,> 1000 µg/m³,0.0
+pm25_hourly,pm25,float64,tỉ lệ,µg/m³,"PM2.5 giờ dùng cho phân tích (đã loại mã thiếu, âm, phi lý)",29.46
+pm25_hourly,flag_stuck,bool,định danh (nhị phân),–,Thuộc chuỗi ≥ 4 giờ cùng giá trị (chỉ đánh dấu),0.0
+pm25_hourly,flag_hampel,bool,định danh (nhị phân),–,"Ngoại lai Hampel 24 giờ, k = 6 (chỉ đánh dấu)",0.0
+pm25_hourly,gap_len_h,int64,tỉ lệ,giờ,Độ dài khoảng trống chứa giờ này,0.0
+pm25_hourly,pm25_interp,float64,tỉ lệ,µg/m³,pm25 + nội suy tuyến tính khoảng trống ≤ 3 giờ,26.68
+pm25_hourly,flag_interpolated,bool,định danh (nhị phân),–,Giá trị được nội suy,0.0
+pm25_hourly,native_step_min,float64,tỉ lệ,phút,Bước ghi gốc của trạm,0.0
+pm25_daily,date,datetime64[ns],thời gian,"ngày, UTC+7",Ngày lịch Việt Nam,0.0
+pm25_daily,n_hours,int64,tỉ lệ,giờ,Số giờ có dữ liệu trong ngày,0.0
+pm25_daily,pm25_obs_mean,float64,tỉ lệ,µg/m³,TB giờ quan sát trong ngày (mọi n_hours),20.31
+pm25_daily,pm25_max_h,float64,tỉ lệ,µg/m³,Giá trị giờ lớn nhất trong ngày,20.31
+pm25_daily,n_flag_hampel,float64,tỉ lệ,giờ,Số giờ có cờ Hampel,20.31
+pm25_daily,n_flag_stuck,float64,tỉ lệ,giờ,Số giờ có cờ kẹt,20.31
+pm25_daily,pm25_mean_excl_flagged,float64,tỉ lệ,µg/m³,TB ngày khi loại thêm giờ có cờ (phân tích độ nhạy),33.38
+pm25_daily,station,int64,định danh,–,Mã trạm OpenAQ,0.0
+pm25_daily,valid,bool,định danh (nhị phân),–,Ngày có ≥ 18 giờ,0.0
+pm25_daily,pm25_mean,float64,tỉ lệ,µg/m³,TB 24 giờ – chỉ khi valid,32.97
+pm25_daily,year,int32,thời gian,năm,Năm,0.0
+pm25_daily,month,int32,thời gian,tháng,Tháng,0.0
+pm25_daily,season,category,định danh (chu kỳ),–,"Đông (12–2), Xuân (3–5), Hè (6–8), Thu (9–11)",0.0
+pm25_daily,dow,category,thứ tự (chu kỳ),–,Thứ trong tuần,0.0
+pm25_daily,qcvn_limit,float64,tỉ lệ,µg/m³,Ngưỡng QCVN 24 giờ có hiệu lực ngày đó (50; 45 từ 2026),0.0
+pm25_daily,exceed_qcvn,object,định danh (nhị phân),–,Vượt ngưỡng QCVN có hiệu lực,32.97
+pm25_daily,exceed_qcvn50,object,định danh (nhị phân),–,Vượt 50 µg/m³ (so sánh các năm),32.97
+pm25_daily,exceed_who,object,định danh (nhị phân),–,Vượt WHO 15 µg/m³,32.97
+pm25_daily,muc_nguong,category,thứ tự,–,≤ WHO < WHO–QCVN < > QCVN,32.97
+pm25_daily,role,object,định danh,–,Vai trò trạm theo phương án B+ (primary/demo/descriptive),0.0
+weather_daily,point_id,object,định danh,–,Mã điểm Open-Meteo,0.0
+weather_daily,date,datetime64[ns],thời gian,"ngày, UTC+7",Ngày lịch Việt Nam,0.0
+weather_daily,temperature_2m,float64,khoảng,°C,Nhiệt độ 2 m (TB ngày),0.0
+weather_daily,relative_humidity_2m,float64,tỉ lệ,%,Độ ẩm tương đối (TB ngày),0.0
+weather_daily,dew_point_2m,float64,khoảng,°C,Điểm sương,0.0
+weather_daily,precipitation,float64,tỉ lệ,mm,Tổng mưa ngày,0.0
+weather_daily,surface_pressure,float64,tỉ lệ,hPa,Áp suất bề mặt,0.0
+weather_daily,wind_speed_10m,float64,tỉ lệ,km/h,Tốc độ gió 10 m (TB vô hướng),0.0
+weather_daily,cloud_cover,float64,tỉ lệ,%,Mây,0.0
+weather_daily,shortwave_radiation,float64,tỉ lệ,W/m²,Bức xạ sóng ngắn,0.0
+weather_daily,boundary_layer_height,float64,tỉ lệ,m,Độ cao lớp biên (TB ngày),11.04
+weather_daily,blh_min,float64,tỉ lệ,m,Độ cao lớp biên nhỏ nhất trong ngày,11.04
+weather_daily,wind_u,float64,khoảng,km/h,Thành phần gió Đông–Tây (TB vectơ),0.0
+weather_daily,wind_v,float64,khoảng,km/h,Thành phần gió Bắc–Nam (TB vectơ),0.0
+weather_daily,n_hours,int64,tỉ lệ,giờ,Số giờ có dữ liệu trong ngày,0.0
+cams_daily,point_id,object,định danh,–,Mã điểm Open-Meteo,0.0
+cams_daily,date,datetime64[ns],thời gian,"ngày, UTC+7",Ngày lịch Việt Nam,0.0
+cams_daily,cams_pm25,float64,tỉ lệ,µg/m³,PM2.5 CAMS TB ngày – DỮ LIỆU MÔ HÌNH,0.0
+cams_daily,n_hours,int64,tỉ lệ,giờ,Số giờ có dữ liệu trong ngày,0.0
+cams_daily,province,object,định danh,–,Tỉnh/thành (sau 01/07/2025),0.0
+cams_daily,region,object,định danh,–,Vùng,0.0
+cams_daily,kind,object,định danh,–,province_seat | openaq_station,0.0
+cams_daily,lat,float64,không gian,độ,Vĩ độ,0.0
+cams_daily,lon,float64,không gian,độ,Kinh độ,0.0
+cams_daily,cell_group,int64,định danh,–,Nhóm ô CAMS (chuỗi trùng hệt),0.0
+cams_daily,shared_cell,bool,định danh (nhị phân),–,Điểm dùng chung ô CAMS,0.0
+cams_daily,shares_with_province,object,định danh,–,Tỉnh dùng chung ô,77.14
+cams_daily,year,int32,thời gian,năm,Năm,0.0
+cams_daily,month,int32,thời gian,tháng,Tháng,0.0
+cams_daily,season,category,định danh (chu kỳ),–,"Đông (12–2), Xuân (3–5), Hè (6–8), Thu (9–11)",0.0
+cams_daily,dow,category,thứ tự (chu kỳ),–,Thứ trong tuần,0.0
+cams_daily,qcvn_limit,float64,tỉ lệ,µg/m³,Ngưỡng QCVN 24 giờ có hiệu lực ngày đó (50; 45 từ 2026),0.0
+cams_daily,exceed_qcvn,bool,định danh (nhị phân),–,Vượt ngưỡng QCVN có hiệu lực,0.0
+cams_daily,exceed_qcvn50,bool,định danh (nhị phân),–,Vượt 50 µg/m³ (so sánh các năm),0.0
+cams_daily,exceed_who,bool,định danh (nhị phân),–,Vượt WHO 15 µg/m³,0.0
+cams_daily,muc_nguong,category,thứ tự,–,≤ WHO < WHO–QCVN < > QCVN,0.0
+cams_daily,source,object,định danh,–,Nguồn – luôn ghi 'mô hình' cho CAMS,0.0

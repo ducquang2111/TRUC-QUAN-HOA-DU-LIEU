@@ -1,0 +1,547 @@
+{
+ "figures": [
+  "gd3_missing_matrix.png",
+  "gd3_missing_by_hour.png",
+  "gd3_missing_masking.png"
+ ],
+ "mechanism": {
+  "7441": {
+   "pct_missing_hours": 30.81,
+   "pct_missing_short_hours": 2.57,
+   "missing_by_hour_minmax_pct": [
+    29.8,
+    32.1
+   ],
+   "hour_most_missing": 11,
+   "chi2_hour_all": {
+    "chi2": 11.2,
+    "dof": 23,
+    "p": 0.981
+   },
+   "chi2_hour_short": {
+    "chi2": 77.1,
+    "p": 9.27e-08
+   },
+   "missing_by_year_pct": {
+    "2016": 7.8,
+    "2017": 20.9,
+    "2018": 25.8,
+    "2019": 41.5,
+    "2020": 7.1,
+    "2021": 43.3,
+    "2022": 64.8,
+    "2023": 35.6,
+    "2024": 17.8,
+    "2025": 4.6
+   },
+   "logit_short_gaps": {
+    "rh10": {
+     "OR": 0.951,
+     "CI95": [
+      0.902,
+      1.004
+     ],
+     "p": 0.0679
+    },
+    "rain": {
+     "OR": 1.078,
+     "CI95": [
+      0.914,
+      1.271
+     ],
+     "p": 0.3737
+    },
+    "wind_speed_10m": {
+     "OR": 1.019,
+     "CI95": [
+      1.004,
+      1.036
+     ],
+     "p": 0.0157
+    },
+    "n": 52926,
+    "n_missing_short": 1899
+   },
+   "pm25_before_gap_median": 32.0,
+   "pm25_overall_median": 35.9,
+   "mannwhitney_before_gap_vs_all_p": 4.5e-09,
+   "n_gap_starts": 1636,
+   "weather_point": "OAQ7441"
+  },
+  "2161292": {
+   "pct_missing_hours": 30.26,
+   "pct_missing_short_hours": 0.42,
+   "missing_by_hour_minmax_pct": [
+    23.0,
+    40.8
+   ],
+   "hour_most_missing": 18,
+   "chi2_hour_all": {
+    "chi2": 427.6,
+    "dof": 23,
+    "p": 3.6e-76
+   },
+   "chi2_hour_short": {
+    "chi2": 86.5,
+    "p": 2.7e-09
+   },
+   "missing_by_year_pct": {
+    "2024": 12.9,
+    "2025": 16.0,
+    "2026": 62.6
+   },
+   "logit_short_gaps": {
+    "rh10": {
+     "OR": 0.837,
+     "CI95": [
+      0.692,
+      1.013
+     ],
+     "p": 0.0674
+    },
+    "rain": {
+     "OR": 0.992,
+     "CI95": [
+      0.537,
+      1.835
+     ],
+     "p": 0.9802
+    },
+    "wind_speed_10m": {
+     "OR": 0.982,
+     "CI95": [
+      0.93,
+      1.037
+     ],
+     "p": 0.5112
+    },
+    "n": 17544,
+    "n_missing_short": 104
+   },
+   "pm25_before_gap_median": 24.5,
+   "pm25_overall_median": 26.4,
+   "mannwhitney_before_gap_vs_all_p": 0.25,
+   "n_gap_starts": 291,
+   "weather_point": "OAQ2161292"
+  },
+  "4946812": {
+   "pct_missing_hours": 19.92,
+   "pct_missing_short_hours": 8.71,
+   "missing_by_hour_minmax_pct": [
+    16.4,
+    22.3
+   ],
+   "hour_most_missing": 19,
+   "chi2_hour_all": {
+    "chi2": 16.0,
+    "dof": 23,
+    "p": 0.856
+   },
+   "chi2_hour_short": {
+    "chi2": 14.1,
+    "p": 0.923
+   },
+   "missing_by_year_pct": {
+    "2025": 35.0,
+    "2026": 12.0
+   },
+   "logit_short_gaps": {
+    "rh10": {
+     "OR": 1.027,
+     "CI95": [
+      0.962,
+      1.098
+     ],
+     "p": 0.4228
+    },
+    "rain": {
+     "OR": 1.041,
+     "CI95": [
+      0.805,
+      1.345
+     ],
+     "p": 0.7609
+    },
+    "wind_speed_10m": {
+     "OR": 0.986,
+     "CI95": [
+      0.952,
+      1.02
+     ],
+     "p": 0.4024
+    },
+    "n": 11103,
+    "n_missing_short": 1096
+   },
+   "pm25_before_gap_median": 27.9,
+   "pm25_overall_median": 28.1,
+   "mannwhitney_before_gap_vs_all_p": 0.747,
+   "n_gap_starts": 890,
+   "weather_point": "OAQ2161292 (điểm thay thế, cách ~1,4 km)"
+  }
+ },
+ "masking": [
+  {
+   "station": 7441,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.203,
+   "MAE_lo": 7.612,
+   "MAE_hi": 8.919,
+   "RMSE": 15.061,
+   "bias": -0.627,
+   "MAE_pct_of_mean": 17.881
+  },
+  {
+   "station": 7441,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.84,
+   "MAE_lo": 5.385,
+   "MAE_hi": 6.341,
+   "RMSE": 11.179,
+   "bias": -0.211,
+   "MAE_pct_of_mean": 12.731
+  },
+  {
+   "station": 7441,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 9.411,
+   "MAE_lo": 8.732,
+   "MAE_hi": 10.145,
+   "RMSE": 18.448,
+   "bias": 0.297,
+   "MAE_pct_of_mean": 21.042
+  },
+  {
+   "station": 7441,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 6.575,
+   "MAE_lo": 6.084,
+   "MAE_hi": 7.121,
+   "RMSE": 12.786,
+   "bias": 0.355,
+   "MAE_pct_of_mean": 14.7
+  },
+  {
+   "station": 7441,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 10.74,
+   "MAE_lo": 10.156,
+   "MAE_hi": 11.318,
+   "RMSE": 17.906,
+   "bias": 0.776,
+   "MAE_pct_of_mean": 24.074
+  },
+  {
+   "station": 7441,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 7.368,
+   "MAE_lo": 6.96,
+   "MAE_hi": 7.821,
+   "RMSE": 12.555,
+   "bias": 0.121,
+   "MAE_pct_of_mean": 16.516
+  },
+  {
+   "station": 7441,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 11.88,
+   "MAE_lo": 11.18,
+   "MAE_hi": 12.643,
+   "RMSE": 20.821,
+   "bias": -0.316,
+   "MAE_pct_of_mean": 26.301
+  },
+  {
+   "station": 7441,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 8.51,
+   "MAE_lo": 8.036,
+   "MAE_hi": 8.995,
+   "RMSE": 14.748,
+   "bias": 0.247,
+   "MAE_pct_of_mean": 18.842
+  },
+  {
+   "station": 7441,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 13.929,
+   "MAE_lo": 13.183,
+   "MAE_hi": 14.776,
+   "RMSE": 23.328,
+   "bias": -0.656,
+   "MAE_pct_of_mean": 29.404
+  },
+  {
+   "station": 7441,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 9.64,
+   "MAE_lo": 9.169,
+   "MAE_hi": 10.131,
+   "RMSE": 16.225,
+   "bias": -0.138,
+   "MAE_pct_of_mean": 20.349
+  },
+  {
+   "station": 2161292,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 4.891,
+   "MAE_lo": 4.627,
+   "MAE_hi": 5.187,
+   "RMSE": 7.386,
+   "bias": -0.005,
+   "MAE_pct_of_mean": 15.105
+  },
+  {
+   "station": 2161292,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 3.52,
+   "MAE_lo": 3.321,
+   "MAE_hi": 3.716,
+   "RMSE": 5.188,
+   "bias": -0.069,
+   "MAE_pct_of_mean": 10.87
+  },
+  {
+   "station": 2161292,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 5.457,
+   "MAE_lo": 5.231,
+   "MAE_hi": 5.67,
+   "RMSE": 7.494,
+   "bias": 0.226,
+   "MAE_pct_of_mean": 17.306
+  },
+  {
+   "station": 2161292,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 3.762,
+   "MAE_lo": 3.614,
+   "MAE_hi": 3.914,
+   "RMSE": 5.165,
+   "bias": 0.13,
+   "MAE_pct_of_mean": 11.932
+  },
+  {
+   "station": 2161292,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 6.266,
+   "MAE_lo": 6.012,
+   "MAE_hi": 6.58,
+   "RMSE": 9.574,
+   "bias": 0.323,
+   "MAE_pct_of_mean": 20.183
+  },
+  {
+   "station": 2161292,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.428,
+   "MAE_lo": 4.239,
+   "MAE_hi": 4.631,
+   "RMSE": 6.383,
+   "bias": 0.182,
+   "MAE_pct_of_mean": 14.263
+  },
+  {
+   "station": 2161292,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 7.066,
+   "MAE_lo": 6.775,
+   "MAE_hi": 7.369,
+   "RMSE": 10.244,
+   "bias": 0.231,
+   "MAE_pct_of_mean": 21.732
+  },
+  {
+   "station": 2161292,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.804,
+   "MAE_lo": 4.622,
+   "MAE_hi": 4.987,
+   "RMSE": 6.783,
+   "bias": 0.004,
+   "MAE_pct_of_mean": 14.777
+  },
+  {
+   "station": 2161292,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.213,
+   "MAE_lo": 7.782,
+   "MAE_hi": 8.729,
+   "RMSE": 13.967,
+   "bias": -0.059,
+   "MAE_pct_of_mean": 25.772
+  },
+  {
+   "station": 2161292,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.676,
+   "MAE_lo": 5.416,
+   "MAE_hi": 5.966,
+   "RMSE": 8.995,
+   "bias": 0.016,
+   "MAE_pct_of_mean": 17.811
+  },
+  {
+   "station": 4946812,
+   "L": 1,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 5.236,
+   "MAE_lo": 5.02,
+   "MAE_hi": 5.438,
+   "RMSE": 6.712,
+   "bias": 0.005,
+   "MAE_pct_of_mean": 16.066
+  },
+  {
+   "station": 4946812,
+   "L": 1,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 2.857,
+   "MAE_lo": 2.745,
+   "MAE_hi": 2.971,
+   "RMSE": 3.662,
+   "bias": -0.168,
+   "MAE_pct_of_mean": 8.765
+  },
+  {
+   "station": 4946812,
+   "L": 2,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 7.206,
+   "MAE_lo": 6.931,
+   "MAE_hi": 7.47,
+   "RMSE": 9.532,
+   "bias": 0.057,
+   "MAE_pct_of_mean": 22.291
+  },
+  {
+   "station": 4946812,
+   "L": 2,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 4.331,
+   "MAE_lo": 4.177,
+   "MAE_hi": 4.492,
+   "RMSE": 5.511,
+   "bias": -0.131,
+   "MAE_pct_of_mean": 13.397
+  },
+  {
+   "station": 4946812,
+   "L": 3,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.335,
+   "MAE_lo": 8.026,
+   "MAE_hi": 8.623,
+   "RMSE": 10.965,
+   "bias": -0.579,
+   "MAE_pct_of_mean": 25.373
+  },
+  {
+   "station": 4946812,
+   "L": 3,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 5.807,
+   "MAE_lo": 5.619,
+   "MAE_hi": 5.99,
+   "RMSE": 7.386,
+   "bias": -0.427,
+   "MAE_pct_of_mean": 17.678
+  },
+  {
+   "station": 4946812,
+   "L": 4,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 8.908,
+   "MAE_lo": 8.64,
+   "MAE_hi": 9.236,
+   "RMSE": 11.81,
+   "bias": 0.408,
+   "MAE_pct_of_mean": 28.259
+  },
+  {
+   "station": 4946812,
+   "L": 4,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 6.785,
+   "MAE_lo": 6.586,
+   "MAE_hi": 6.992,
+   "RMSE": 8.682,
+   "bias": 0.172,
+   "MAE_pct_of_mean": 21.523
+  },
+  {
+   "station": 4946812,
+   "L": 6,
+   "method": "giữ giá trị trước (LOCF)",
+   "n": 1500,
+   "MAE": 9.326,
+   "MAE_lo": 9.005,
+   "MAE_hi": 9.664,
+   "RMSE": 12.87,
+   "bias": -0.291,
+   "MAE_pct_of_mean": 29.146
+  },
+  {
+   "station": 4946812,
+   "L": 6,
+   "method": "tuyến tính",
+   "n": 1500,
+   "MAE": 7.143,
+   "MAE_lo": 6.943,
+   "MAE_hi": 7.339,
+   "RMSE": 9.448,
+   "bias": 0.113,
+   "MAE_pct_of_mean": 22.322
+  }
+ ],
+ "masking_n_per_length": 1500,
+ "seed": 42
+}

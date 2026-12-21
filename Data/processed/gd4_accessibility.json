@@ -1,0 +1,178 @@
+{
+ "colors": {
+  "ink": {
+   "hex": "#202427",
+   "hsl": [
+    210,
+    10,
+    14
+   ],
+   "L_star": 13.9,
+   "contrast_vs_white": 15.64
+  },
+  "dark": {
+   "hex": "#464c53",
+   "hsl": [
+    210,
+    8,
+    30
+   ],
+   "L_star": 32.0,
+   "contrast_vs_white": 8.68
+  },
+  "mid": {
+   "hex": "#737a82",
+   "hsl": [
+    210,
+    6,
+    48
+   ],
+   "L_star": 50.9,
+   "contrast_vs_white": 4.34
+  },
+  "light": {
+   "hex": "#b3b8bc",
+   "hsl": [
+    210,
+    6,
+    72
+   ],
+   "L_star": 74.5,
+   "contrast_vs_white": 2.0
+  },
+  "pale": {
+   "hex": "#dee0e3",
+   "hsl": [
+    210,
+    8,
+    88
+   ],
+   "L_star": 89.1,
+   "contrast_vs_white": 1.32
+  },
+  "accent": {
+   "hex": "#a71b27",
+   "hsl": [
+    355,
+    72,
+    38
+   ],
+   "L_star": 36.3,
+   "contrast_vs_white": 7.42
+  },
+  "accent_soft": {
+   "hex": "#e0aeb2",
+   "hsl": [
+    355,
+    45,
+    78
+   ],
+   "L_star": 75.7,
+   "contrast_vs_white": 1.93
+  },
+  "model": {
+   "hex": "#4b708b",
+   "hsl": [
+    205,
+    30,
+    42
+   ],
+   "L_star": 45.6,
+   "contrast_vs_white": 5.26
+  },
+  "level0": {
+   "hex": "#ced1d4",
+   "hsl": null,
+   "L_star": 83.7,
+   "contrast_vs_white": 1.53
+  },
+  "level1": {
+   "hex": "#7b858e",
+   "hsl": null,
+   "L_star": 55.0,
+   "contrast_vs_white": 3.76
+  },
+  "level2": {
+   "hex": "#a71b27",
+   "hsl": null,
+   "L_star": 36.3,
+   "contrast_vs_white": 7.42
+  }
+ },
+ "deltaE_CAM02UCS": {
+  "Gốc": {
+   "level0~level1": 28.5,
+   "level1~level2": 44.0,
+   "level0~level2": 58.3,
+   "accent~light": 52.6,
+   "accent~ink": 45.1,
+   "accent~mid": 41.5,
+   "model~mid": 12.5,
+   "model~ink": 33.4,
+   "accent~model": 50.1
+  },
+  "Thang xám (L*)": {
+   "level0~level1": 28.0,
+   "level1~level2": 19.4,
+   "level0~level2": 47.4,
+   "accent~light": 38.8,
+   "accent~ink": 21.6,
+   "accent~mid": 15.1,
+   "model~mid": 5.5,
+   "model~ink": 31.2,
+   "accent~model": 9.6
+  },
+  "Mù đỏ (protanopia)": {
+   "level0~level1": 27.9,
+   "level1~level2": 32.7,
+   "level0~level2": 57.4,
+   "accent~light": 49.3,
+   "accent~ink": 19.1,
+   "accent~mid": 28.7,
+   "model~mid": 9.6,
+   "model~ink": 34.3,
+   "accent~model": 31.4
+  },
+  "Mù lục (deuteranopia)": {
+   "level0~level1": 28.6,
+   "level1~level2": 29.3,
+   "level0~level2": 47.9,
+   "accent~light": 40.8,
+   "accent~ink": 34.4,
+   "accent~mid": 26.8,
+   "model~mid": 11.8,
+   "model~ink": 32.4,
+   "accent~model": 34.6
+  },
+  "Mù lam (tritanopia)": {
+   "level0~level1": 28.5,
+   "level1~level2": 48.1,
+   "level0~level2": 59.4,
+   "accent~light": 54.5,
+   "accent~ink": 50.6,
+   "accent~mid": 45.7,
+   "model~mid": 13.4,
+   "model~ink": 33.5,
+   "accent~model": 56.7
+  }
+ },
+ "gray_L_star": {
+  "ink": 13.9,
+  "dark": 32.0,
+  "mid": 50.9,
+  "light": 74.5,
+  "pale": 89.1,
+  "accent": 36.3,
+  "accent_soft": 75.7,
+  "model": 45.6,
+  "level0": 83.7,
+  "level1": 55.0,
+  "level2": 36.3
+ },
+ "method": "Machado et al. (2009) qua colorspacious 1.1.2, severity 100; ΔE CAM02-UCS; thang xám = L* CIELab",
+ "palette_figure": "gd4_bang_mau_hsl.png",
+ "screen_figures": [
+  "gd4_mo_phong_trang1_us1.png",
+  "gd4_mo_phong_trang2_us2_2161292.png"
+ ]
+}

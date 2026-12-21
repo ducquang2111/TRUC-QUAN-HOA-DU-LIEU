@@ -1,0 +1,217 @@
+city,region,year,month,date,pm25_ugm3,aqi_us,aqi_category,temp_celsius,temp_anomaly_celsius
+Hà Nội,Miền Bắc,2018,1,2018-01-01,56.3,151,Không lành mạnh (Unhealthy),5.6,0.06
+Hà Nội,Miền Bắc,2018,2,2018-02-01,54.6,148,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),6.9,-0.17
+Hà Nội,Miền Bắc,2018,3,2018-03-01,45.6,125,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.4,-0.09
+Hà Nội,Miền Bắc,2018,4,2018-04-01,36.1,102,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.5,-0.03
+Hà Nội,Miền Bắc,2018,5,2018-05-01,32.7,93,Trung bình (Moderate),23.0,-0.47
+Hà Nội,Miền Bắc,2018,6,2018-06-01,21.5,69,Trung bình (Moderate),28.3,0.4
+Hà Nội,Miền Bắc,2018,7,2018-07-01,14.1,54,Trung bình (Moderate),29.8,0.28
+Hà Nội,Miền Bắc,2018,8,2018-08-01,19.0,64,Trung bình (Moderate),28.3,0.45
+Hà Nội,Miền Bắc,2018,9,2018-09-01,27.7,82,Trung bình (Moderate),24.0,0.47
+Hà Nội,Miền Bắc,2018,10,2018-10-01,37.1,104,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.2,-0.32
+Hà Nội,Miền Bắc,2018,11,2018-11-01,49.5,135,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.5,0.02
+Hà Nội,Miền Bắc,2018,12,2018-12-01,58.8,152,Không lành mạnh (Unhealthy),7.4,0.26
+Hà Nội,Miền Bắc,2019,1,2019-01-01,61.7,154,Không lành mạnh (Unhealthy),4.8,-0.74
+Hà Nội,Miền Bắc,2019,2,2019-02-01,52.7,143,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),8.0,0.9
+Hà Nội,Miền Bắc,2019,3,2019-03-01,47.0,129,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.5,0.01
+Hà Nội,Miền Bắc,2019,4,2019-04-01,42.5,118,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.4,-0.08
+Hà Nội,Miền Bắc,2019,5,2019-05-01,25.1,77,Trung bình (Moderate),23.5,-0.04
+Hà Nội,Miền Bắc,2019,6,2019-06-01,17.2,60,Trung bình (Moderate),28.8,0.89
+Hà Nội,Miền Bắc,2019,7,2019-07-01,19.4,65,Trung bình (Moderate),29.2,-0.26
+Hà Nội,Miền Bắc,2019,8,2019-08-01,18.2,62,Trung bình (Moderate),27.8,-0.07
+Hà Nội,Miền Bắc,2019,9,2019-09-01,25.9,79,Trung bình (Moderate),23.6,0.13
+Hà Nội,Miền Bắc,2019,10,2019-10-01,38.2,107,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.3,-0.18
+Hà Nội,Miền Bắc,2019,11,2019-11-01,47.1,129,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.5,-0.01
+Hà Nội,Miền Bắc,2019,12,2019-12-01,61.1,153,Không lành mạnh (Unhealthy),6.7,-0.43
+Hà Nội,Miền Bắc,2020,1,2020-01-01,61.0,153,Không lành mạnh (Unhealthy),6.0,0.51
+Hà Nội,Miền Bắc,2020,2,2020-02-01,54.7,148,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),7.1,-0.01
+Hà Nội,Miền Bắc,2020,3,2020-03-01,53.7,145,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.6,0.08
+Hà Nội,Miền Bắc,2020,4,2020-04-01,38.4,108,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.5,0.02
+Hà Nội,Miền Bắc,2020,5,2020-05-01,28.1,83,Trung bình (Moderate),23.5,0.04
+Hà Nội,Miền Bắc,2020,6,2020-06-01,16.9,60,Trung bình (Moderate),27.7,-0.2
+Hà Nội,Miền Bắc,2020,7,2020-07-01,13.3,52,Trung bình (Moderate),28.6,-0.87
+Hà Nội,Miền Bắc,2020,8,2020-08-01,21.0,68,Trung bình (Moderate),28.3,0.44
+Hà Nội,Miền Bắc,2020,9,2020-09-01,24.2,75,Trung bình (Moderate),23.9,0.38
+Hà Nội,Miền Bắc,2020,10,2020-10-01,40.9,114,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),17.4,-0.14
+Hà Nội,Miền Bắc,2020,11,2020-11-01,52.0,141,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.6,0.07
+Hà Nội,Miền Bắc,2020,12,2020-12-01,53.9,146,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),8.0,0.86
+Hà Nội,Miền Bắc,2021,1,2021-01-01,59.5,153,Không lành mạnh (Unhealthy),6.6,1.11
+Hà Nội,Miền Bắc,2021,2,2021-02-01,60.7,153,Không lành mạnh (Unhealthy),8.4,1.32
+Hà Nội,Miền Bắc,2021,3,2021-03-01,50.9,138,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.4,-0.08
+Hà Nội,Miền Bắc,2021,4,2021-04-01,41.3,115,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),18.3,0.84
+Hà Nội,Miền Bắc,2021,5,2021-05-01,32.2,92,Trung bình (Moderate),23.9,0.45
+Hà Nội,Miền Bắc,2021,6,2021-06-01,18.5,63,Trung bình (Moderate),28.4,0.46
+Hà Nội,Miền Bắc,2021,7,2021-07-01,15.0,56,Trung bình (Moderate),29.8,0.25
+Hà Nội,Miền Bắc,2021,8,2021-08-01,17.7,61,Trung bình (Moderate),27.9,-0.01
+Hà Nội,Miền Bắc,2021,9,2021-09-01,32.2,92,Trung bình (Moderate),24.5,1.01
+Hà Nội,Miền Bắc,2021,10,2021-10-01,38.1,107,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),18.0,0.52
+Hà Nội,Miền Bắc,2021,11,2021-11-01,49.9,136,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),11.8,0.25
+Hà Nội,Miền Bắc,2021,12,2021-12-01,56.1,151,Không lành mạnh (Unhealthy),8.3,1.18
+Hà Nội,Miền Bắc,2022,1,2022-01-01,57.4,151,Không lành mạnh (Unhealthy),7.3,1.8
+Hà Nội,Miền Bắc,2022,2,2022-02-01,60.5,153,Không lành mạnh (Unhealthy),8.0,0.91
+Hà Nội,Miền Bắc,2022,3,2022-03-01,53.6,145,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),13.1,1.62
+Hà Nội,Miền Bắc,2022,4,2022-04-01,43.2,119,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),18.5,0.97
+Hà Nội,Miền Bắc,2022,5,2022-05-01,24.0,75,Trung bình (Moderate),24.3,0.76
+Hà Nội,Miền Bắc,2022,6,2022-06-01,19.3,65,Trung bình (Moderate),28.5,0.6
+Hà Nội,Miền Bắc,2022,7,2022-07-01,16.4,59,Trung bình (Moderate),30.5,1.03
+Hà Nội,Miền Bắc,2022,8,2022-08-01,20.6,67,Trung bình (Moderate),28.9,1.03
+Hà Nội,Miền Bắc,2022,9,2022-09-01,25.4,77,Trung bình (Moderate),23.8,0.31
+Hà Nội,Miền Bắc,2022,10,2022-10-01,37.8,106,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),18.7,1.19
+Hà Nội,Miền Bắc,2022,11,2022-11-01,44.8,123,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),12.5,0.98
+Hà Nội,Miền Bắc,2022,12,2022-12-01,58.3,152,Không lành mạnh (Unhealthy),7.9,0.77
+Hà Nội,Miền Bắc,2023,1,2023-01-01,63.0,154,Không lành mạnh (Unhealthy),6.7,1.18
+Hà Nội,Miền Bắc,2023,2,2023-02-01,52.8,143,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),7.7,0.64
+Hà Nội,Miền Bắc,2023,3,2023-03-01,53.4,145,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),12.2,0.68
+Hà Nội,Miền Bắc,2023,4,2023-04-01,38.7,108,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),18.5,1.0
+Hà Nội,Miền Bắc,2023,5,2023-05-01,29.6,86,Trung bình (Moderate),24.0,0.47
+Hà Nội,Miền Bắc,2023,6,2023-06-01,24.0,75,Trung bình (Moderate),29.4,1.51
+Hà Nội,Miền Bắc,2023,7,2023-07-01,14.1,54,Trung bình (Moderate),30.0,0.46
+Hà Nội,Miền Bắc,2023,8,2023-08-01,22.9,72,Trung bình (Moderate),28.6,0.67
+Hà Nội,Miền Bắc,2023,9,2023-09-01,28.0,83,Trung bình (Moderate),23.6,0.05
+Hà Nội,Miền Bắc,2023,10,2023-10-01,35.2,98,Trung bình (Moderate),18.6,1.14
+Hà Nội,Miền Bắc,2023,11,2023-11-01,48.5,133,Kém cho nhóm nhạy cảm (Unhealthy for Sensitive),12.9,1.42
+Hà Nội,Miền Bắc,2023,12,2023-12-01,56.2,151,Không lành mạnh (Unhealthy),8.2,1.05
+TP Hồ Chí Minh,Miền Nam,2018,1,2018-01-01,26.9,81,Trung bình (Moderate),24.1,-0.36
+TP Hồ Chí Minh,Miền Nam,2018,2,2018-02-01,30.6,88,Trung bình (Moderate),25.4,0.55
+TP Hồ Chí Minh,Miền Nam,2018,3,2018-03-01,31.6,91,Trung bình (Moderate),26.2,0.49
+TP Hồ Chí Minh,Miền Nam,2018,4,2018-04-01,21.8,70,Trung bình (Moderate),27.2,0.19
+TP Hồ Chí Minh,Miền Nam,2018,5,2018-05-01,22.8,72,Trung bình (Moderate),28.9,0.69
+TP Hồ Chí Minh,Miền Nam,2018,6,2018-06-01,19.2,64,Trung bình (Moderate),29.6,0.48
+TP Hồ Chí Minh,Miền Nam,2018,7,2018-07-01,14.2,54,Trung bình (Moderate),29.0,-0.46
+TP Hồ Chí Minh,Miền Nam,2018,8,2018-08-01,17.1,60,Trung bình (Moderate),29.4,0.26
+TP Hồ Chí Minh,Miền Nam,2018,9,2018-09-01,14.3,54,Trung bình (Moderate),27.5,-0.78
+TP Hồ Chí Minh,Miền Nam,2018,10,2018-10-01,24.3,75,Trung bình (Moderate),26.7,-0.3
+TP Hồ Chí Minh,Miền Nam,2018,11,2018-11-01,19.5,65,Trung bình (Moderate),25.8,0.02
+TP Hồ Chí Minh,Miền Nam,2018,12,2018-12-01,23.2,73,Trung bình (Moderate),25.2,0.36
+TP Hồ Chí Minh,Miền Nam,2019,1,2019-01-01,23.7,74,Trung bình (Moderate),24.8,0.28
+TP Hồ Chí Minh,Miền Nam,2019,2,2019-02-01,26.2,79,Trung bình (Moderate),24.6,-0.21
+TP Hồ Chí Minh,Miền Nam,2019,3,2019-03-01,27.3,81,Trung bình (Moderate),26.8,1.02
+TP Hồ Chí Minh,Miền Nam,2019,4,2019-04-01,24.4,75,Trung bình (Moderate),27.5,0.48
+TP Hồ Chí Minh,Miền Nam,2019,5,2019-05-01,25.1,77,Trung bình (Moderate),28.0,-0.23
+TP Hồ Chí Minh,Miền Nam,2019,6,2019-06-01,24.4,75,Trung bình (Moderate),28.9,-0.27
+TP Hồ Chí Minh,Miền Nam,2019,7,2019-07-01,19.1,64,Trung bình (Moderate),29.7,0.23
+TP Hồ Chí Minh,Miền Nam,2019,8,2019-08-01,21.1,68,Trung bình (Moderate),29.3,0.18
+TP Hồ Chí Minh,Miền Nam,2019,9,2019-09-01,15.5,57,Trung bình (Moderate),28.7,0.41
+TP Hồ Chí Minh,Miền Nam,2019,10,2019-10-01,23.1,73,Trung bình (Moderate),27.6,0.6
+TP Hồ Chí Minh,Miền Nam,2019,11,2019-11-01,19.9,66,Trung bình (Moderate),26.2,0.42
+TP Hồ Chí Minh,Miền Nam,2019,12,2019-12-01,28.9,85,Trung bình (Moderate),25.9,1.11
+TP Hồ Chí Minh,Miền Nam,2020,1,2020-01-01,31.1,89,Trung bình (Moderate),25.3,0.79
+TP Hồ Chí Minh,Miền Nam,2020,2,2020-02-01,29.1,85,Trung bình (Moderate),25.7,0.87
+TP Hồ Chí Minh,Miền Nam,2020,3,2020-03-01,31.5,90,Trung bình (Moderate),26.4,0.6
+TP Hồ Chí Minh,Miền Nam,2020,4,2020-04-01,22.3,71,Trung bình (Moderate),27.6,0.57
+TP Hồ Chí Minh,Miền Nam,2020,5,2020-05-01,20.4,67,Trung bình (Moderate),28.5,0.21
+TP Hồ Chí Minh,Miền Nam,2020,6,2020-06-01,24.4,75,Trung bình (Moderate),28.8,-0.41
+TP Hồ Chí Minh,Miền Nam,2020,7,2020-07-01,20.1,66,Trung bình (Moderate),30.3,0.76
+TP Hồ Chí Minh,Miền Nam,2020,8,2020-08-01,16.6,59,Trung bình (Moderate),29.0,-0.15
+TP Hồ Chí Minh,Miền Nam,2020,9,2020-09-01,17.3,60,Trung bình (Moderate),28.8,0.57
+TP Hồ Chí Minh,Miền Nam,2020,10,2020-10-01,19.2,64,Trung bình (Moderate),28.4,1.41
+TP Hồ Chí Minh,Miền Nam,2020,11,2020-11-01,20.2,67,Trung bình (Moderate),25.6,-0.18
+TP Hồ Chí Minh,Miền Nam,2020,12,2020-12-01,27.6,82,Trung bình (Moderate),25.9,1.03
+TP Hồ Chí Minh,Miền Nam,2021,1,2021-01-01,27.0,81,Trung bình (Moderate),24.7,0.16
+TP Hồ Chí Minh,Miền Nam,2021,2,2021-02-01,31.1,89,Trung bình (Moderate),25.1,0.24
+TP Hồ Chí Minh,Miền Nam,2021,3,2021-03-01,28.0,83,Trung bình (Moderate),25.5,-0.27
+TP Hồ Chí Minh,Miền Nam,2021,4,2021-04-01,29.8,87,Trung bình (Moderate),27.6,0.59
+TP Hồ Chí Minh,Miền Nam,2021,5,2021-05-01,24.7,76,Trung bình (Moderate),28.2,-0.02
+TP Hồ Chí Minh,Miền Nam,2021,6,2021-06-01,20.6,67,Trung bình (Moderate),29.3,0.18
+TP Hồ Chí Minh,Miền Nam,2021,7,2021-07-01,19.9,66,Trung bình (Moderate),30.6,1.13
+TP Hồ Chí Minh,Miền Nam,2021,8,2021-08-01,15.2,56,Trung bình (Moderate),29.3,0.09
+TP Hồ Chí Minh,Miền Nam,2021,9,2021-09-01,18.0,62,Trung bình (Moderate),29.3,1.04
+TP Hồ Chí Minh,Miền Nam,2021,10,2021-10-01,20.6,67,Trung bình (Moderate),27.3,0.34
+TP Hồ Chí Minh,Miền Nam,2021,11,2021-11-01,24.8,76,Trung bình (Moderate),27.0,1.22
+TP Hồ Chí Minh,Miền Nam,2021,12,2021-12-01,27.1,81,Trung bình (Moderate),25.3,0.5
+TP Hồ Chí Minh,Miền Nam,2022,1,2022-01-01,31.0,89,Trung bình (Moderate),24.8,0.34
+TP Hồ Chí Minh,Miền Nam,2022,2,2022-02-01,31.5,90,Trung bình (Moderate),25.1,0.3
+TP Hồ Chí Minh,Miền Nam,2022,3,2022-03-01,26.2,79,Trung bình (Moderate),26.3,0.59
+TP Hồ Chí Minh,Miền Nam,2022,4,2022-04-01,29.6,86,Trung bình (Moderate),27.3,0.32
+TP Hồ Chí Minh,Miền Nam,2022,5,2022-05-01,21.6,69,Trung bình (Moderate),29.1,0.88
+TP Hồ Chí Minh,Miền Nam,2022,6,2022-06-01,19.3,65,Trung bình (Moderate),30.5,1.33
+TP Hồ Chí Minh,Miền Nam,2022,7,2022-07-01,16.2,58,Trung bình (Moderate),30.7,1.16
+TP Hồ Chí Minh,Miền Nam,2022,8,2022-08-01,14.2,54,Trung bình (Moderate),30.0,0.81
+TP Hồ Chí Minh,Miền Nam,2022,9,2022-09-01,20.8,68,Trung bình (Moderate),28.9,0.65
+TP Hồ Chí Minh,Miền Nam,2022,10,2022-10-01,18.5,63,Trung bình (Moderate),28.6,1.6
+TP Hồ Chí Minh,Miền Nam,2022,11,2022-11-01,21.4,69,Trung bình (Moderate),25.5,-0.29
+TP Hồ Chí Minh,Miền Nam,2022,12,2022-12-01,28.9,85,Trung bình (Moderate),26.0,1.2
+TP Hồ Chí Minh,Miền Nam,2023,1,2023-01-01,28.3,84,Trung bình (Moderate),25.0,0.48
+TP Hồ Chí Minh,Miền Nam,2023,2,2023-02-01,24.5,76,Trung bình (Moderate),26.4,1.56
+TP Hồ Chí Minh,Miền Nam,2023,3,2023-03-01,25.2,77,Trung bình (Moderate),26.0,0.26
+TP Hồ Chí Minh,Miền Nam,2023,4,2023-04-01,24.3,75,Trung bình (Moderate),27.3,0.31
+TP Hồ Chí Minh,Miền Nam,2023,5,2023-05-01,22.8,72,Trung bình (Moderate),29.5,1.29
+TP Hồ Chí Minh,Miền Nam,2023,6,2023-06-01,16.6,59,Trung bình (Moderate),28.9,-0.29
+TP Hồ Chí Minh,Miền Nam,2023,7,2023-07-01,20.4,67,Trung bình (Moderate),31.1,1.57
+TP Hồ Chí Minh,Miền Nam,2023,8,2023-08-01,14.7,55,Trung bình (Moderate),30.2,1.07
+TP Hồ Chí Minh,Miền Nam,2023,9,2023-09-01,16.0,58,Trung bình (Moderate),28.4,0.18
+TP Hồ Chí Minh,Miền Nam,2023,10,2023-10-01,20.9,68,Trung bình (Moderate),28.1,1.11
+TP Hồ Chí Minh,Miền Nam,2023,11,2023-11-01,20.5,67,Trung bình (Moderate),25.8,0.01
+TP Hồ Chí Minh,Miền Nam,2023,12,2023-12-01,25.5,78,Trung bình (Moderate),25.6,0.78
+Đà Nẵng,Miền Trung,2018,1,2018-01-01,18.9,64,Trung bình (Moderate),14.4,-0.08
+Đà Nẵng,Miền Trung,2018,2,2018-02-01,21.9,70,Trung bình (Moderate),15.6,0.14
+Đà Nẵng,Miền Trung,2018,3,2018-03-01,23.0,72,Trung bình (Moderate),18.8,0.5
+Đà Nẵng,Miền Trung,2018,4,2018-04-01,15.9,57,Trung bình (Moderate),21.8,-0.19
+Đà Nẵng,Miền Trung,2018,5,2018-05-01,13.8,53,Trung bình (Moderate),25.3,-0.41
+Đà Nẵng,Miền Trung,2018,6,2018-06-01,11.8,49,Tốt (Good),29.2,0.67
+Đà Nẵng,Miền Trung,2018,7,2018-07-01,17.8,61,Trung bình (Moderate),29.9,0.45
+Đà Nẵng,Miền Trung,2018,8,2018-08-01,18.9,64,Trung bình (Moderate),28.7,0.18
+Đà Nẵng,Miền Trung,2018,9,2018-09-01,18.4,63,Trung bình (Moderate),26.6,0.89
+Đà Nẵng,Miền Trung,2018,10,2018-10-01,23.4,73,Trung bình (Moderate),22.5,0.48
+Đà Nẵng,Miền Trung,2018,11,2018-11-01,25.1,77,Trung bình (Moderate),18.7,0.49
+Đà Nẵng,Miền Trung,2018,12,2018-12-01,25.1,77,Trung bình (Moderate),15.5,0.04
+Đà Nẵng,Miền Trung,2019,1,2019-01-01,22.8,72,Trung bình (Moderate),14.2,-0.35
+Đà Nẵng,Miền Trung,2019,2,2019-02-01,23.8,74,Trung bình (Moderate),15.7,0.24
+Đà Nẵng,Miền Trung,2019,3,2019-03-01,21.8,70,Trung bình (Moderate),18.6,0.4
+Đà Nẵng,Miền Trung,2019,4,2019-04-01,18.1,62,Trung bình (Moderate),22.5,0.52
+Đà Nẵng,Miền Trung,2019,5,2019-05-01,16.5,59,Trung bình (Moderate),26.5,0.72
+Đà Nẵng,Miền Trung,2019,6,2019-06-01,13.2,52,Trung bình (Moderate),28.8,0.3
+Đà Nẵng,Miền Trung,2019,7,2019-07-01,12.4,50,Trung bình (Moderate),29.4,-0.11
+Đà Nẵng,Miền Trung,2019,8,2019-08-01,14.5,55,Trung bình (Moderate),29.0,0.49
+Đà Nẵng,Miền Trung,2019,9,2019-09-01,18.1,62,Trung bình (Moderate),25.9,0.18
+Đà Nẵng,Miền Trung,2019,10,2019-10-01,22.5,71,Trung bình (Moderate),23.1,1.05
+Đà Nẵng,Miền Trung,2019,11,2019-11-01,21.7,70,Trung bình (Moderate),17.8,-0.44
+Đà Nẵng,Miền Trung,2019,12,2019-12-01,26.0,79,Trung bình (Moderate),16.0,0.49
+Đà Nẵng,Miền Trung,2020,1,2020-01-01,23.5,73,Trung bình (Moderate),14.7,0.23
+Đà Nẵng,Miền Trung,2020,2,2020-02-01,24.4,75,Trung bình (Moderate),15.1,-0.42
+Đà Nẵng,Miền Trung,2020,3,2020-03-01,18.8,64,Trung bình (Moderate),18.8,0.53
+Đà Nẵng,Miền Trung,2020,4,2020-04-01,21.6,69,Trung bình (Moderate),22.9,0.86
+Đà Nẵng,Miền Trung,2020,5,2020-05-01,19.7,65,Trung bình (Moderate),25.9,0.12
+Đà Nẵng,Miền Trung,2020,6,2020-06-01,20.2,67,Trung bình (Moderate),28.4,-0.14
+Đà Nẵng,Miền Trung,2020,7,2020-07-01,12.0,50,Tốt (Good),30.5,1.0
+Đà Nẵng,Miền Trung,2020,8,2020-08-01,15.9,57,Trung bình (Moderate),29.1,0.59
+Đà Nẵng,Miền Trung,2020,9,2020-09-01,15.7,57,Trung bình (Moderate),25.8,0.01
+Đà Nẵng,Miền Trung,2020,10,2020-10-01,21.6,69,Trung bình (Moderate),22.4,0.36
+Đà Nẵng,Miền Trung,2020,11,2020-11-01,22.2,71,Trung bình (Moderate),18.7,0.47
+Đà Nẵng,Miền Trung,2020,12,2020-12-01,22.9,72,Trung bình (Moderate),16.4,0.89
+Đà Nẵng,Miền Trung,2021,1,2021-01-01,19.6,65,Trung bình (Moderate),15.1,0.61
+Đà Nẵng,Miền Trung,2021,2,2021-02-01,20.9,68,Trung bình (Moderate),16.6,1.05
+Đà Nẵng,Miền Trung,2021,3,2021-03-01,25.1,77,Trung bình (Moderate),18.8,0.52
+Đà Nẵng,Miền Trung,2021,4,2021-04-01,17.1,60,Trung bình (Moderate),22.6,0.6
+Đà Nẵng,Miền Trung,2021,5,2021-05-01,16.0,58,Trung bình (Moderate),26.3,0.54
+Đà Nẵng,Miền Trung,2021,6,2021-06-01,13.8,53,Trung bình (Moderate),28.7,0.23
+Đà Nẵng,Miền Trung,2021,7,2021-07-01,17.7,61,Trung bình (Moderate),29.9,0.39
+Đà Nẵng,Miền Trung,2021,8,2021-08-01,16.0,58,Trung bình (Moderate),28.4,-0.06
+Đà Nẵng,Miền Trung,2021,9,2021-09-01,19.1,64,Trung bình (Moderate),26.9,1.12
+Đà Nẵng,Miền Trung,2021,10,2021-10-01,23.1,73,Trung bình (Moderate),22.2,0.16
+Đà Nẵng,Miền Trung,2021,11,2021-11-01,23.5,73,Trung bình (Moderate),18.5,0.22
+Đà Nẵng,Miền Trung,2021,12,2021-12-01,22.1,71,Trung bình (Moderate),16.3,0.76
+Đà Nẵng,Miền Trung,2022,1,2022-01-01,26.8,80,Trung bình (Moderate),14.6,0.11
+Đà Nẵng,Miền Trung,2022,2,2022-02-01,23.3,73,Trung bình (Moderate),16.2,0.72
+Đà Nẵng,Miền Trung,2022,3,2022-03-01,20.3,67,Trung bình (Moderate),19.2,0.98
+Đà Nẵng,Miền Trung,2022,4,2022-04-01,15.2,56,Trung bình (Moderate),22.2,0.19
+Đà Nẵng,Miền Trung,2022,5,2022-05-01,20.1,66,Trung bình (Moderate),26.0,0.24
+Đà Nẵng,Miền Trung,2022,6,2022-06-01,11.6,48,Tốt (Good),29.2,0.69
+Đà Nẵng,Miền Trung,2022,7,2022-07-01,15.6,57,Trung bình (Moderate),30.6,1.15
+Đà Nẵng,Miền Trung,2022,8,2022-08-01,16.9,60,Trung bình (Moderate),29.4,0.94
+Đà Nẵng,Miền Trung,2022,9,2022-09-01,19.4,65,Trung bình (Moderate),25.8,0.06
+Đà Nẵng,Miền Trung,2022,10,2022-10-01,17.4,61,Trung bình (Moderate),22.1,0.12
+Đà Nẵng,Miền Trung,2022,11,2022-11-01,16.5,59,Trung bình (Moderate),18.5,0.28
+Đà Nẵng,Miền Trung,2022,12,2022-12-01,25.3,77,Trung bình (Moderate),16.4,0.89
+Đà Nẵng,Miền Trung,2023,1,2023-01-01,26.7,80,Trung bình (Moderate),15.2,0.71
+Đà Nẵng,Miền Trung,2023,2,2023-02-01,24.5,76,Trung bình (Moderate),15.8,0.34
+Đà Nẵng,Miền Trung,2023,3,2023-03-01,22.3,71,Trung bình (Moderate),19.7,1.42
+Đà Nẵng,Miền Trung,2023,4,2023-04-01,21.4,69,Trung bình (Moderate),23.7,1.69
+Đà Nẵng,Miền Trung,2023,5,2023-05-01,14.3,54,Trung bình (Moderate),26.6,0.85
+Đà Nẵng,Miền Trung,2023,6,2023-06-01,12.2,50,Trung bình (Moderate),29.1,0.56
+Đà Nẵng,Miền Trung,2023,7,2023-07-01,13.8,53,Trung bình (Moderate),29.9,0.41
+Đà Nẵng,Miền Trung,2023,8,2023-08-01,20.0,66,Trung bình (Moderate),29.3,0.85
+Đà Nẵng,Miền Trung,2023,9,2023-09-01,20.7,68,Trung bình (Moderate),26.5,0.75
+Đà Nẵng,Miền Trung,2023,10,2023-10-01,19.4,65,Trung bình (Moderate),23.2,1.25
+Đà Nẵng,Miền Trung,2023,11,2023-11-01,21.3,69,Trung bình (Moderate),18.6,0.34
+Đà Nẵng,Miền Trung,2023,12,2023-12-01,23.1,73,Trung bình (Moderate),16.6,1.09

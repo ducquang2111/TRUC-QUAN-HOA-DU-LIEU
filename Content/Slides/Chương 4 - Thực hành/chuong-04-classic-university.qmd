@@ -1,0 +1,2157 @@
+---
+title: "CHƯƠNG 4"
+subtitle: "Sử dụng màu sắc trong trực quan hóa"
+author: "Môn học: Trực quan hóa dữ liệu"
+instructor: "Giảng viên: TS. Vũ Ngọc Thanh Sang"
+lang: vi
+format:
+  revealjs:
+    theme: default
+    template-partials:
+      - title-slide.html
+    slide-number: c/t
+    transition: fade
+    background-transition: fade
+    auto-stretch: false
+    center: false
+    controls: true
+    progress: true
+    hash: true
+    history: true
+    preview-links: auto
+    code-overflow: wrap
+    code-line-numbers: false
+    width: 1600
+    height: 900
+    margin: 0.055
+    chalkboard: true
+    scrollable: true
+    revealjs-plugins:
+      - pointer
+    pointer:
+      key: "q"
+      color: "#B2182B"
+      pointerSize: 22
+      alwaysVisible: false
+    css:
+      - ../styles/classic-university.css
+    include-after-body:
+      - ../styles/university-quiz.html
+filters:
+  - webr
+webr:
+  packages: ['ggplot2']
+  autoload-packages: true
+  show-startup-message: false
+  show-header-message: false
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    dpi: 180
+    fig.align: center
+    out.width: "100%"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+
+theme_set(
+  theme_minimal(base_size = 17) +
+    theme(
+      plot.title = element_text(face = "bold", colour = "#1D2A27", size = 20),
+      plot.subtitle = element_text(colour = "#6B746E", size = 13),
+      axis.title = element_text(colour = "#6B746E"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = "#E2DFD7", linewidth = .35),
+      plot.margin = margin(10, 14, 10, 10),
+      legend.position = "bottom"
+    )
+)
+
+navy <- "#244B43"
+teal <- "#4F766A"
+orange <- "#7A2935"
+muted <- "#969B96"
+soft <- "#EEF2ED"
+red <- "#B54A4A"
+green <- "#2E7D61"
+
+# Chuyển HSL -> HEX, không cần package ngoài.
+# h: 0..360; s và l: 0..1
+hsl_to_hex <- function(h, s = 1, l = .5, alpha = 1) {
+  n <- max(length(h), length(s), length(l), length(alpha))
+  h <- rep(h, length.out = n) %% 360
+  s <- rep(s, length.out = n)
+  l <- rep(l, length.out = n)
+  alpha <- rep(alpha, length.out = n)
+
+  c1 <- (1 - abs(2 * l - 1)) * s
+  x <- c1 * (1 - abs((h / 60) %% 2 - 1))
+  m <- l - c1 / 2
+
+  rp <- gp <- bp <- numeric(n)
+  k <- floor(h / 60)
+  for (i in seq_len(n)) {
+    if (k[i] == 0) { rp[i] <- c1[i]; gp[i] <- x[i] }
+    else if (k[i] == 1) { rp[i] <- x[i]; gp[i] <- c1[i] }
+    else if (k[i] == 2) { gp[i] <- c1[i]; bp[i] <- x[i] }
+    else if (k[i] == 3) { gp[i] <- x[i]; bp[i] <- c1[i] }
+    else if (k[i] == 4) { rp[i] <- x[i]; bp[i] <- c1[i] }
+    else { rp[i] <- c1[i]; bp[i] <- x[i] }
+  }
+
+  grDevices::rgb(rp + m, gp + m, bp + m, alpha = alpha)
+}
+
+# Dữ liệu minh họa xuyên suốt chương
+products <- data.frame(
+  product = factor(c("A", "B", "C", "D", "E", "F"), levels = c("A", "B", "C", "D", "E", "F")),
+  revenue = c(118, 96, 132, 84, 109, 123),
+  group = c("Core", "Core", "Growth", "Growth", "New", "New")
+)
+
+months <- data.frame(
+  month = 1:12,
+  value = c(84, 88, 92, 95, 101, 106, 112, 116, 121, 128, 134, 140)
+)
+
+dev <- expand.grid(x = 1:9, y = 1:6)
+dev$z <- round(18 * sin(dev$x / 2) - 12 * cos(dev$y / 1.7))
+
+heat <- expand.grid(x = 1:10, y = 1:7)
+heat$z <- with(heat, x + y + 2 * sin(x))
+
+set.seed(2026)
+scatter <- data.frame(
+  x = rnorm(180),
+  y = rnorm(180)
+)
+scatter$segment <- sample(c("Nhóm A", "Nhóm B", "Nhóm C"), nrow(scatter), replace = TRUE)
+```
+
+# Mở đầu
+
+## Hai bảng màu — cùng một dữ liệu
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 6.2
+rainbow_cols <- grDevices::rainbow(100)
+ggplot(heat, aes(x, y, fill = z)) +
+  geom_tile() +
+  scale_fill_gradientn(colours = rainbow_cols) +
+  coord_equal() +
+  labs(title = "Bảng màu cầu vồng (rainbow)", x = NULL, y = NULL, fill = "Giá trị") +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 15),
+    plot.title.position = "plot",
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank()
+  )
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 3.5
+#| fig-width: 6.2
+ggplot(heat, aes(x, y, fill = z)) +
+  geom_tile() +
+  scale_fill_viridis_c(option = "C") +
+  coord_equal() +
+  labs(title = "Bảng màu định hướng tri giác (viridis)", x = NULL, y = NULL, fill = "Giá trị") +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 15),
+    plot.title.position = "plot",
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank()
+  )
+```
+:::
+:::
+
+<div class="question centered">Hai hình vẽ **cùng một bộ số liệu**. Cấu trúc đọc được từ hai hình có giống nhau không?</div>
+
+<div class="source">Crameri, Shephard & Heron (2020); Nuñez, Anderton & Renslow (2018).</div>
+
+## Vai trò của màu sắc trong việc diễn giải số liệu
+
+<div class="flow">
+  <div class="node">DỮ LIỆU<br><span class="tiny muted">Giá trị / nhóm</span></div><div class="arrow">→</div>
+  <div class="node">BẢNG MÀU<br><span class="tiny muted">quy tắc gán màu</span></div><div class="arrow">→</div>
+  <div class="node">TRI GIÁC<br><span class="tiny muted">phân biệt / thứ tự</span></div><div class="arrow">→</div>
+  <div class="node">DIỄN GIẢI<br><span class="tiny muted">quy luật / thông điệp</span></div>
+</div>
+
+<br>
+
+::: {.card-blue .small}
+**Bảng màu** <span class="tiny muted">(color palette)</span>: là một tập hợp các màu sắc có có quy tắc được gán màu cho dữ liệu. Ví dụ: nồng độ bụi 12 µg/m³ → xanh nhạt, 60 µg/m³ → tím đậm. Đây là một dạng **mã hóa** như đã học ở Chương 2, chỉ khác ở chỗ đặc điểm nhìn thấy được ở đây là màu chứ không phải chiều dài hay vị trí.
+:::
+
+::: {.card-orange .small}
+Vì bảng màu là một quy tắc mã hóa, nó có thể **làm lộ quy luật**, **che quy luật**, tạo **thứ tự giả** ở dữ liệu vốn không có thứ tự, hoặc khiến một phần người xem không phân biệt được thông tin.
+:::
+
+## Mục tiêu học tập của Chương 4
+
+Sau chương này, sinh viên có thể:
+
+::: columns
+::: {.column width="25%"}
+<div class="card-blue">
+<div class="num">01</div>
+<strong>Giải thích cơ chế cảm nhận màu</strong><br>
+Phân biệt vai trò của hue, lightness/luminance và saturation/chroma.
+</div>
+:::
+::: {.column width="25%"}
+<div class="card-teal">
+<div class="num">02</div>
+<strong>Chọn bảng màu</strong><br>
+Chọn qualitative, sequential và diverging theo loại dữ liệu và nhiệm vụ.
+</div>
+:::
+::: {.column width="25%"}
+<div class="card-orange">
+<div class="num">03</div>
+<strong>Tùy chỉnh màu</strong><br>
+Điều khiển HSL và nhận ra khi nào nên chuyển sang HCL.
+</div>
+:::
+::: {.column width="25%"}
+<div class="card">
+<div class="num">04</div>
+<strong>Kiểm tra khả năng tiếp cận</strong><br>
+Phát hiện bảng màu cầu vồng, lệ thuộc cặp đỏ–lục, tương phản thấp và độ sáng không đơn điệu.
+</div>
+:::
+:::
+
+# 4.1 Màu sắc và nhận thức thị giác
+
+## Độ nhạy của ba loại tế bào nón theo bước sóng {.tight}
+
+::: columns
+::: {.column width="55%"}
+```{r}
+#| fig-height: 2.5
+#| fig-width: 6.5
+#| out-width: "100%"
+lam <- seq(390, 700, by = 2)
+gauss <- function(x, mu, s) exp(-((x - mu)^2) / (2 * s^2))
+cone <- rbind(
+  data.frame(lambda = lam, resp = gauss(lam, 440, 32), type = "S — Lam (~440 nm)"),
+  data.frame(lambda = lam, resp = gauss(lam, 535, 45), type = "M — Lục (~535 nm)"),
+  data.frame(lambda = lam, resp = gauss(lam, 565, 48), type = "L — Đỏ (~565 nm)")
+)
+cone$type <- factor(cone$type, levels = c("S — Lam (~440 nm)", "M — Lục (~535 nm)", "L — Đỏ (~565 nm)"))
+ggplot(cone, aes(lambda, resp, colour = type)) +
+  geom_line(linewidth = 1.3) +
+  scale_colour_manual(
+    values = c(
+      "S — Lam (~440 nm)" = "#2B6CB0",
+      "M — Lục (~535 nm)" = "#2E8B57",
+      "L — Đỏ (~565 nm)" = "#C24D44"
+    )
+  ) +
+  labs(x = "Bước sóng (nm)", y = "Độ nhạy tương đối", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+:::
+::: {.column width="43%"}
+<div class="card-blue small">
+<strong>Võng mạc người có 3 loại tế bào nón:</strong><br><br>
+• **S** <span class="tiny muted">(Short)</span>: nhạy bước sóng ngắn (~440 nm) → ánh sáng **lam**.<br>
+• **M** <span class="tiny muted">(Medium)</span>: nhạy bước sóng trung (~535 nm) → ánh sáng **lục**.<br>
+• **L** <span class="tiny muted">(Long)</span>: nhạy bước sóng dài (~565 nm) → ánh sáng **đỏ**.
+</div>
+:::
+:::
+
+<div class="card-orange small">
+<strong>Ý nghĩa trong Trực quan hóa dữ liệu:</strong><br><br>
+1. **Nguồn gốc hệ màu RGB:** Vì mắt người chỉ đo 3 dải phổ S/M/L, màn hình điện tử chỉ cần phát 3 đèn **Red – Green – Blue** là đánh lừa được não nhìn thấy hàng triệu màu.<br>
+2. **Nguồn gốc khiếm thị màu:** Hai đỉnh **M và L nằm rất gần nhau** (535 vs 565 nm) và chồng lấn mạnh → trục **đỏ – lục** là trục thị giác dễ suy yếu nhất (~8% nam giới).
+</div>
+
+## Từ ba loại tế bào nón đến ba kênh đối kháng {.tight}
+
+::: columns
+::: {.column width="40%"}
+<div style="background:#FFF; padding:10px; border:1px solid #E2E8F0; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.06); text-align:center;">
+<img src="../assets/images/cau-truc-vong-mac.png" alt="Cấu trúc võng mạc" style="width:100%; max-height:470px; object-fit:contain;">
+<div class="tiny muted" style="margin-top:6px;">Cấu trúc võng mạc: Lớp tế bào que (rod) &amp; tế bào nón (cone S, M, L)</div>
+</div>
+:::
+::: {.column width="58%"}
+<div class="card-blue small" style="padding:10px 16px; margin-top:0; margin-bottom:10px;">
+<strong>Hai loại tế bào cảm quang ở võng mạc:</strong><br>
+• **Que (rod):** rất nhạy sáng, hoạt động trong tối, **không** phân biệt màu.<br>
+• **Nón (cone):** cần đủ sáng, gồm **ba loại S / M / L** nhạy với bước sóng ngắn (lam), trung (lục) và dài (đỏ).<br>
+<span class="muted">→ Màu sắc không nằm trong ánh sáng mà là <strong>kết quả của hệ thần kinh khi so sánh</strong> 3 tín hiệu S, M, L.</span>
+</div>
+
+<div class="card-teal small" style="padding:10px 16px; margin-bottom:10px;">
+<strong>Thuyết đối kháng màu (opponent process):</strong><br>
+Não không truyền trực tiếp 3 tín hiệu S/M/L mà mã hóa thành 3 kênh thần kinh:
+
+<div class="flow" style="margin-top:6px; justify-content:space-around;">
+  <div class="node" style="padding:6px 14px; text-align:center;">Độ sáng<br><span class="tiny muted">L + M</span></div>
+  <div class="node" style="padding:6px 14px; text-align:center;">Đỏ ↔ Lục<br><span class="tiny muted">L − M</span></div>
+  <div class="node" style="padding:6px 14px; text-align:center;">Lam ↔ Vàng<br><span class="tiny muted">S − (L+M)</span></div>
+</div>
+</div>
+
+:::
+:::
+
+## RGB và mã HEX — hệ màu của thiết bị điện tử {.tight}
+
+::: columns
+::: {.column style="flex: 0 0 24%;"}
+```{r}
+#| fig-height: 3.9
+#| fig-width: 3.9
+# Phối màu cộng: mỗi điểm ảnh = (có đèn đỏ?, có đèn lục?, có đèn lam?)
+g <- seq(-1.35, 1.35, length.out = 480)
+px <- expand.grid(x = g, y = g)
+inside <- function(cx, cy, r = .78) (px$x - cx)^2 + (px$y - cy)^2 <= r^2
+px$fill <- grDevices::rgb(inside(0, .45), inside(-.5, -.35), inside(.5, -.35))
+mix_lab <- data.frame(
+  x = c(0, -.95, .95, -.5, .5, 0, 0),
+  y = c(.95, -.6, -.6, .22, .22, -.62, -.08),
+  txt = c("Đỏ\n#FF0000", "Lục\n#00FF00", "Lam\n#0000FF", "Vàng\n#FFFF00",
+          "Hồng tím\n#FF00FF", "Lam lục\n#00FFFF", "Trắng\n#FFFFFF"),
+  col = c("white", "#1D2A27", "white", "#1D2A27", "#1D2A27", "#1D2A27", "#1D2A27")
+)
+ggplot(px, aes(x, y)) +
+  geom_raster(aes(fill = fill)) +
+  geom_text(data = mix_lab, aes(label = txt, colour = col),
+            size = 3.6, fontface = "bold", lineheight = .9) +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_equal(expand = FALSE) +
+  theme_void()
+```
+:::
+::: {.column style="flex: 1 1 0;"}
+<div class="card-blue small">
+**RGB** = **R**ed – **G**reen – **B**lue (đỏ – lục – lam). Mỗi điểm ảnh <span class="tiny muted">(pixel)</span> trên màn hình gồm **3 đèn nhỏ** đỏ, lục, lam — ứng với 3 loại tế bào nón S/M/L ở slide trước. Mỗi đèn gọi là một **kênh**, được bật ở một mức từ **0** (tắt) đến **255** (sáng hết). Vì vậy một màu chỉ là **bộ ba số**, ví dụ vàng = `(255, 255, 0)`.
+</div>
+
+<div class="card-teal small">
+**Phối màu cộng** <span class="tiny muted">(additive mixing)</span>: ánh sáng của các đèn **cộng dồn** lên nhau, nên càng bật thêm đèn thì màu càng **sáng**. Hình bên trái: ba đèn chồng lên nhau trên nền đen (màn hình tắt) — đỏ + lục = vàng; cả ba đèn đầy = trắng; tắt hết = đen. Ngược với pha màu nước: càng pha nhiều màu càng tối.
+</div>
+
+:::
+:::
+
+<div class="card-orange small" style="margin-top:.4em;">
+**Mã HEX**: cách viết gọn bộ ba số RGB, dùng trong CSS, ggplot2, Excel… Mỗi kênh được viết bằng **2 chữ số thập lục phân** <span class="tiny muted">(hexadecimal — hệ cơ số 16: 0–9 rồi A = 10, B = 11, …, F = 15)</span>. Hai chữ số hex biểu diễn vừa đủ 0–255: `00` = 0, `FF` = 15×16 + 15 = 255.
+
+<div class="flow" style="margin-top:8px; justify-content:flex-start;">
+  <div><strong>Ví dụ đọc</strong> `#B5482F`:</div>
+  <div class="node"><span class="swatch" style="background:rgb(181,0,0); border-radius:0;"></span>`B5` → **181**<br><span class="tiny muted">11×16 + 5 · đỏ: cao</span></div>
+  <div class="node"><span class="swatch" style="background:rgb(0,72,0); border-radius:0;"></span>`48` → **72**<br><span class="tiny muted">4×16 + 8 · lục: thấp</span></div>
+  <div class="node"><span class="swatch" style="background:rgb(0,0,47); border-radius:0;"></span>`2F` → **47**<br><span class="tiny muted">2×16 + 15 · lam: rất thấp</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><span class="swatch" style="background:#B5482F; width:30px; height:30px; border-radius:0; vertical-align:middle;"></span>`#B5482F` = đỏ gạch</div>
+</div>
+</div>
+
+## Vì sao RGB chưa đủ để thiết kế màu {.tight}
+
+<div class="card-blue small">
+RGB mô tả **thiết bị phát ra bao nhiêu ánh sáng**, không mô tả **mắt người cảm nhận ra sao**. *Cảm nhận* là độ sáng và mức khác biệt người xem **thực sự thấy** — chính nó quyết định biểu đồ có đọc được hay không.
+</div>
+
+::: columns
+::: {.column width="49%"}
+<div class="card-orange small" style="margin-top:0;">
+**Ví dụ 1 — Cùng một đèn bật hết, nhưng sáng khác hẳn.** Lục và lam đều là “một kênh = 255”, nhưng mắt nhạy với lục hơn lam rất nhiều. In đen trắng thì lục thành xám nhạt, lam gần như đen.
+</div>
+
+```{r}
+#| fig-height: 2.15
+#| fig-width: 5.6
+# Quy đổi sang xám theo độ sáng cảm nhận (relative luminance của sRGB)
+to_gray <- function(cols) {
+  m <- grDevices::col2rgb(cols) / 255
+  m <- ifelse(m <= .04045, m / 12.92, ((m + .055) / 1.055)^2.4)
+  y <- colSums(c(.2126, .7152, .0722) * m)
+  v <- ifelse(y <= .0031308, 12.92 * y, 1.055 * y^(1 / 2.4) - .055)
+  grDevices::gray(v)
+}
+lamp <- c("#00FF00", "#0000FF")
+d_lamp <- data.frame(
+  x = rep(1:2, 2), y = rep(c(2, 1), each = 2),
+  fill = c(lamp, to_gray(lamp)),
+  txt = c("#00FF00\n(0, 255, 0)", "#0000FF\n(0, 0, 255)", "sáng", "tối"),
+  col = c("#1D2A27", "white", "#1D2A27", "white")
+)
+ggplot(d_lamp, aes(x, y)) +
+  geom_tile(aes(fill = fill), width = .92, height = .86) +
+  geom_text(aes(label = txt, colour = col), size = 4.4, fontface = "bold", lineheight = .9) +
+  annotate("text", x = .4, y = c(2, 1), label = c("Màu gốc", "In đen trắng"),
+           hjust = 1, size = 4.2, colour = "#6B746E") +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_cartesian(xlim = c(-.35, 2.5), clip = "off") +
+  theme_void()
+```
+:::
+::: {.column width="49%"}
+<div class="card-orange small" style="margin-top:0;">
+**Ví dụ 2 — Cùng cộng 60 vào kênh đỏ, nhưng mức thay đổi khác hẳn.** Về con số, hai cặp dưới đây cách nhau y hệt. Về mắt, cặp trên gần như không đổi, cặp dưới đổi rõ rệt.
+</div>
+
+```{r}
+#| fig-height: 2.15
+#| fig-width: 5.6
+d_step <- data.frame(
+  x = rep(c(1, 2.5), 2), y = rep(c(2, 1), each = 2),
+  fill = c("#00FF00", "#3CFF00", "#282828", "#642828"),
+  col = c("#1D2A27", "#1D2A27", "white", "white")
+)
+ggplot(d_step, aes(x, y)) +
+  geom_tile(aes(fill = fill), width = .95, height = .82) +
+  geom_text(aes(label = fill, colour = col), size = 4.4, fontface = "bold") +
+  annotate("text", x = 1.75, y = c(2, 1) + .08, label = "→", size = 7, colour = "#6B746E") +
+  annotate("text", x = 1.75, y = c(2, 1) - .2, label = "+60 đỏ", size = 3.4, colour = "#6B746E") +
+  annotate("text", x = 3.1, y = c(2, 1), label = c("gần như\ngiống hệt", "khác\nrõ rệt"),
+           hjust = 0, size = 4.2, fontface = "bold", colour = c(orange, navy), lineheight = .9) +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_cartesian(xlim = c(.5, 4), clip = "off") +
+  theme_void()
+```
+:::
+:::
+
+<div class="centered teal">→ Cần những hệ màu mô tả màu theo cách con người nghĩ về màu: HSL và HCL.</div>
+
+## Hệ màu HSL và HCL{.tight}
+
+<div class="centered" style="margin-bottom:.2em;">Cả hai mô tả một màu bằng **ba con số** ứng với ba câu hỏi *màu gì – rực đến đâu – sáng hay tối*, thay vì ba mức đèn như RGB.</div>
+
+<div class="flow" style="margin-top:6px; margin-bottom:10px;">
+  <div class="node"><span class="swatch" style="background:#E07A2F; width:34px; height:34px; border-radius:0; vertical-align:middle;"></span>một màu cam</div>
+  <div class="arrow">=</div>
+  <div class="node">RGB `(224, 122, 47)`<br><span class="tiny muted">mức đèn đỏ, lục, lam</span></div>
+  <div class="arrow">=</div>
+  <div class="node">HSL `(25°, 74%, 53%)`<br><span class="tiny muted">hue, saturation, lightness</span></div>
+  <div class="arrow">≈</div>
+  <div class="node">HCL `(31°, 98, 62)`<br><span class="tiny muted">hue, chroma, luminance</span></div>
+</div>
+
+::: columns
+::: column
+<div class="card-orange small" style="margin-top:0;">
+**HSL** — **H**ue, **S**aturation, **L**ightness.<br>
+**Cách tạo:** vài phép tính **trực tiếp trên ba số RGB** (slide sau), ra đời cho đồ họa máy tính.<br>
+**Ưu điểm:** dễ chỉnh bằng tay; có sẵn trong CSS `hsl()`, Photoshop, công cụ thiết kế.<br>
+**Hạn chế:** con số không khớp cảm nhận — hai màu cùng L có thể sáng khác nhau hẳn.
+</div>
+:::
+::: column
+<div class="card-teal small" style="margin-top:0;">
+**HCL** — **H**ue, **C**hroma, **L**uminance.<br>
+**Cách tạo:** đổi RGB qua **CIELUV** (slide sau) — không gian màu do CIE xây dựng từ **thí nghiệm đo cảm nhận** của người xem.<br>
+**Ưu điểm:** khoảng cách số gần với khoảng cách mắt thấy — giữ L cố định thì các màu trông sáng ngang nhau.<br>
+**Dùng trong R:** `hcl()`, `hcl.colors()`, gói *colorspace*.
+</div>
+:::
+:::
+
+<div class="centered">Cùng tên “hue” nhưng hai hệ đo trên hai vòng màu khác nhau, nên cùng một màu cam có hue 25° trong HSL và 31° trong HCL. Mục 4.3 sẽ đi sâu cách dùng từng hệ.</div>
+
+## Cách tính HSL và HCL từ RGB {.tight}
+
+<style>.reveal .formula-card mjx-container { font-size: 88% !important; }</style>
+
+<div class="small" style="margin-bottom:.2em;">Ví dụ màu cam `#E07A2F`, chuẩn hóa ba kênh về 0–1 (chia cho 255): <strong>R = 0,878; G = 0,478; B = 0,184</strong>.</div>
+
+::: columns
+::: column
+```{r}
+#| fig-height: 1.75
+#| fig-width: 5.6
+# HSL: L là điểm giữa của kênh lớn nhất và nhỏ nhất; C là khoảng cách giữa chúng
+ch <- data.frame(x = 1:3, v = c(224, 122, 47) / 255, k = c("R", "G", "B"))
+hi <- max(ch$v); lo <- min(ch$v); Lh <- (hi + lo) / 2
+ggplot(ch, aes(x, v)) +
+  geom_col(aes(fill = k), width = .6) +
+  geom_hline(yintercept = c(hi, lo), linetype = "dashed", colour = "#6B746E") +
+  geom_hline(yintercept = Lh, colour = "#E07A2F", linewidth = 1.4) +
+  annotate("segment", x = 3.75, xend = 3.75, y = lo, yend = hi, colour = "#1D2A27",
+           arrow = grid::arrow(ends = "both", length = grid::unit(.08, "in"))) +
+  annotate("text", x = 3.9, y = c(hi, lo), label = c("M = max = 0,88", "m = min = 0,18"),
+           hjust = 0, vjust = c(-.4, 1.4), size = 3.6, colour = "#6B746E") +
+  annotate("text", x = 3.9, y = Lh + .1, label = "C = M − m = 0,69", hjust = 0, size = 3.6, fontface = "bold") +
+  annotate("text", x = 3.9, y = Lh - .06, label = "L = (M + m) / 2 = 0,53", hjust = 0, size = 3.6,
+           fontface = "bold", colour = "#B35A1C") +
+  scale_fill_manual(values = c(R = "#C0392B", G = "#2E8B57", B = "#2B6CB0")) +
+  scale_x_continuous(breaks = 1:3, labels = ch$k) +
+  scale_y_continuous(limits = c(0, 1.05), breaks = c(0, .5, 1)) +
+  coord_cartesian(xlim = c(.6, 5.6), clip = "off") +
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "none", panel.grid = element_blank(),
+        axis.text.x = element_text(face = "bold", size = 13))
+```
+<div class="card-orange small formula-card" style="margin-top:.2em;">
+**HSL — tính trực tiếp trên R, G, B**<br>
+$L = (M + m)\,/\,2 = 0{,}53$<br>
+$S = C\,/\,(1 - |2L - 1|) = 0{,}694\,/\,0{,}938 = 0{,}74$<br>
+$H = 60^\circ \times (G - B)\,/\,C = 25^\circ$ <span class="tiny muted">(khi M là R)</span><br>
+<span class="muted">Không bước nào dựa trên mắt người → L lệch với độ sáng cảm nhận.</span>
+</div>
+:::
+::: column
+```{r}
+#| fig-height: 1.75
+#| fig-width: 5.6
+# HCL: C là khoảng cách từ điểm xám (gốc tọa độ) trong mặt phẳng u*-v*, H là góc
+ring <- data.frame(h = seq(0, 355, by = 5))
+ring$u <- 128 * cos(ring$h * pi / 180)
+ring$v <- 128 * sin(ring$h * pi / 180)
+ring$col <- grDevices::hcl(ring$h, c = 45, l = 70)
+pt <- c(u = 83.4, v = 50.8)
+arc <- data.frame(a = seq(0, 31.3, length.out = 30))
+ggplot() +
+  annotate("segment", x = -140, xend = 140, y = 0, yend = 0, colour = "#B8B4AA") +
+  annotate("segment", x = 0, xend = 0, y = -140, yend = 140, colour = "#B8B4AA") +
+  geom_point(data = ring, aes(u, v, colour = col), size = 2.2) +
+  geom_path(data = arc, aes(32 * cos(a * pi / 180), 32 * sin(a * pi / 180)), colour = "#1D2A27") +
+  annotate("segment", x = 0, y = 0, xend = pt["u"], yend = pt["v"], colour = "#1D2A27", linewidth = .9) +
+  annotate("point", x = 0, y = 0, size = 4.5, colour = "#9A9A9A") +
+  annotate("point", x = pt["u"], y = pt["v"], size = 7, colour = "#E07A2F") +
+  annotate("text", x = 30, y = 42, label = "C = 98", size = 4, fontface = "bold", angle = 31) +
+  annotate("text", x = 34, y = 12, label = "H = 31°", size = 3.4, fontface = "bold", hjust = 0) +
+  annotate("text", x = c(150, -150, 0, 0), y = c(0, 0, 145, -145),
+           label = c("đỏ", "lục", "vàng", "lam"), size = 3.6, colour = "#6B746E") +
+  annotate("text", x = 190, y = c(75, 25, -25, -75), hjust = 0, size = 3.8, lineheight = .9,
+           label = c("Tâm (chấm xám): màu xám, C = 0",
+                     "Màu cam: điểm có tọa độ (u*, v*)",
+                     "C = khoảng cách từ tâm → độ rực",
+                     "H = góc so với trục đỏ → sắc màu"),
+           colour = c("#6B746E", "#B35A1C", "#1D2A27", "#1D2A27")) +
+  scale_colour_identity() +
+  coord_equal(xlim = c(-165, 420), ylim = c(-150, 150), clip = "off") +
+  theme_void()
+```
+<div class="card-teal small formula-card" style="margin-top:.2em;">
+**HCL — qua CIELUV rồi sang tọa độ cực**<br>
+RGB → bỏ gamma → XYZ → CIELUV: $u^* = 83{,}4$, $v^* = 50{,}8$<br>
+$L = 116\,Y^{1/3} - 16 = 62$ <span class="tiny muted">(Y tính từ R, G, B)</span><br>
+$C = \sqrt{u^{*2} + v^{*2}} = 98$ &nbsp; và &nbsp; $H = \operatorname{atan2}(v^*, u^*) = 31^\circ$<br>
+<span class="muted">Hệ số của CIE đến từ thí nghiệm đo cảm nhận → L, C, H khớp mắt người.</span>
+</div>
+:::
+:::
+
+<div class="source">W3C CSS Color Module Level 4; CIE 15:2004 — Colorimetry; Zeileis, Hornik & Murrell (2009).</div>
+
+## Các chiều của màu sắc (The three main dimensions of color) {.tight}
+
+<div class="flow" style="margin-top:4px;">
+  <div class="node">HUE<br><span class="tiny muted">sắc màu — “màu gì?”</span></div>
+  <div class="arrow">•</div>
+  <div class="node">SATURATION / CHROMA<br><span class="tiny muted">độ rực — “rực đến mức nào?”</span></div>
+  <div class="arrow">•</div>
+  <div class="node">LIGHTNESS / LUMINANCE<br><span class="tiny muted">độ sáng — “sáng hay tối?”</span></div>
+</div>
+
+```{r}
+#| fig-height: 2.1
+#| fig-width: 10
+# Màu gốc #E07A2F ≈ HSL(25°, 0.74, 0.53); mỗi hàng chỉ đổi MỘT chiều
+dims <- rbind(
+  data.frame(row = "Đổi hue", x = 1:6, h = c(25, 85, 145, 205, 265, 325), s = .74, l = .53,
+             lab = paste0(c(25, 85, 145, 205, 265, 325), "°"), base = c(TRUE, rep(FALSE, 5))),
+  data.frame(row = "Đổi saturation", x = 1:6, h = 25, s = c(0, .15, .3, .45, .6, .74), l = .53,
+             lab = paste0("S = ", c(0, .15, .3, .45, .6, .74)), base = c(rep(FALSE, 5), TRUE)),
+  data.frame(row = "Đổi lightness", x = 1:6, h = 25, s = .74, l = c(.2, .33, .43, .53, .7, .85),
+             lab = paste0("L = ", c(.2, .33, .43, .53, .7, .85)), base = c(rep(FALSE, 3), TRUE, FALSE, FALSE))
+)
+dims$row <- factor(dims$row, levels = c("Đổi hue", "Đổi saturation", "Đổi lightness"))
+dims$y <- 4 - as.integer(dims$row)
+dims$fill <- hsl_to_hex(dims$h, dims$s, dims$l)
+dims$txt <- ifelse(colSums(c(.2126, .7152, .0722) * grDevices::col2rgb(dims$fill) / 255) > .5, "#1D2A27", "white")
+ggplot(dims, aes(x, y)) +
+  geom_tile(aes(fill = fill), width = .94, height = .8) +
+  geom_tile(data = subset(dims, base), width = .94, height = .8, fill = NA, colour = "#1D2A27", linewidth = 1.6) +
+  geom_text(aes(label = lab, colour = txt), size = 4.3, fontface = "bold") +
+  annotate("text", x = .4, y = 3:1, label = levels(dims$row), hjust = 1, size = 4.6, colour = "#1D2A27", fontface = "bold") +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_cartesian(xlim = c(-.75, 6.5), clip = "off") +
+  theme_void()
+```
+
+::: {.card-blue .small}
+Ô viền đen là màu cam gốc `#E07A2F`; mỗi hàng giữ nguyên hai chiều và **chỉ đổi một chiều**. **Hue** là vị trí trên vòng màu (khoảng 25°) — xoay tới 205° thì cam thành lam. **Saturation/chroma** là độ rực — giảm dần thì cam lùi về xám. **Lightness/luminance** là độ sáng — giảm thì thành nâu, tăng thì thành cam phấn.
+:::
+
+<div class="source">Ware (2019); Zeileis, Hornik & Murrell (2009); ggplot2 Book — Colour scales and legends.</div>
+
+## Chroma và Saturation —  Độ sắc và độ bão hòa của màu {.tight}
+
+<div class="centered" style="margin-bottom:.3em;">Cả hai cùng trả lời *“màu này rực đến mức nào?”* — chỉ khác ở chỗ **đem so với cái gì**.</div>
+
+::: columns
+::: column
+<div class="card-teal small" style="margin-top:0;">
+**Chroma — giống “điểm số”.** Đo màu **khác màu xám bao xa**, trên **một thước chung** cho mọi màu: C = 0 là xám, số càng lớn càng rực.<br>
+*Hình dưới:* cam chói C = 136, nâu sẫm C = 20 → nâu sẫm **kém rực hơn hẳn**.<br>
+<span class="teal">Dùng trong:</span> hội họa, pha sơn/mực (hệ Munsell), và HCL — hệ ta dùng để dựng bảng màu.
+</div>
+:::
+::: column
+<div class="card-orange small" style="margin-top:0;">
+**Saturation — giống “điểm phần trăm”.** Đo màu đã rực **bao nhiêu % so với mức tối đa có thể** ở độ sáng của nó. Màu càng tối, mức tối đa càng thấp.<br>
+*Hình dưới:* nâu sẫm và cam chói đều đã rực hết cỡ *ở độ sáng của mình* → cả hai **S = 100%**.<br>
+<span class="accent">Dùng trong:</span> HSL/HSV, thanh *Saturation* của Photoshop, Lightroom, CSS `hsl()`.
+</div>
+:::
+:::
+
+```{r}
+#| fig-height: 1.4
+#| fig-width: 10
+# Hàng trên: HSL giữ S = 1, chỉ đổi L -> chroma thực (tính trong CIELUV) thay đổi rất mạnh
+# Hàng dưới: HCL giữ C = 18 (trong gam sRGB ở mọi L), chỉ đổi L -> độ rực cảm nhận đều nhau
+chroma_of <- function(cols) {
+  luv <- grDevices::convertColor(t(grDevices::col2rgb(cols)) / 255, from = "sRGB", to = "Luv")
+  sqrt(luv[, 2]^2 + luv[, 3]^2)
+}
+lv <- c(.1, .2, .35, .5, .65, .8, .9)
+top <- hsl_to_hex(25, 1, lv)
+bot <- grDevices::hcl(30, c = 18, l = lv * 100)
+sc <- data.frame(
+  x = rep(1:7, 2), y = rep(c(2, 1), each = 7),
+  fill = c(top, bot),
+  lab = c(paste0("C = ", round(chroma_of(top))), rep("C = 18", 7))
+)
+sc$txt <- ifelse(colSums(c(.2126, .7152, .0722) * grDevices::col2rgb(sc$fill) / 255) > .5, "#1D2A27", "white")
+ggplot(sc, aes(x, y)) +
+  geom_tile(aes(fill = fill), width = .94, height = .8) +
+  geom_text(aes(label = lab, colour = txt), size = 4.2, fontface = "bold") +
+  annotate("text", x = .4, y = c(2, 1), label = c("HSL: S = 100%\nở cả 7 ô", "HCL: C = 18\nở cả 7 ô"),
+           hjust = 1, size = 4.2, colour = "#1D2A27", fontface = "bold", lineheight = .9) +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_cartesian(xlim = c(-.6, 7.5), clip = "off") +
+  theme_void()
+```
+
+<div class="source">CIE S 017:2020 (ILV); Fairchild (2013), <em>Color Appearance Models</em>, ch. 4; Zeileis, Hornik & Murrell (2009).</div>
+
+## Vai trò của hue trong mã hóa dữ liệu danh nghĩa
+
+```{r}
+#| fig-height: 1.6
+#| fig-width: 10
+qual_cols <- grDevices::hcl(c(20, 80, 140, 200, 260, 320), c = 60, l = 65)
+nganh <- c("Điện tử", "Thời trang", "Gia dụng", "Thực phẩm", "Sách", "Thể thao")
+q <- data.frame(x = 1:6, y = 1, group = factor(nganh, levels = nganh))
+ggplot(q, aes(x, y, fill = group)) +
+  geom_tile(width = .9, height = .7) +
+  geom_text(aes(label = group), colour = "white", fontface = "bold", size = 4.2) +
+  scale_fill_manual(values = qual_cols) +
+  coord_cartesian(ylim = c(.5, 1.5), clip = "off") +
+  theme_void() + theme(legend.position = "none")
+```
+
+::: {.card-blue .small}
+**Dữ liệu danh nghĩa** <span class="tiny muted">(nominal)</span> : là loại dữ liệu định tính dùng để dán nhãn, phân loại các biến hoặc đối tượng thành các nhóm mà không có thứ tự, thứ hạng hay giá trị định lượng. Ví dụ: sáu ngành hàng trên không ngành nào “lớn hơn” ngành nào. Hue phù hợp vì **bản thân hue không gợi cảm giác nhiều–ít**. Nếu tô sáu ô từ nhạt đến đậm, người xem sẽ đọc ra một thứ hạng không có trong dữ liệu.
+:::
+
+## Vai trò của độ sáng trong mã hóa dữ liệu có thứ tự
+
+```{r}
+#| fig-height: 1.6
+#| fig-width: 10
+seq_cols <- grDevices::hcl.colors(7, "Blues 3", rev = TRUE)
+sw <- data.frame(x = 1:7, y = 1, level = 1:7)
+
+# Chọn màu chữ theo ĐỘ SÁNG THỰC TẾ của ô, không theo ngưỡng đoán trước
+lum <- function(cols) {
+  m <- grDevices::col2rgb(cols) / 255
+  0.2126 * m[1, ] + 0.7152 * m[2, ] + 0.0722 * m[3, ]
+}
+lab_col <- ifelse(lum(seq_cols) > .55, "#1D2A27", "white")
+
+ggplot(sw, aes(x, y, fill = factor(level))) +
+  geom_tile(width = .92, height = .72) +
+  geom_text(aes(label = level), colour = lab_col, fontface = "bold", size = 6) +
+  scale_fill_manual(values = seq_cols) +
+  theme_void() + theme(legend.position = "none")
+```
+
+::: {.card-teal .small}
+Người xem đọc được thứ tự 1 → 7 **mà không cần nhìn nhãn**, vì độ sáng thay đổi đều theo mức. Nếu thay bằng bảy hue, thứ tự chỉ còn nằm ở con số in trên ô. Dữ liệu có thứ tự cần một kênh thị giác **tự thân có thứ tự** — và độ sáng là kênh đáp ứng tốt nhất.
+:::
+
+<div class="source">R `hcl.colors()` documentation; ColorBrewer.</div>
+
+## Phạm vi sử dụng của độ rực (saturation/chroma)
+
+```{r}
+#| fig-height: 1.6
+#| fig-width: 10
+sat <- seq(.15, 1, length.out = 7)
+cols_sat <- hsl_to_hex(205, sat, .48)
+d <- data.frame(x = 1:7, y = 1, s = round(sat, 2))
+ggplot(d, aes(x, y, fill = factor(x))) +
+  geom_tile(width = .9, height = .72) +
+  geom_text(aes(label = s), colour = "white", fontface = "bold", size = 5.5) +
+  scale_fill_manual(values = cols_sat) +
+  theme_void() + theme(legend.position = "none")
+```
+
+::: columns
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Phù hợp:</strong> làm nổi bật đối tượng cần chú ý, tách phần đang xét khỏi phần nền, làm dịu phần bối cảnh.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-red small">
+<strong>Không phù hợp:</strong> dùng độ rực <strong>một mình</strong> để ước lượng độ lớn. Trên dải trên, 0,58 và 0,72 gần như không phân biệt được bằng mắt.
+</div>
+:::
+:::
+
+## Sai lệch giữa HSL Lightness và độ sáng cảm nhận {.tight}
+
+```{r}
+#| fig-height: 2.5
+#| fig-width: 10
+# Số trên ô = độ sáng cảm nhận (L của HCL, tính qua CIELUV)
+perc_L <- function(cols) grDevices::convertColor(t(grDevices::col2rgb(cols)) / 255, from = "sRGB", to = "Luv")[, 1]
+hues <- seq(0, 300, by = 60)
+rows <- list(
+  "HSL: L = 50%\nở cả 6 ô" = hsl_to_hex(hues, 1, .5),
+  "HCL: L = 70\nở cả 6 ô" = grDevices::hcl(hues, c = 40, l = 70),
+  "HCL: L tăng đều\n(bảng tuần tự)" = grDevices::hcl.colors(6, "Viridis")
+)
+cmp <- do.call(rbind, lapply(seq_along(rows), function(k) {
+  data.frame(x = 1:6, y = 4 - k, fill = rows[[k]], lab = round(perc_L(rows[[k]])))
+}))
+cmp$txt <- ifelse(cmp$lab > 60, "#1D2A27", "white")
+ggplot(cmp, aes(x, y)) +
+  geom_tile(aes(fill = fill), width = .92, height = .8) +
+  geom_text(aes(label = lab, colour = txt), fontface = "bold", size = 5) +
+  annotate("text", x = .4, y = 3:1, label = names(rows), hjust = 1, size = 4.2,
+           fontface = "bold", colour = "#1D2A27", lineheight = .9) +
+  scale_fill_identity() +
+  scale_colour_identity() +
+  coord_cartesian(xlim = c(-.9, 6.5), clip = "off") +
+  theme_void()
+```
+
+<div class="tiny muted centered" style="margin-top:-6px;">Số trên ô: độ sáng mà mắt cảm nhận (thang 0–100).</div>
+
+::: {.card-orange .small}
+**Hàng 1:** sáu ô cùng `L = 50%` trong HSL nhưng độ sáng cảm nhận dao động từ **32 đến 97**, vì `L` của HSL là công thức toán trên RGB. **Hàng 2:** giữ `L = 70` trong HCL thì sáu hue sáng ngang nhau thật. **Hàng 3:** nhờ đó HCL cho phép độ sáng **tăng đều từng bước** — điều kiện để bảng màu cho **dữ liệu định lượng** truyền đúng thứ tự.
+:::
+
+<div class="source">Zeileis, Hornik & Murrell (2009); R grDevices documentation.</div>
+
+## Ảnh hưởng của nền đến màu cảm nhận: tương phản đồng thời
+
+```{r}
+#| fig-height: 2.1
+#| fig-width: 6.5
+#| out-width: "48%"
+ctx <- data.frame(
+  xmin = c(0, 5), xmax = c(5, 10), ymin = 0, ymax = 5,
+  bg = c("#20242A", "#F1F3F5")
+)
+inner <- data.frame(
+  xmin = c(1.5, 6.5), xmax = c(3.5, 8.5), ymin = 1.5, ymax = 3.5,
+  fill = "#7AA6C2"
+)
+ggplot() +
+  geom_rect(data = ctx, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = bg)) +
+  geom_rect(data = inner, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = inner$fill) +
+  scale_fill_identity() +
+  coord_equal() + theme_void()
+```
+
+<div class="question centered">Hai ô giữa có **cùng một mã màu** `#7AA6C2`. Chúng có trông giống nhau không?</div>
+
+::: {.fragment .card-orange .small}
+Ô trên nền tối trông sáng hơn ô trên nền sáng, dù cùng mã màu. Đó là **tương phản đồng thời** <span class="tiny muted">(simultaneous contrast)</span>: mắt đọc độ sáng **so với vùng xung quanh**, không theo giá trị tuyệt đối. Vì vậy cần kiểm tra bảng màu **trên đúng nền sẽ trình chiếu**, không chỉ trong bảng chọn màu.
+:::
+
+## Màu sắc và cơ chế dẫn dắt sự chú ý
+
+::: columns
+::: column
+```{r}
+#| fig-height: 2.9
+#| fig-width: 6.2
+focus <- products
+focus$col <- ifelse(focus$product == "C", orange, muted)
+ggplot(focus, aes(product, revenue)) +
+  geom_col(aes(fill = col), width = .68) +
+  scale_fill_identity() +
+  labs(x = NULL, y = "Doanh thu", title = "Một điểm nhấn: sản phẩm C")
+```
+:::
+::: column
+```{r}
+#| fig-height: 2.9
+#| fig-width: 6.2
+loud <- grDevices::hcl(seq(15, 315, length.out = 6), c = 90, l = 55)
+ggplot(products, aes(product, revenue, fill = product)) +
+  geom_col(width = .68) +
+  scale_fill_manual(values = loud) +
+  labs(x = NULL, y = "Doanh thu", title = "Sáu điểm nhấn cùng lúc") +
+  theme(legend.position = "none")
+```
+:::
+:::
+
+::: {.card-orange .small}
+**Hiệu ứng bật ra** <span class="tiny muted">(pop-out)</span>: một mark khác màu hẳn phần còn lại sẽ hút mắt ngay lần nhìn đầu (hình trái). Hiệu ứng này dựa vào **tương phản** — khi mọi mark đều mạnh (hình phải), không còn gì nổi bật và màu chỉ lặp lại thông tin của trục hoành.
+:::
+
+::: {.card-blue .small}
+Chỉ làm nổi bật khi có **lý do cụ thể**, chẳng hạn C là sản phẩm duy nhất vượt chỉ tiêu. Tô màu một cột chỉ vì nó cao nhất thì không thêm thông tin so với chiều cao cột <span class="tiny muted">(Chương 3: độ nổi bật phải phục vụ nhiệm vụ của biểu đồ)</span>.
+:::
+
+## Giới hạn số lượng hue trong bảng màu danh nghĩa {.tight}
+
+```{r}
+#| include: false
+set.seed(41)
+ncat <- 14
+many <- data.frame(
+  cat = factor(paste0("H", 1:ncat), levels = paste0("H", 1:ncat)),
+  value = sample(60:120, ncat)
+)
+```
+
+::: columns
+::: column
+```{r}
+#| fig-height: 3.0
+#| fig-width: 6.2
+ggplot(many, aes(cat, value, fill = cat)) +
+  geom_col() +
+  scale_fill_manual(values = grDevices::hcl(seq(10, 350, length.out = ncat), 70, 60)) +
+  labs(x = NULL, y = NULL, fill = NULL, title = "Trước: 14 hue + chú giải") +
+  guides(fill = guide_legend(nrow = 2)) +
+  theme(axis.text.x = element_blank(), legend.text = element_text(size = 9),
+        legend.key.size = grid::unit(.35, "cm"))
+```
+:::
+::: column
+```{r}
+#| fig-height: 3.0
+#| fig-width: 6.2
+# Sắp xếp, để xám toàn bộ, chỉ tô màu hạng mục đang bàn và dán nhãn trực tiếp
+focus_cat <- c("H13", "H5")
+fixed <- many
+fixed$cat <- factor(fixed$cat, levels = fixed$cat[order(fixed$value)])
+fixed$col <- ifelse(fixed$cat %in% focus_cat, orange, "#C9CCC8")
+ggplot(fixed, aes(value, cat)) +
+  geom_col(aes(fill = col), width = .75) +
+  geom_text(data = subset(fixed, cat %in% focus_cat), aes(label = value),
+            hjust = -.25, colour = orange, fontface = "bold", size = 3.8) +
+  scale_fill_identity() +
+  scale_x_continuous(expand = expansion(mult = c(0, .12))) +
+  labs(x = NULL, y = NULL, title = "Sau: sắp xếp, tô 2 hạng mục cần bàn") +
+  theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 9))
+```
+:::
+:::
+
+::: columns
+::: column
+<div class="card-red small" style="margin-top:.3em;">
+**Vấn đề:** mỗi cột buộc người xem dóng màu sang chú giải rồi nhớ lại; với 14 hue, các màu liền kề gần nhau đến mức dễ nhầm. Khuyến nghị: tối đa khoảng **6–8 hue** cho một bảng màu danh nghĩa <span class="tiny muted">(Ware, 2019)</span>.
+</div>
+:::
+::: column
+<div class="card-teal small" style="margin-top:.3em;">
+**Cách xử lý (hình phải):** bỏ chú giải, **ghi tên trực tiếp** trên trục; **sắp xếp** theo giá trị; để **xám** toàn bộ và chỉ tô màu hạng mục đang bàn. Nếu cần so từng nhóm, **gộp nhóm** hoặc **tách bảng con** <span class="tiny muted">(faceting)</span>.
+</div>
+:::
+:::
+
+## Mã hóa dư thừa: màu đi kèm kiểu nét và hình dạng {.tight}
+
+```{r}
+#| fig-height: 2.6
+#| fig-width: 8.5
+#| out-width: "70%"
+line_df <- expand.grid(t = 1:8, group = c("Điện mặt trời", "Điện than"))
+line_df$value <- c(2,3,4,5,6,7,8,9, 9,8.2,7.4,6.5,5.8,5.2,4.5,4)
+ggplot(line_df, aes(t, value, colour = group, linetype = group)) +
+  geom_line(linewidth = 1.5) +
+  geom_point(aes(shape = group), size = 3.2) +
+  scale_colour_manual(values = c("#C24D44", "#3C7A89")) +
+  labs(x = "Năm thứ", y = "Sản lượng (TWh)",
+       colour = "Nguồn", linetype = "Nguồn", shape = "Nguồn",
+       title = "Ba kênh cùng phân biệt hai đường")
+```
+
+::: {.card-teal .small}
+**Mã hóa dư thừa** <span class="tiny muted">(redundant encoding)</span> — dùng nhiều kênh thị giác để mã hóa cùng một biến. Ở đây “nguồn điện” được mã hóa đồng thời bằng **màu, kiểu nét và hình dạng điểm**. Sự dư thừa này không làm hình rối thêm vì cả ba kênh nói cùng một điều; đổi lại, biểu đồ vẫn đọc được khi in đen trắng, khi chiếu qua máy chiếu bạc màu, và với người khiếm thị màu.
+:::
+
+## Kiểm tra bảng màu bằng thang xám (grayscale) {.tight}
+
+```{r}
+#| fig-height: 3.1
+#| fig-width: 5.5
+#| layout-ncol: 2
+pal_bright <- c("#4477AA", "#EE6677", "#228833")
+
+# Quy đổi đúng cách hue biến mất khi in đen trắng: chỉ giữ lại độ sáng cảm nhận
+to_grey <- function(hex) {
+  m <- grDevices::col2rgb(hex) / 255
+  lum <- 0.2126 * m[1, ] + 0.7152 * m[2, ] + 0.0722 * m[3, ]
+  grDevices::rgb(lum, lum, lum)
+}
+
+base_p <- ggplot(products, aes(product, revenue, fill = group)) +
+  geom_col(width = .68) +
+  labs(x = NULL, y = NULL) +
+  theme(legend.position = "bottom")
+
+base_p + scale_fill_manual(values = pal_bright) +
+  labs(title = "Bản màu — ba nhóm tách bạch")
+
+base_p + scale_fill_manual(values = to_grey(pal_bright)) +
+  labs(title = "Cùng biểu đồ, chỉ còn độ sáng")
+```
+
+::: {.card-orange .small}
+Ba hue rất khác nhau nhưng độ sáng cảm nhận gần như bằng nhau (**0,44 · 0,52 · 0,42**), nên khi in đen trắng chúng gần như biến thành một màu — toàn bộ phân nhóm biến mất. Cách chữa: cho các nhóm **độ sáng khác nhau rõ rệt**, hoặc thêm nhãn chữ, họa tiết nền, hình dạng mark, sắp xếp lại thứ tự, tách bảng con.
+:::
+
+## Độ tương phản chữ–nền theo WCAG 2.2
+
+::: columns
+::: {.column width="48%"}
+<div style="background:#F4E9D8;color:#D3B58C;padding:36px;border-radius:0;text-align:center;font-size:1.25em;font-weight:700">
+Tương phản thấp — 1,6:1
+</div>
+:::
+::: {.column width="48%"}
+<div style="background:#F4E9D8;color:#16324F;padding:36px;border-radius:0;text-align:center;font-size:1.25em;font-weight:700">
+Đọc được — 11,0:1
+</div>
+:::
+:::
+
+<br>
+
+::: {.card-blue .small}
+**Tỉ số tương phản** <span class="tiny muted">(contrast ratio)</span> so sánh độ sáng tương đối của chữ và của nền, chạy từ 1:1 (trùng màu, không đọc được) đến 21:1 (đen trên trắng). Tiêu chí *Contrast (Minimum)* của WCAG 2.2 yêu cầu tối thiểu **4,5:1 cho chữ thường** và **3:1 cho chữ lớn**. Ngưỡng này áp dụng được trực tiếp cho nhãn dữ liệu và chú thích đặt trên nền màu trong biểu đồ.
+:::
+
+<div class="source">W3C WCAG 2.2, Success Criterion 1.4.3.</div>
+
+## Thực hành nhanh 4.1 — vai trò của màu {.smaller .tight}
+
+<div class="question" style="margin-bottom:6px">Với mỗi tình huống, điền hai ô: **vai trò của màu** và **kênh màu chính**.</div>
+
+<span class="small">Vai trò chọn trong bốn nhóm: **danh tính** (phân biệt nhóm) · **thứ tự** (nhiều – ít) · **sai lệch** (quanh một mốc) · **dẫn chú ý** (làm nổi bật một phần).</span>
+
+| # | Tình huống | Vai trò của màu | Kênh màu chính |
+|:--|:---|:---|:---|
+| **Mẫu** | Tô xám cả bản đồ, trừ một tỉnh tô cam | **dẫn chú ý** | saturation + hue |
+| 1 | Tô một cột màu cam để nhấn sản phẩm vượt chỉ tiêu | | |
+| 2 | Heatmap doanh số dùng xanh nhạt → xanh đậm | | |
+| 3 | Scatter plot dùng 4 hue cho 4 phân khúc khách hàng | | |
+| 4 | Bản đồ sai lệch so với trung bình dùng xanh – trắng – đỏ | | |
+
+::: {.card-teal .small}
+Câu trả lời gồm **một từ chỉ vai trò** và **một câu giải thích vì sao kênh màu đó hợp với loại dữ liệu**.
+:::
+
+## Kiểm tra nhanh mục 4.1 {.smaller .tight}
+
+```{=html}
+<div class="quiz-container" data-correct="B" data-explanation="Chính xác! Nguyên tắc nền tảng của thiết kế trực quan có khả năng tiếp cận là: không đặt thông tin quan trọng lên riêng kênh màu. Kỹ thuật mã hóa dư thừa (redundant encoding) kết hợp màu sắc với hình dạng mark, nét vẽ, vị trí hoặc nhãn chữ trực tiếp giúp người mắc khuyết tật thị giác màu (CVD) hoặc khi in ấn thang độ xám (grayscale) vẫn giải mã được thông tin cốt lõi ngay cả khi mất hoàn toàn tín hiệu hue.">
+  <div class="quiz-badge">CÂU HỎI 01 / 03</div>
+  <div class="quiz-prompt">
+    Để biểu đồ vẫn đọc được với người khiếm thị màu đỏ – lục (khoảng <strong>8% nam giới</strong> và <strong>0,5% nữ giới</strong> gốc Âu; phổ biến nhất là <em>deuteranomaly</em> ~5–6% nam, còn <em>deuteranopia</em> và <em>protanopia</em> mỗi loại chỉ khoảng 1%), giải pháp nào sau đây là TỐT NHẤT?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Chỉ dùng đỏ và xanh lá thuần nhưng tăng độ sáng lên tối đa</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Áp dụng mã hóa kép: kết hợp màu với hình dạng, kiểu nét hoặc nhãn trực tiếp</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Chuyển toàn bộ biểu đồ sang ảnh đen trắng</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Thay đỏ bằng hồng cánh sen và xanh lá bằng lục lam, không kiểm tra lại tương phản</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 4.2 Các lược đồ màu cho từng loại dữ liệu
+
+## Ba họ palette cốt lõi
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue centered">
+<strong>QUALITATIVE</strong><br>
+<span class="small">bảng màu phân loại</span><br><br>
+Dữ liệu danh nghĩa<br><br>
+<span class="tiny muted">Ví dụ: 3 thành phố quan trắc</span>
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal centered">
+<strong>SEQUENTIAL</strong><br>
+<span class="small">bảng màu tuần tự</span><br><br>
+Dữ liệu có thứ tự / định lượng<br><br>
+<span class="tiny muted">Ví dụ: PM2.5 từ 12 đến 63 µg/m³</span>
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange centered">
+<strong>DIVERGING</strong><br>
+<span class="small">bảng màu phân kỳ</span><br><br>
+Sai lệch quanh một mốc<br><br>
+<span class="tiny muted">Ví dụ: dị thường nhiệt độ −0,9 → +1,8 °C</span>
+</div>
+:::
+:::
+
+::: {.card-blue .small}
+Ba họ này khác nhau ở **hình dạng của quỹ đạo độ sáng**: qualitative giữ độ sáng gần như không đổi và chỉ đổi hue; sequential cho độ sáng đi một chiều từ đầu đến cuối; diverging ghép hai nhánh sequential ngược chiều quanh một màu trung tính. Slide *“R: ba lựa chọn an toàn để bắt đầu”* ở cuối mục này đặt ba dải cạnh nhau để so sánh trực tiếp.
+:::
+
+<div class="source">ColorBrewer; Harrower & Brewer (2003); R `hcl.colors()` documentation.</div>
+
+## Qualitative palette và cân bằng trọng lượng thị giác
+
+```{r}
+#| fig-height: 3.0
+#| fig-width: 8.5
+#| out-width: "75%"
+qual <- grDevices::hcl.colors(6, "Dark 3")
+ggplot(products, aes(product, revenue, fill = product)) +
+  geom_col(width = .7) +
+  scale_fill_manual(values = qual) +
+  labs(x = NULL, y = "Doanh thu", title = "Dữ liệu danh nghĩa — sáu hue cùng độ sáng") +
+  theme(legend.position = "none")
+```
+
+::: {.card-teal .small}
+**Trọng lượng thị giác** <span class="tiny muted">(visual weight)</span> — mức độ một mark hút mắt so với các mark còn lại. Sáu màu trên được dựng trong HCL với **cùng luminance và cùng chroma**, chỉ khác hue, nên không cột nào tự nổi bật hơn cột nào. Nếu một hạng mục vô tình sáng hoặc rực hơn hẳn, người xem sẽ đọc nó như hạng mục quan trọng hơn — trong khi dữ liệu không hề nói điều đó. Chênh lệch về trọng lượng thị giác chỉ nên xuất hiện khi đó là chủ ý làm nổi bật.
+:::
+
+## Dùng nhầm sequential cho dữ liệu danh nghĩa {.tight}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 2.8
+#| fig-width: 6
+#| fig-cap: "Sequential — gợi một thứ hạng không có thật"
+ggplot(products, aes(product, revenue, fill = as.numeric(product))) +
+  geom_col() +
+  scale_fill_viridis_c() +
+  theme(legend.position = "none") + labs(x = NULL, y = NULL)
+```
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 2.8
+#| fig-width: 6
+#| fig-cap: "Qualitative — sáu nhóm ngang hàng"
+ggplot(products, aes(product, revenue, fill = product)) +
+  geom_col() +
+  scale_fill_manual(values = grDevices::hcl.colors(6, "Dark 3")) +
+  theme(legend.position = "none") + labs(x = NULL, y = NULL)
+```
+:::
+:::
+
+::: {.card-orange .small}
+Hình trái tô sáu sản phẩm bằng một dải tím → vàng theo đúng thứ tự A, B, C… Vì độ sáng tăng đều từ trái sang phải, mắt đọc ra thông điệp “F ở mức cao nhất, A ở mức thấp nhất” — trong khi **chiều cao cột lại nói ngược lại**: C cao nhất (132) còn D thấp nhất (84). Màu và chiều cao đang mâu thuẫn nhau ngay trên cùng một hình, và nguyên nhân chỉ là chọn sai họ bảng màu.
+:::
+
+## Sequential palette: luminance đi cùng độ lớn
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+seq_df <- data.frame(level = 1:9, value = seq(10, 90, by = 10))
+ggplot(seq_df, aes(level, 1, fill = value)) +
+  geom_tile(width = .95, height = .75) +
+  # Đặt nhãn NGOÀI ô: dải này có cả đầu rất sáng và đầu rất tối,
+  # nên không có màu chữ nào đọc được trên toàn dải.
+  geom_text(aes(label = value), y = .50, colour = "#1D2A27", fontface = "bold", size = 5) +
+  scale_fill_viridis_c(option = "C", direction = -1) +
+  coord_cartesian(ylim = c(.42, 1.45), clip = "off") +
+  theme_void() + theme(legend.position = "none")
+```
+
+::: {.card-teal .small}
+Chín ô trên mang giá trị 10 → 90 và độ sáng giảm đều theo chiều tăng của giá trị. Nhờ vậy người xem đọc được thứ hạng ngay cả khi che hết nhãn số. Điều kiện để một bảng màu tuần tự hoạt động không phải là “dùng một màu đẹp”, mà là **độ sáng cảm nhận biến thiên đơn điệu theo độ lớn** <span class="tiny muted">(magnitude)</span> — tăng dần hoặc giảm dần, không được lên xuống thất thường.
+:::
+
+## Sequential một hue và sequential nhiều hue
+
+::: columns
+::: {.column width="48%"}
+<div class="card-blue small">
+<strong>Một hue (single-hue)</strong><br><br>
+Chỉ đổi độ sáng trên cùng một sắc màu. Thứ tự đọc rất rõ, ngữ nghĩa đơn giản (“xanh đậm hơn = nhiều hơn”), phù hợp báo cáo và bảng theo dõi định kỳ.
+</div>
+<br>
+```{r}
+#| fig-height: 2.3
+#| fig-width: 6
+sw_single <- data.frame(x = 1:7, y = 1)
+ggplot(sw_single, aes(x, y, fill = factor(x))) + geom_tile() +
+  scale_fill_manual(values = hcl.colors(7, "Blues 3")) +
+  theme_void() + theme(legend.position = "none")
+```
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Nhiều hue (multi-hue)</strong><br><br>
+Đổi cả hue lẫn độ sáng, nhờ đó phân biệt được nhiều mức hơn trên cùng một dải. Đổi lại, phải kiểm tra kỹ để độ sáng vẫn biến thiên đơn điệu — viridis là ví dụ đạt yêu cầu này.
+</div>
+<br>
+```{r}
+#| fig-height: 2.3
+#| fig-width: 6
+ggplot(sw_single, aes(x, y, fill = factor(x))) + geom_tile() +
+  scale_fill_manual(values = hcl.colors(7, "Viridis")) +
+  theme_void() + theme(legend.position = "none")
+```
+:::
+:::
+
+## Thang màu liên tục và thang màu chia khoảng {.tight}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| fig-height: 2.6
+#| fig-width: 6
+ggplot(heat, aes(x, y, fill = z)) +
+  geom_tile() +
+  scale_fill_viridis_c(option = "D") +
+  coord_equal() +
+  labs(title = "Liên tục", x = NULL, y = NULL, fill = NULL) +
+  theme(axis.text = element_blank(), panel.grid = element_blank())
+```
+
+<div class="card-blue small">
+Đọc được biến thiên mượt và vị trí tương đối của từng ô trên toàn dải.
+</div>
+:::
+::: {.column width="48%"}
+```{r}
+#| fig-height: 2.6
+#| fig-width: 6
+ggplot(heat, aes(x, y, fill = z)) +
+  geom_tile() +
+  scale_fill_viridis_b(option = "D", breaks = c(5, 10, 15)) +
+  coord_equal() +
+  labs(title = "Chia khoảng (binned)", x = NULL, y = NULL, fill = NULL) +
+  theme(axis.text = element_blank(), panel.grid = element_blank())
+```
+
+<div class="card-teal small">
+Đọc được ranh giới giữa các mức diễn giải: thấp – vừa – cao – rất cao.
+</div>
+:::
+:::
+
+::: {.card-orange .small}
+Chia khoảng là một **phép biến đổi dữ liệu**, không phải lựa chọn thẩm mỹ: nó gộp mọi giá trị trong cùng một khoảng thành một màu và xóa mọi khác biệt bên trong khoảng đó. Vì vậy ngưỡng chia phải có căn cứ từ lĩnh vực chuyên môn — ví dụ các mốc AQI 50 / 100 / 150 của US EPA — chứ không phải chia đều cho tròn số.
+:::
+
+## Diverging palette và vai trò của điểm giữa
+
+```{r}
+#| fig-height: 3.0
+#| fig-width: 6.5
+#| out-width: "50%"
+ggplot(dev, aes(x, y, fill = z)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "#3B6FB6", mid = "#F7F7F7", high = "#B64A4A", midpoint = 0) +
+  coord_equal() +
+  labs(fill = "Sai lệch", title = "Âm ← 0 → Dương") +
+  theme(axis.title = element_blank(), axis.text = element_blank(), panel.grid = element_blank())
+```
+
+::: {.card-blue .small}
+**Điểm giữa** <span class="tiny muted">(midpoint)</span> — giá trị được gán màu trung tính, chia dải màu thành hai nhánh ngược chiều. Ở hình trên midpoint là 0: ô càng lam là càng âm, càng đỏ là càng dương, ô gần trắng là gần 0. Người xem đọc được **hai điều cùng lúc** từ một ô: lệch về phía nào (qua hue) và lệch bao nhiêu (qua độ đậm).
+:::
+
+<div class="source">ColorBrewer; colorspace diverging palettes.</div>
+
+## Bốn loại điểm giữa thường gặp
+
+<div class="question">Điểm tham chiếu nào có ý nghĩa với câu hỏi phân tích đang đặt ra?</div>
+
+::: columns
+::: {.column width="23%"}
+<div class="card-blue centered">
+<strong>0</strong><br><br>
+Lợi nhuận / tăng trưởng âm-dương
+</div>
+:::
+::: {.column width="23%"}
+<div class="card-teal centered">
+<strong>Chỉ tiêu</strong><br><br>
+Thấp hơn / vượt mức chỉ tiêu đã cam kết
+</div>
+:::
+::: {.column width="23%"}
+<div class="card-orange centered">
+<strong>Mốc gốc</strong> <span class="tiny muted">(baseline)</span><br><br>
+Chênh lệch so với kỳ gốc, ví dụ cùng kỳ năm trước
+</div>
+:::
+::: {.column width="23%"}
+<div class="card centered">
+<strong>Chuẩn chuyên ngành</strong><br><br>
+Giá trị có nghĩa trong lĩnh vực, ví dụ ngưỡng AQI 100
+</div>
+:::
+:::
+
+::: {.card-orange .small}
+Chọn midpoint là **đưa ra một khẳng định về ngữ nghĩa của dữ liệu**, chứ không phải chỉnh một tham số đồ họa. Đặt midpoint ở 0 nghĩa là tuyên bố “0 là mốc trung hòa, hai phía có ý nghĩa đối lập”. Nếu dữ liệu là nồng độ PM2.5 chạy từ 12 đến 63 µg/m³ thì không có giá trị nào đóng vai trò trung hòa, và mọi lựa chọn midpoint đều là bịa thêm một thông điệp mà dữ liệu không có.
+:::
+
+## Diverging palette dùng sai ngữ cảnh
+
+```{r}
+#| fig-height: 2.4
+#| fig-width: 5.5
+#| layout-ncol: 2
+lvl <- data.frame(x = 1:12, y = 1, value = seq(0, 100, length.out = 12))
+dv <- data.frame(x = 1:12, y = 1, value = seq(-22, 22, length.out = 12))
+
+ggplot(lvl, aes(x, y, fill = value)) +
+  geom_tile(width = .95, height = .8) +
+  scale_fill_gradient2(low = "#3B6FB6", mid = "white", high = "#B64A4A", midpoint = 50) +
+  labs(title = "Mức độ hoàn thành 0–100%", fill = NULL) +
+  theme_void() + theme(plot.title = element_text(face = "bold", size = 15))
+
+ggplot(dv, aes(x, y, fill = value)) +
+  geom_tile(width = .95, height = .8) +
+  scale_fill_gradient2(low = "#3B6FB6", mid = "white", high = "#B64A4A", midpoint = 0) +
+  labs(title = "Chênh lệch so với chỉ tiêu (%)", fill = NULL) +
+  theme_void() + theme(plot.title = element_text(face = "bold", size = 15))
+```
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red small">
+<strong>Không có mốc trung hòa thật</strong><br>
+Dữ liệu chạy đều từ 0 đến 100 và không có giá trị nào đặc biệt. Nhưng ô trắng ở giữa khiến người xem tin rằng 50 là ngưỡng chia “bên này / bên kia”, và mọi giá trị dưới 50 mang một sắc thái đối lập với giá trị trên 50.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Có mốc trung hòa thật</strong><br>
+Dữ liệu là chênh lệch so với chỉ tiêu, chạy từ −22% đến +22%. Ở đây 0 thật sự là mốc phân định: dưới 0 là chưa đạt, trên 0 là vượt. Màu trắng đặt đúng vào giá trị có ý nghĩa.
+</div>
+:::
+:::
+
+## Ngoài ba họ chính: cyclic palette
+
+```{r}
+#| fig-height: 2.8
+#| fig-width: 5
+#| out-width: "40%"
+cyc <- data.frame(angle = seq(0, 350, by = 10))
+cyc$x <- cos(cyc$angle*pi/180)
+cyc$y <- sin(cyc$angle*pi/180)
+ggplot(cyc, aes(x, y, colour = angle)) +
+  geom_point(size = 8) +
+  scale_colour_gradientn(
+    colours = grDevices::hcl(seq(0, 360, length.out = 13), c = 60, l = 70)
+  ) +
+  coord_equal() + theme_void() + theme(legend.position = "none")
+```
+
+::: {.card-blue}
+**Cyclic** hữu ích cho biến tuần hoàn như hướng gió, góc, pha hoặc giờ trong ngày — nơi đầu và cuối scale phải “gặp lại nhau”. Ở đây ta tự dựng bằng cách đi trọn một vòng hue trong HCL (0° → 360°) với chroma và luminance **giữ cố định**, nhờ đó hai đầu khớp nhau. Lưu ý base R chưa có họ cyclic chuẩn: các tên trong `hcl.pals()` như `"Dynamic"` là **qualitative**, không dùng thay được.
+:::
+
+## Semantic colors: dữ liệu có “ngôn ngữ màu” riêng
+
+::: columns
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Quy ước có thể tận dụng được</strong><br><br>
+• đỏ – lam cho nóng – lạnh<br>
+• đỏ – lục cho lỗ – lãi<br>
+• vàng – cam – đỏ cho các mức cảnh báo<br>
+• bộ màu nhận diện quen thuộc của tổ chức
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-orange small">
+<strong>Nhưng quy ước không phổ quát</strong><br><br>
+Trên sàn chứng khoán Việt Nam, Trung Quốc và Đài Loan, <strong>đỏ là tăng giá</strong> còn lục là giảm — ngược hẳn quy ước ở thị trường Âu – Mỹ. Cùng một biểu đồ, hai nhóm người xem đọc ra hai kết luận trái ngược. Ý nghĩa màu phụ thuộc văn hóa, lĩnh vực chuyên môn, nền hiển thị và quy ước nội bộ của tổ chức.
+</div>
+:::
+:::
+
+## Khiếm thị màu và lựa chọn bảng màu an toàn {.tight}
+
+::: {.card-blue .small}
+**Khiếm thị màu** <span class="tiny muted">(color-vision deficiency, CVD)</span>: một loại tế bào nón hoạt động lệch hoặc không hoạt động, khiến một số cặp màu gần như trùng nhau. Phổ biến nhất là khiếm thị **đỏ–lục**: khoảng **8% nam giới**, **0,5% nữ giới** gốc Âu.
+:::
+
+```{r}
+#| fig-height: 2.15
+#| fig-width: 11
+# Mô phỏng deuteranopia (khiếm thị đỏ–lục) bằng colorspace::deutan()
+cvd_pals <- list(
+  "Đỏ – lục\n(nên tránh)" = grDevices::hcl.colors(7, "RdYlGn"),
+  "Okabe–Ito\n(danh nghĩa)" = grDevices::palette.colors(8, "Okabe-Ito")[2:8],
+  "Viridis\n(tuần tự)" = grDevices::hcl.colors(7, "Viridis"),
+  "Lam – đỏ\n(phân kỳ)" = grDevices::hcl.colors(7, "Blue-Red 3")
+)
+cvd_df <- do.call(rbind, lapply(seq_along(cvd_pals), function(k) {
+  cols <- unname(cvd_pals[[k]])
+  rbind(
+    data.frame(pal = names(cvd_pals)[k], x = 1:7, fill = cols, view = "Mắt thường"),
+    data.frame(pal = names(cvd_pals)[k], x = 1:7, fill = colorspace::deutan(cols),
+               view = "Người khiếm thị đỏ–lục thấy")
+  )
+}))
+cvd_df$pal <- factor(cvd_df$pal, levels = rev(names(cvd_pals)))
+cvd_df$view <- factor(cvd_df$view, levels = c("Mắt thường", "Người khiếm thị đỏ–lục thấy"))
+ggplot(cvd_df, aes(x, pal, fill = fill)) +
+  geom_tile(width = .94, height = .78) +
+  facet_wrap(~view) +
+  scale_fill_identity() +
+  labs(x = NULL, y = NULL) +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank(),
+        axis.text.y = element_text(size = 11, face = "bold", colour = "#1D2A27"),
+        strip.text = element_text(size = 12, face = "bold"))
+```
+
+::: columns
+::: column
+<div class="card-teal small" style="margin-top:0;">
+**Nên dùng:** **danh nghĩa** → Okabe–Ito; **tuần tự** → viridis, cividis; **phân kỳ** → lam – đỏ, tím – cam. Vẫn nên thêm nhãn hoặc hình dạng <span class="tiny muted">(mã hóa dư thừa, mục 4.1)</span>.
+</div>
+:::
+::: column
+<div class="card-red small" style="margin-top:0;">
+**Nên tránh:** cặp **đỏ – lục** (kể cả bảng RdYlGn quen thuộc) và bảng cầu vồng — hàng trên cùng cho thấy hai đầu đỏ và lục gần như trùng nhau.
+</div>
+:::
+:::
+
+<div class="tiny muted">Trong R: `palette.colors(8, "Okabe-Ito")` · `scale_*_viridis_c()` (cividis: `option = "E"`) · `hcl.colors(n, "Blue-Red 3")`.</div>
+
+<div class="source">Okabe & Ito (2008); Nuñez, Anderton & Renslow (2018); W3C WCAG 2.2 — Use of Color.</div>
+
+## Bảng màu viridis: đặc tính và giới hạn
+
+```{r}
+#| fig-height: 1.1
+#| fig-width: 11
+vd <- data.frame(x = seq(0, 1, length.out = 64), y = 1)
+ggplot(vd, aes(x, y, fill = x)) +
+  geom_tile() +
+  scale_fill_viridis_c() +
+  theme_void() + theme(legend.position = "none")
+```
+
+::: columns
+::: {.column width="49%"}
+<div class="card-teal small">
+<strong>Đặc tính</strong>
+
+1. **Độ sáng tăng đơn điệu** — đọc được thứ tự cả khi in đen trắng.
+2. **Đều nhận thức** — hai bước bằng nhau trên thang trông cách nhau bằng nhau.
+3. **Đi theo trục lam → vàng**, tránh trục đỏ–lục — người khiếm thị đỏ–lục vẫn đọc được.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-orange small">
+<strong>Giới hạn</strong>
+
+- Là bảng **sequential**: không dùng cho dữ liệu **danh nghĩa** hay **diverging**.
+- **Không** giải quyết khiếm thị lam–vàng <span class="tiny muted">(tritanopia — hiếm hơn nhiều)</span>.
+</div>
+:::
+:::
+
+<div class="small muted">Trong ggplot2 có sẵn, không cần cài gói: `scale_*_viridis_c()` cho biến liên tục, `scale_*_viridis_d()` cho biến rời rạc.</div>
+
+## Bốn kiểm tra cho một bảng màu
+
+<div class="flow">
+  <div class="node">1 — NGỮ NGHĨA<br><span class="tiny muted">đúng họ với loại dữ liệu?</span></div><div class="arrow">→</div>
+  <div class="node">2 — THỨ TỰ<br><span class="tiny muted">độ sáng có đơn điệu?</span></div><div class="arrow">→</div>
+  <div class="node">3 — TIẾP CẬN<br><span class="tiny muted">khiếm thị màu / thang xám?</span></div><div class="arrow">→</div>
+  <div class="node">4 — BỐI CẢNH<br><span class="tiny muted">nền / máy chiếu / bản in?</span></div>
+</div>
+
+<br>
+
+::: {.card-blue .small}
+Bốn bước theo đúng thứ tự này: sai bước 1 thì mọi tinh chỉnh ở các bước sau đều vô nghĩa, vì bảng màu đang nói sai về bản chất dữ liệu. Mục 4.4 sẽ đối chiếu mười lỗi thường gặp với đúng bốn bước kiểm tra này.
+:::
+
+## R: ba lựa chọn an toàn để bắt đầu
+
+```{r}
+#| fig-height: 3.0
+#| fig-width: 10
+#| out-width: "80%"
+palettes <- rbind(
+  data.frame(type="Qualitative", i=1:6, col=hcl.colors(6,"Dark 3")),
+  data.frame(type="Sequential", i=1:6, col=hcl.colors(6,"Blues 3")),
+  data.frame(type="Diverging", i=1:6, col=hcl.colors(6,"Blue-Red 3"))
+)
+ggplot(palettes, aes(i, type, fill = col)) +
+  geom_tile(width=.92,height=.72) +
+  scale_fill_identity() +
+  labs(x=NULL,y=NULL,title="Base R: hcl.colors()") +
+  theme(panel.grid=element_blank(),axis.text.x=element_blank(),axis.ticks=element_blank())
+```
+
+<div class="source">R grDevices: `hcl.colors()`; ggplot2: Brewer and viridis scales.</div>
+
+## Thực hành nhanh 4.2 — chọn đúng họ bảng màu {.smaller}
+
+| Dữ liệu | Câu hỏi phân tích | Họ bảng màu | Lý do (1 câu) |
+|:---|:---|:---|:---|
+| **Mẫu** · 3 thành phố quan trắc | Thành phố nào ô nhiễm hơn? | **Qualitative** | Tên thành phố không có thứ tự tự nhiên, nên cần hue để phân biệt mà không gợi nhiều – ít. |
+| 5 ngành hàng | So sánh giữa các nhóm | | |
+| Mức rủi ro 0–100 | Thấp → cao | | |
+| Sai lệch nhiệt độ so với chuẩn | Âm / bằng chuẩn / dương | | |
+| Giờ trong ngày 0–24 | Quy luật lặp theo chu kỳ | | |
+
+::: {.card-orange .small}
+Câu trả lời phải có **cả hai cột cuối**. Chỉ nêu tên họ bảng màu là chưa đủ: phần được chấm là lập luận nối từ **loại dữ liệu** sang **kênh màu tương ứng**, đúng như hàng Mẫu.
+:::
+
+## Kiểm tra nhanh mục 4.2 {.smaller}
+
+```{=html}
+<div class="quiz-container" data-correct="C" data-explanation="Hoàn toàn chính xác! Lược đồ Diverging (phân kỳ) được thiết kế đặc thù cho dữ liệu có một điểm tham chiếu trung tâm mang ý nghĩa nghiệp vụ (meaningful midpoint) như 0, điểm hòa vốn hoặc trung bình chuẩn. Nó làm nổi bật cả độ lớn (magnitude) lẫn chiều hướng sai lệch (direction of deviation) ở hai phía đối cực với màu trung tính ở giữa.">
+  <div class="quiz-badge">CÂU HỎI 02 / 03</div>
+  <div class="quiz-prompt">
+    Bạn cần trực quan hóa dữ liệu "Tỷ lệ tăng trưởng doanh số so với cùng kỳ năm trước" (có giá trị âm, 0%, và dương). Lược đồ màu nào là chuẩn xác nhất về mặt nhận thức thị giác?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Lược đồ Qualitative (phân loại) gồm 5 màu rực rỡ ngẫu nhiên</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">Lược đồ Sequential (đơn hướng) chuyển sắc liên tục từ xanh nhạt đến xanh đậm</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">Lược đồ Diverging (phân kỳ hai cực) với màu trung tính (trắng/xám nhạt) tại mốc 0% và hai cực màu đối lập (ví dụ: xanh dương cho tăng trưởng dương, đỏ/cam cho tăng trưởng âm)</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Lược đồ Cyclic (tuần hoàn) biến thiên xoay vòng theo chu kỳ góc 360 độ</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 4.3 Tùy chỉnh màu sắc với hệ màu HSL
+
+## HSL: ba tham số mô tả một màu
+
+<div class="flow">
+  <div class="node">HUE<br><span class="tiny muted">0–360°</span></div>
+  <div class="arrow">+</div>
+  <div class="node">SATURATION<br><span class="tiny muted">0–100%</span></div>
+  <div class="arrow">+</div>
+  <div class="node">LIGHTNESS<br><span class="tiny muted">0–100%</span></div>
+  <div class="arrow">→</div>
+  <div class="node">MÀU</div>
+</div>
+
+<br>
+
+::: {.card-blue .small}
+Ưu điểm của HSL nằm ở chỗ ba tham số ứng đúng với ba thao tác mà người thiết kế thường cần: **xoay hue** để đổi sắc màu, **giảm saturation** để làm dịu, **tăng hoặc giảm lightness** để tạo bản nhạt và bản đậm của cùng một màu. Cả ba đều thay đổi một con số duy nhất và giữ nguyên hai con số còn lại — điều mà RGB không làm được.
+:::
+
+<div class="source">W3C CSS Color Module Level 4.</div>
+
+## Hue là một góc trên vòng màu
+
+```{r}
+#| fig-height: 2.8
+#| fig-width: 5
+#| out-width: "40%"
+wheel <- data.frame(h = seq(0, 359, by = 3))
+wheel$x <- cos(wheel$h*pi/180)
+wheel$y <- sin(wheel$h*pi/180)
+wheel$col <- hsl_to_hex(wheel$h, 1, .5)
+ggplot(wheel, aes(x, y, colour = col)) +
+  geom_point(size = 7) +
+  scale_colour_identity() +
+  coord_equal() + theme_void()
+```
+
+::: {.card-blue .small}
+Hue là một **tọa độ góc**: 0° đỏ, 120° lục, 240° lam, và 360° quay về đúng 0°. Đi một vòng trọn vẹn thì màu trở lại điểm xuất phát — tính chất này là cơ sở của bảng màu tuần hoàn đã nói ở mục 4.2. Thay đổi hue làm đổi **màu đó là màu gì**, nhưng không làm nó trông nhiều hơn hay ít hơn.
+:::
+
+## Cùng hue, thay đổi saturation
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+s <- seq(0,1,length.out=9)
+d <- data.frame(i=1:9,s=s,col=hsl_to_hex(205,s,.50))
+ggplot(d,aes(i,1,fill=col))+geom_tile(width=.94,height=.75)+
+  geom_text(aes(label=paste0(round(s*100),"%")),colour="white",fontface="bold",size=4.8)+
+  scale_fill_identity()+theme_void()
+```
+
+::: {.card-teal .small}
+Cả chín ô đều là hue 205° với lightness 50%, chỉ khác saturation. Giảm saturation là cách đưa một phần nội dung **về vai trò nền** mà vẫn giữ nó trong cùng một họ màu — hữu ích khi cần làm mờ bối cảnh để một mark khác nổi lên, thay vì tô toàn bộ bối cảnh bằng màu xám trung tính không còn liên hệ gì với màu chính.
+:::
+
+## Cùng hue, thay đổi lightness
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+l <- seq(.18,.86,length.out=9)
+d <- data.frame(i=1:9,l=l,col=hsl_to_hex(205,.70,l))
+ggplot(d,aes(i,1,fill=col))+geom_tile(width=.94,height=.75)+
+  geom_text(aes(label=paste0(round(l*100),"%")),colour=ifelse(l<.55,"white",navy),fontface="bold",size=4.8)+
+  scale_fill_identity()+theme_void()
+```
+
+::: {.card-teal .small}
+Dải này đọc ra thứ tự rõ hơn hẳn dải saturation ở slide trước, vì độ sáng là kênh mạnh nhất để truyền thứ tự. Nhưng thứ tự đó **không đều**: bước từ 18% lên 26% và bước từ 78% lên 86% cùng cách nhau 8 điểm trên giấy, mà mắt không thấy hai bước ấy bằng nhau. Đây chính là giới hạn khiến HSL chưa đủ cho bảng màu định lượng.
+:::
+
+## Ba thao tác HSL thường dùng
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue small">
+<strong>1. Làm nổi bật</strong><br><br>
+Tăng saturation hoặc đổi hue cho riêng mark cần chú ý, giữ nguyên các mark còn lại.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal small">
+<strong>2. Làm dịu bối cảnh</strong><br><br>
+Giảm saturation kèm tăng lightness để phần nền lùi lại phía sau.
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange small">
+<strong>3. Tạo họ màu</strong><br><br>
+Giữ nguyên hue, chỉ đổi lightness để có bản nhạt và bản đậm <span class="tiny muted">(tints / shades)</span> của cùng một màu.
+</div>
+:::
+:::
+
+## Ví dụ: làm nổi bật ở cường độ vừa phải
+
+```{r}
+#| fig-height: 3.0
+#| fig-width: 8.5
+#| out-width: "75%"
+base_col <- hsl_to_hex(205,.25,.72)
+focus_col <- hsl_to_hex(28,.80,.52)
+d <- products
+d$col <- ifelse(d$product=="C",focus_col,base_col)
+ggplot(d,aes(product,revenue,fill=col))+
+  geom_col(width=.68)+scale_fill_identity()+
+  labs(x=NULL,y="Doanh thu",title="Ba tham số HSL cùng phục vụ một thứ bậc thị giác")
+```
+
+::: {.card-teal .small}
+Cột C dùng hue 28° với saturation 80% và lightness 52%; năm cột còn lại dùng hue 205° với saturation 25% và lightness 72%. Cả **ba tham số** cùng chênh lệch về một hướng, nên C nổi lên rõ mà không cần màu chói. So sánh với hình phải của slide *“Màu sắc và cơ chế dẫn dắt sự chú ý”*: ở đó sáu cột đều rực nên không cột nào nổi; ở đây độ nổi bật đến từ **chênh lệch giữa C và phần còn lại**, không đến từ cường độ tuyệt đối của màu.
+:::
+
+## Điểm mù của HSL và lý do chuyển sang HCL
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red small">
+<strong>HSL</strong><br><br>
+Dễ hiểu, dễ chỉnh bằng tay, phổ biến trong CSS và công cụ thiết kế giao diện.<br><br>
+Nhưng “L = 50%” không bảo đảm mọi hue có cùng độ sáng cảm nhận — đúng như dải sáu ô ở mục 4.1 đã cho thấy.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>HCL</strong><br><br>
+Hue – Chroma – Luminance được dựng trên không gian màu CIELUV, tức là **đã hiệu chỉnh theo cảm nhận của mắt**.<br><br>
+Nhờ vậy, giữ cố định L trong HCL thì các màu thật sự trông sáng ngang nhau — điều kiện cần để dựng bảng màu cho dữ liệu thống kê.
+</div>
+:::
+:::
+
+<div class="source">Zeileis, Hornik & Murrell (2009); R grDevices HCL documentation.</div>
+
+## Từ HSL sang HCL: câu hỏi thiết kế thay đổi
+
+<div class="flow">
+  <div class="node">HSL<br><span class="tiny muted">“cần một màu sáng hơn”</span></div>
+  <div class="arrow">→</div>
+  <div class="node">HCL<br><span class="tiny muted">“cần luminance tăng đều”</span></div>
+  <div class="arrow">→</div>
+  <div class="node">BIỂU ĐỒ<br><span class="tiny muted">thứ tự đọc được đáng tin hơn</span></div>
+</div>
+
+<br>
+
+::: {.card-blue .small}
+Khác biệt không nằm ở chỗ hệ nào “tốt hơn”, mà ở chỗ mỗi hệ trả lời được câu hỏi nào. HSL trả lời câu hỏi thao tác: *chỉnh tham số nào để ra màu mong muốn.* HCL trả lời câu hỏi mã hóa: *dãy màu này có truyền đúng thứ tự của dữ liệu không.* Ba slide tiếp theo dựng ba bảng màu chuẩn bằng cách đặt đúng câu hỏi thứ hai.
+:::
+
+## Công thức HCL 1 — bảng màu qualitative {.advanced}
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+h <- seq(20, 320, length.out = 6)
+qual_hcl <- grDevices::hcl(h, c = 55, l = 65)
+d <- data.frame(i=1:6,col=qual_hcl,label=paste0("H",round(h)))
+ggplot(d,aes(i,1,fill=col))+geom_tile(width=.92,height=.72)+
+  geom_text(aes(label=label),colour="white",fontface="bold",size=5)+
+  scale_fill_identity()+theme_void()
+```
+
+::: {.card-blue .small}
+Công thức: **thay đổi hue, giữ nguyên chroma và luminance**. Sáu màu trên đều có `c = 55`, `l = 65`, chỉ khác góc hue — nên chúng phân biệt được với nhau mà không màu nào nặng hơn màu nào. Đây là cách dựng bảng màu qualitative từ đầu khi các bảng có sẵn không đủ số nhóm cần dùng.
+:::
+
+## Công thức HCL 2 — bảng màu sequential {.advanced}
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+seq_hcl <- grDevices::hcl.colors(8, "Teal")
+d <- data.frame(i=1:8,col=seq_hcl)
+ggplot(d,aes(i,1,fill=col))+geom_tile(width=.94,height=.72)+
+  scale_fill_identity()+theme_void()
+```
+
+::: {.card-blue .small}
+Công thức ngược lại với bảng qualitative: **giữ hue trong một họ hẹp, cho luminance và chroma biến thiên đơn điệu từ đầu đến cuối dải**. Vì luminance chỉ đi một chiều, thứ tự của tám mức vẫn đọc được khi in đen trắng — điều mà một dải tám hue khác nhau không làm được.
+:::
+
+## Công thức HCL 3 — bảng màu diverging {.advanced}
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+div_hcl <- grDevices::hcl.colors(9, "Blue-Red 3")
+d <- data.frame(i=1:9,col=div_hcl)
+ggplot(d,aes(i,1,fill=col))+geom_tile(width=.94,height=.72)+
+  scale_fill_identity()+theme_void()
+```
+
+::: {.card-blue .small}
+Bảng diverging là **hai nhánh sequential ghép lưng nhau**: mỗi nhánh giữ một hue riêng và có luminance đi một chiều, gặp nhau ở một màu trung tính sáng nhất nằm chính giữa. Vì vậy dựng bảng diverging luôn phải trả lời trước câu hỏi *giá trị nào nằm ở ô giữa* — đúng vấn đề đã bàn ở mục 4.2.
+:::
+
+## HCL palettes có sẵn trong base R {.advanced .tight}
+
+```{r}
+#| eval: false
+#| echo: true
+# Qualitative
+hcl.colors(6, "Dark 3")
+
+# Sequential
+hcl.colors(7, "Blues 3")
+
+# Diverging
+hcl.colors(9, "Blue-Red 3")
+
+# Danh sách palette
+hcl.pals()
+```
+
+::: {.card-teal .small}
+Nhờ vậy phần thực hành Chương 4 không cần cài thêm gói nào. Gói **colorspace** cung cấp thêm công cụ dựng bảng màu và mô phỏng cách người khiếm thị màu nhìn biểu đồ.
+:::
+
+<div class="source">R grDevices documentation; colorspace documentation.</div>
+
+## Trong ggplot2, bảng màu là một scale {.tight}
+
+```{r}
+#| eval: false
+#| echo: true
+# Dữ liệu danh nghĩa
+p + scale_colour_brewer(type = "qual", palette = "Dark2")
+
+# Dữ liệu liên tục, tuần tự
+p + scale_fill_viridis_c(option = "C")
+
+# Dữ liệu phân kỳ quanh một mốc
+p + scale_fill_gradient2(
+  low = "#3B6FB6", mid = "white", high = "#B64A4A",
+  midpoint = 0
+)
+```
+
+::: {.card-blue .small}
+Trong Grammar of Graphics, **scale** là hàm ánh xạ giá trị dữ liệu sang giá trị nhìn thấy được — nên các lệnh trên cùng họ với `scale_y_continuous()`: chọn bảng màu là chọn một quy tắc mã hóa, không phải bước trang trí sau cùng.
+:::
+
+## Thực hành nhanh 4.3 — dựng một bộ bốn màu {.smaller}
+
+<div class="question">Xây dựng bốn màu cho một bảng theo dõi số liệu, ghi rõ ba tham số HSL của từng màu.</div>
+
+| Vai trò | Dùng ở đâu | HSL | Mẫu |
+|:---|:---|:---|:---|
+| **Màu chủ đạo** | mark chính của biểu đồ | `H 205° · S 62% · L 42%` | đã điền sẵn |
+| **Màu làm nền** | mark bối cảnh, phần không bàn tới | | |
+| **Màu nhấn** | phần cần người xem chú ý | | |
+| **Nền nhạt** | nền của thẻ nội dung và chú thích | | |
+
+::: {.card-orange .small}
+Cách làm: xuất phát từ màu chủ đạo, ba màu còn lại tạo ra bằng cách **đổi saturation và lightness trên cùng hue** (trừ màu nhấn, có thể đổi hue). Sau đó kiểm tra ba điều: chữ đặt trên nền nhạt có đạt 4,5:1 không, màu nhấn có nổi hơn màu chủ đạo không, và bốn màu có còn phân biệt được khi chuyển sang thang xám không.
+:::
+
+## Kiểm tra nhanh mục 4.3 {.smaller}
+
+```{=html}
+<div class="quiz-container" data-correct="D" data-explanation="Chính xác! Đây là điểm mù cốt lõi của HSL: tham số L (Lightness) là một đại lượng THUẦN TOÁN HỌC, tính từ giá trị lớn nhất và nhỏ nhất của ba kênh RGB, chứ không phải độ sáng mà mắt cảm nhận. Vì vậy hai màu cùng L = 50% có thể trông sáng khác nhau rất rõ: ô vàng (hue 60) trông sáng chói, còn ô lam (hue 240) trông tối hẳn — đúng như slide 'Sai lệch giữa HSL Lightness và độ sáng cảm nhận' ở mục 4.1 đã minh họa. Hệ quả thực hành: nếu bạn dựng một bảng màu tuần tự bằng cách giữ nguyên L và chỉ đổi hue, thứ tự dữ liệu sẽ KHÔNG đọc được, vì kênh thực sự truyền thứ tự là độ sáng cảm nhận. Đó là lý do HCL (hoặc CIELAB) tồn tại: L trong HCL được hiệu chỉnh theo cảm nhận. Lưu ý HSL vẫn rất hữu ích để THAO TÁC màu (tạo tints/shades, làm dịu một màu) — chỉ đừng dùng nó để đảm bảo tính đều nhận thức.">
+  <div class="quiz-badge">CÂU HỎI 03 / 03</div>
+  <div class="quiz-prompt">
+    HSL rất tiện để thao tác màu, nhưng nó có một điểm mù nghiêm trọng. Điểm mù đó là gì?
+  </div>
+  <div class="quiz-options">
+    <button class="quiz-option" data-opt="A">
+      <span class="quiz-opt-letter">A</span>
+      <span class="quiz-opt-text">Hue trong HSL chỉ nhận giá trị 0–100 nên không đủ để biểu diễn hết vòng màu</span>
+    </button>
+    <button class="quiz-option" data-opt="B">
+      <span class="quiz-opt-letter">B</span>
+      <span class="quiz-opt-text">HSL không có khái niệm độ rực, nên muốn làm dịu một màu thì buộc phải chuyển sang RGB</span>
+    </button>
+    <button class="quiz-option" data-opt="C">
+      <span class="quiz-opt-letter">C</span>
+      <span class="quiz-opt-text">HSL không dùng được trong CSS và ggplot2, nên phải quy đổi thủ công sang mã HEX</span>
+    </button>
+    <button class="quiz-option" data-opt="D">
+      <span class="quiz-opt-letter">D</span>
+      <span class="quiz-opt-text">Tham số L là công thức toán trên RGB, không phải độ sáng cảm nhận — hai màu cùng L có thể trông sáng khác nhau hẳn</span>
+    </button>
+  </div>
+  <div class="quiz-feedback"></div>
+</div>
+```
+
+# 4.4 Các sai lầm khi sử dụng màu sắc
+
+## Sai lầm 1 — Dùng rainbow cho dữ liệu có thứ tự
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red small">
+<strong>Bảng màu cầu vồng</strong> <span class="tiny muted">(rainbow / jet)</span><br><br>
+Hue chạy liên tục quanh vòng màu, nhưng độ sáng cảm nhận **lên xuống thất thường**: vàng sáng chói nằm giữa dải, lam và đỏ tối hơn nằm hai đầu. Hệ quả là dải màu tạo ra ranh giới không có trong dữ liệu, đồng thời làm phẳng những chênh lệch thật nằm trong vùng có độ sáng gần nhau.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Bảng màu tuần tự định hướng tri giác</strong><br><br>
+Độ sáng đi một chiều từ đầu đến cuối dải và các bước bằng nhau về số thì cũng trông cách nhau bằng nhau. Nhờ đó dải màu truyền đúng độ lớn của dữ liệu, không thêm và không bớt ranh giới nào.
+</div>
+:::
+:::
+
+<div class="source">Crameri et al. (2020); R grDevices documentation; ggplot2 continuous colour guidance.</div>
+
+## Rainbow tạo biên giả trên một dải tăng đều
+
+```{r}
+#| fig-height: 1.6
+#| fig-width: 11
+grad <- data.frame(x=1:200,y=1,z=1:200)
+ggplot(grad,aes(x,y,fill=z))+
+  geom_tile()+
+  scale_fill_gradientn(colours=rainbow(100))+
+  theme_void()+theme(legend.position="none")
+```
+
+<div class="question centered">Dải trên mã hóa dãy số 1 → 200 tăng đều từng bước một. Vì sao mắt vẫn thấy nó chia thành nhiều vùng?</div>
+
+::: {.fragment .card-red .small}
+Vì hệ thị giác nhạy với hue **không đều nhau**. Có những quãng bước sóng mà một thay đổi nhỏ của hue đã bị đọc thành “đổi màu” — rõ nhất ở chỗ chuyển sang vàng và chỗ chuyển sang lục lam. Người xem đọc những chỗ đó thành ranh giới giữa hai nhóm, trong khi dữ liệu ở đó không có gì khác biệt so với phần còn lại. Ngược lại, hai đầu dải đỏ và tím lại quá gần nhau về cảm nhận, khiến giá trị thấp nhất và cao nhất dễ bị nhầm với nhau.
+:::
+
+## Sai lầm 2 — Quá nhiều hạng mục trên một bảng màu
+
+::: {.card-orange .small}
+Slide *“Một giới hạn thực tế: phân biệt quá nhiều hue”* ở mục 4.1 đã cho thấy biểu đồ 14 hạng mục. Điểm cần nhấn ở đây: đó không phải lỗi của bảng màu mà là **lỗi của cách phân nhóm dữ liệu**, nên đổi sang bảng màu khác không giải quyết được gì.
+:::
+
+::: columns
+::: {.column width="48%"}
+<div class="card-red small">
+<strong>12–20 hue kèm chú giải</strong><br><br>
+Mỗi mark đều buộc người xem dóng màu sang chú giải rồi quay lại. Với 14 hạng mục, các hue liền kề chỉ cách nhau khoảng 25° nên rất dễ nhầm, và chi phí dóng lặp lại ở từng lần đọc.
+</div>
+:::
+::: {.column width="48%"}
+<div class="card-teal small">
+<strong>Giảm độ phức tạp trước, chọn màu sau</strong><br><br>
+Gộp các hạng mục nhỏ thành nhóm “khác”, tách thành nhiều bảng con, dán nhãn trực tiếp lên mark, hoặc chỉ tô màu vài hạng mục đang bàn tới và để phần còn lại màu xám.
+</div>
+:::
+:::
+
+## Sai lầm 3 — Lệ thuộc vào cặp đỏ–lục
+
+```{r}
+#| fig-height: 3.0
+#| fig-width: 8.5
+#| out-width: "75%"
+# Mỗi chỉ tiêu có mức mục tiêu riêng, nên "đạt" không suy ra được từ giá trị.
+status <- data.frame(
+  item = paste0("Chỉ tiêu ", 1:8),
+  value = c(78, 85, 91, 67, 88, 94, 72, 81),
+  ok = c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, TRUE)
+)
+ggplot(status,aes(reorder(item,value),value,fill=ok))+
+  geom_col()+coord_flip()+
+  scale_fill_manual(values=c("#C74440","#3D9B59"),labels=c("Chưa đạt","Đạt"))+
+  labs(x=NULL,y=NULL,fill=NULL,title="Màu đang mang gần như toàn bộ ngữ nghĩa")
+```
+
+::: {.card-orange .small}
+Mỗi chỉ tiêu có mức mục tiêu riêng, nên trạng thái “đạt / chưa đạt” **không suy ra được từ chiều dài cột**: chỉ tiêu 78 đã đạt trong khi chỉ tiêu 94 vẫn chưa. Toàn bộ thông tin đó chỉ nằm ở màu — mà với người có deuteranomaly, hai màu này gần như trùng nhau và biểu đồ mất hẳn thông điệp. Cách sửa là **thêm một kênh nữa**: nhãn trực tiếp, ký hiệu ✓/✗, chú thích, hoặc tách hai nhóm thành hai bảng con — chứ không phải đi tìm cặp đỏ–lục khác biệt hơn.
+:::
+
+## Sai lầm 4 — Độ sáng không đơn điệu
+
+```{r}
+#| fig-height: 2.8
+#| fig-width: 10
+#| out-width: "85%"
+lum_of <- function(cols) {
+  m <- grDevices::col2rgb(cols) / 255
+  0.2126 * m[1, ] + 0.7152 * m[2, ] + 0.0722 * m[3, ]
+}
+
+n <- 40
+bad_cols <- grDevices::rainbow(n)
+good_cols <- grDevices::hcl.colors(n, "Viridis")
+
+curve_df <- rbind(
+  data.frame(i = 1:n, lum = lum_of(bad_cols), pal = "Rainbow — độ sáng lên xuống"),
+  data.frame(i = 1:n, lum = lum_of(good_cols), pal = "Viridis — độ sáng đơn điệu")
+)
+
+ggplot(curve_df, aes(i, lum)) +
+  geom_line(linewidth = 1.2, colour = navy) +
+  facet_wrap(~pal) +
+  labs(x = "Vị trí trên dải màu", y = "Độ sáng cảm nhận") +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+::: {.card-red .small}
+Bên trái, độ sáng của dải cầu vồng có nhiều điểm cực đại và cực tiểu cục bộ. Hệ quả: hai giá trị dữ liệu **rất khác nhau** vẫn có thể rơi vào hai màu sáng ngang nhau, nên mắt đọc chúng như tương đương; ngược lại, hai giá trị **liền kề** nằm ở sườn dốc lại trông chênh lệch hẳn. Bên phải, độ sáng đi một chiều nên thứ tự cảm nhận luôn khớp với thứ tự dữ liệu. Đây là điều kiện tối thiểu mà một bảng màu tuần tự phải đạt.
+:::
+
+## Sai lầm 5 — Chọn điểm giữa tùy tiện
+
+```{r}
+#| fig-height: 1.8
+#| fig-width: 10
+v <- data.frame(x=1:10,y=1,value=seq(10,100,by=10))
+ggplot(v,aes(x,y,fill=value))+geom_tile()+
+  scale_fill_gradient2(low="#3B6FB6",mid="white",high="#B64A4A",midpoint=50)+
+  theme_void()+labs(title="Giá trị 50 vô tình trở thành một mốc trung hòa")
+```
+
+::: {.card-red .small}
+Dữ liệu ở đây chỉ là dãy 10, 20, … 100 và không có giá trị nào đóng vai trò mốc. Nhưng ô trắng đặt ở giữa khiến người xem đọc ra hai nhóm đối lập: “nhóm lam dưới mức chuẩn” và “nhóm đỏ trên mức chuẩn”. Bảng màu đang **thêm một thông điệp mà dữ liệu không hề có** — và người xem không có cách nào biết đó là thông điệp do người vẽ vô tình tạo ra. Nếu không xác định được mốc trung hòa có nghĩa, bảng màu đúng ở đây là sequential.
+:::
+
+## Sai lầm 6–8 — cường độ, tương phản và tính nhất quán {.smaller}
+
+
+::: columns
+::: {.column width="49%"}
+<div class="card-red">
+<strong>6 · Saturation quá mạnh trên diện tích lớn</strong><br>
+Màu rực có trọng lượng thị giác lớn, và trọng lượng đó tăng theo diện tích. Màu rực nên dành cho tiêu điểm hoặc các mark nhỏ, không dùng cho cả vùng nền.
+</div>
+
+<div class="card-red">
+<strong>7 · Nhãn chữ thiếu tương phản</strong><br>
+Luôn kiểm tra chữ trên **màu thật của nền**, không chỉ trong ô swatch riêng lẻ. Nhắc lại ngưỡng WCAG: 4,5:1 cho chữ thường, 3:1 cho chữ lớn.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-red">
+<strong>8 · Cùng một hạng mục đổi màu qua từng bảng con</strong><br>
+Bảng thứ nhất cho Hà Nội màu lam, bảng thứ hai lại cho Hà Nội màu tím. Người xem đã học xong quy tắc gán màu ở bảng đầu nhưng quy tắc đó không còn đúng ở bảng sau. Cách tránh: khai báo ánh xạ **một lần duy nhất** bằng `scale_*_manual(values = c("Hà Nội" = ..., "Đà Nẵng" = ...))`.
+</div>
+:::
+:::
+
+## Sai lầm 9–10 — ngữ nghĩa màu và môi trường hiển thị {.smaller}
+
+
+::: columns
+::: {.column width="49%"}
+<div class="card-red">
+<strong>9 · Giá trị thiếu, giá trị 0 và mốc trung hòa dùng chung một màu</strong><br>
+Ba trạng thái, ba ngữ nghĩa khác nhau: **0** là một giá trị dữ liệu hợp lệ; **mốc trung hòa** là điểm tham chiếu của dải diverging; **giá trị thiếu** <span class="tiny muted">(missing)</span> là không có quan sát nào. Nếu cả ba cùng hiện màu trắng, người xem không thể phân biệt “bằng 0” với “không đo được”.
+</div>
+:::
+::: {.column width="49%"}
+<div class="card-red">
+<strong>10 · Chọn bảng màu trên màn hình tốt, bỏ qua môi trường hiển thị thật</strong><br>
+Cùng một bảng màu đi qua bốn môi trường rất khác nhau: màn hình máy tính → máy chiếu → điện thoại → bản in hoặc PDF. Máy chiếu giảng đường thường làm giảm tương phản đáng kể, khiến các mức nhạt dính vào nhau. ColorBrewer ngay từ đầu đã coi môi trường hiển thị là một tiêu chí chọn bảng màu.
+</div>
+:::
+:::
+
+<div class="card-blue">
+<strong>Cách dùng slide này:</strong> đây là bảng đối chiếu để sinh viên soi lại đồ án của mình. Năm lỗi đầu (1–5) đã có hình minh họa riêng ở các slide trước.
+</div>
+
+<div class="source">Sai lầm 10 theo Harrower &amp; Brewer (2003), <em>The Cartographic Journal</em> 40(1); ColorBrewer 2.</div>
+
+
+
+## Tổng kết
+
+<div class="flow">
+  <div class="node">TRI GIÁC<br><span class="tiny muted">hue / chroma / luminance</span></div><div class="arrow">→</div>
+  <div class="node">NGỮ NGHĨA<br><span class="tiny muted">qualitative / sequential / diverging</span></div><div class="arrow">→</div>
+  <div class="node">DỰNG BẢNG MÀU<br><span class="tiny muted">HSL → HCL</span></div><div class="arrow">→</div>
+  <div class="node">TIẾP CẬN<br><span class="tiny muted">khiếm thị màu / tương phản / thang xám</span></div>
+</div>
+
+<br>
+
+::: {.card-teal .small}
+Một bảng màu đạt yêu cầu khi hội đủ bốn điều kiện kiểm tra được: **ánh xạ đúng loại dữ liệu**, **thứ tự cảm nhận khớp với thứ tự dữ liệu**, **giữ đúng ngữ nghĩa của lĩnh vực**, và **vẫn đọc được với người khiếm thị màu cũng như trên bản in đen trắng**. Bốn điều kiện này đều kiểm tra được bằng thao tác cụ thể, không phụ thuộc vào cảm nhận thẩm mỹ của người vẽ.
+:::
+
+## Câu hỏi cuối buổi
+
+<div class="question">Ba câu tự luận ngắn, mỗi câu 3–5 dòng, có nêu ít nhất một ví dụ cụ thể.</div>
+
+::: columns
+::: {.column width="31%"}
+<div class="card-blue">
+<strong>Câu 1 · Họ bảng màu</strong><br><br>
+Vì sao dữ liệu danh nghĩa thường không nên dùng bảng màu sequential?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-teal">
+<strong>Câu 2 · Điểm giữa</strong><br><br>
+Khi nào bảng màu diverging hợp lý hơn bảng màu sequential?
+</div>
+:::
+::: {.column width="31%"}
+<div class="card-orange">
+<strong>Câu 3 · Hệ màu</strong><br><br>
+Vì sao HSL hữu ích để thao tác màu nhưng chưa đủ để dựng bảng màu cho dữ liệu định lượng?
+</div>
+:::
+:::
+
+# Luyện tập & Thảo luận
+
+## Dữ liệu thực hành — chất lượng không khí {.smaller}
+
+<div class="kicker">Thực hành Chương 4 · quan trắc PM2.5 và dị thường nhiệt độ, 2018–2023</div>
+
+::: columns
+::: {.column width="55%"}
+<div class="card-blue">
+<strong>Bối cảnh bộ dữ liệu</strong><br>
+Dữ liệu <strong>mô phỏng theo đặc trưng chất lượng không khí Việt Nam</strong>, xây dựng cho mục đích học tập: 216 quan sát — 3 thành phố (Hà Nội, TP.HCM, Đà Nẵng) × 12 tháng × 6 năm.
+
+<span class="tiny muted">Quy luật mùa của PM2.5 phản ánh đúng thực tế (Hà Nội cao điểm tháng 12–3, thấp nhất tháng 7), nhưng cột <code>temp_celsius</code> là giá trị mô phỏng chưa hiệu chỉnh — không dùng để kết luận về khí hậu.</span>
+</div>
+:::
+::: {.column width="45%"}
+<div class="card-teal">
+<strong>File dùng để làm bài</strong>
+
+- `data/vietnam_air_climate.csv` — kèm theo tài liệu môn học
+
+<strong style="display:inline-block;margin-top:6px">Nguồn tham chiếu công khai</strong> <span class="tiny muted">(không phải nguồn của file trên)</span>
+
+- [OpenAQ — chất lượng không khí mở](https://openaq.org/)
+- [US EPA — thang chỉ số AQI](https://www.airnow.gov/aqi/aqi-basics/)
+</div>
+:::
+:::
+
+::: {.card-orange .small}
+Đọc file bằng **công cụ tùy chọn** — R, Python hay phần mềm bảng tính. Tên cột trong file đã biên tập lại cho môn học, không trùng tên cột của bất kỳ nguồn công khai nào, nên không tải dữ liệu nơi khác về rồi dùng lại code.
+:::
+
+## Từ điển biến của bộ dữ liệu quan trắc {.smaller}
+
+| Tên cột | Ý nghĩa |
+|:---|:---|
+| `city` | Thành phố quan trắc — `Hà Nội`, `TP Hồ Chí Minh`, `Đà Nẵng` |
+| `year` · `month` · `date` | Thời gian quan trắc hàng tháng, 2018 – 2023 |
+| `pm25_ugm3` | Nồng độ PM2.5 trung bình tháng (µg/m³) — trong file: **11,6 – 63,0** |
+| `aqi_us` | Chỉ số AQI theo US EPA, thang 0 – 500 — trong file: **48 – 154** |
+| `aqi_category` | Phân loại mức nguy hại, 4 mức từ `Tốt` đến `Không lành mạnh` |
+| `temp_celsius` | Nhiệt độ trung bình tháng (°C) — *mô phỏng, chưa hiệu chỉnh* |
+| `temp_anomaly_celsius` | Dị thường nhiệt độ so với mốc chuẩn (°C) — **−0,87 – +1,80** |
+
+## Bài tập 1 — Chọn và kiểm tra bảng màu {.smaller}
+
+<div class="kicker">Tư duy thiết kế & khả năng tiếp cận · Dữ liệu chất lượng không khí Việt Nam</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-orange" style="padding:10px 16px">
+<strong>Tình huống 1: Ghép mỗi nhiệm vụ với một họ bảng màu</strong><br>
+Xác định họ bảng màu phù hợp nhất (**qualitative**, **sequential** hay **diverging**) cho từng nhiệm vụ, mỗi lựa chọn kèm một câu lý do:
+
+1. **Nồng độ PM2.5** (trong file: 11,6 – 63,0 µg/m³) — giá trị tăng dần từ sạch đến ô nhiễm nặng.
+2. **Dị thường nhiệt độ** (trong file: −0,87 °C đến +1,80 °C) — sai lệch quanh mốc 0 °C. Dữ liệu **lệch hẳn về phía dương**: điều đó đặt ra vấn đề gì khi chọn khoảng giá trị cho dải diverging?
+3. **Ba thành phố quan trắc** — Hà Nội, TP.HCM và Đà Nẵng.
+
+*Giải thích thêm: vì sao dùng bảng màu diverging cho nồng độ PM2.5 là một sai lầm về ngữ nghĩa, chứ không chỉ là lựa chọn thẩm mỹ khác thường.*
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:10px 16px">
+<strong>Tình huống 2: Bảng màu cầu vồng và người khiếm thị màu</strong><br>
+Một cơ quan truyền thông vẽ bản đồ ô nhiễm bằng bảng màu **jet/rainbow** (tím → lam → lục → vàng → cam → đỏ).
+
+- **Biên giả:** vì sao vùng màu vàng trên dải cầu vồng luôn tạo cảm giác có một bước nhảy, dù số liệu tăng rất đều?
+- **Khiếm thị màu:** người khiếm thị màu đỏ – lục (~8% nam giới và ~0,5% nữ giới gốc Âu; phần lớn là *deuteranomaly*, không phải *deuteranopia*) sẽ đọc bản đồ này ra sao khi hai vùng đỏ và lục trông gần như trùng nhau?
+- Đề xuất ít nhất **hai bảng màu đều nhận thức** để thay thế, nêu rõ vì sao chúng khắc phục được cả hai vấn đề trên.
+</div>
+:::
+:::
+
+## Bài tập 2 — Dựng hai biểu đồ {.smaller .tight}
+
+::: {.panel-tabset}
+
+### Đề bài
+
+<div class="kicker">Dữ liệu chất lượng không khí & khí hậu Việt Nam</div>
+
+::: columns
+::: {.column width="50%"}
+<div class="card-blue" style="padding:10px 16px">
+<strong>Bài 2A — Heatmap nồng độ PM2.5</strong>
+
+1. Vẽ **heatmap**: trục hoành `month`, trục tung `year`, **một bảng con mỗi thành phố** (`city`), ô tô theo `pm25_ugm3`.
+2. Chọn **bảng màu tuần tự đều nhận thức**, chiều sao cho ô nhiễm cao là màu đậm.
+3. Mùa ô nhiễm cao điểm tại Hà Nội rơi vào tháng nào? <span class="tiny muted">(PM2.5 tháng 1 ≈ 59,8 µg/m³ so với tháng 7 ≈ 15,4.)</span> Vì sao bảng màu tuần tự đọc ra quy luật này còn qualitative thì không?
+</div>
+:::
+::: {.column width="50%"}
+<div class="card-teal" style="padding:10px 16px">
+<strong>Bài 2B — Dị thường nhiệt độ với bảng màu phân kỳ</strong>
+
+1. Lọc dữ liệu Hà Nội, vẽ **bar chart** thể hiện `temp_anomaly_celsius` theo thời gian.
+2. Dùng **bảng màu diverging, mốc trung hòa tại 0**, khoảng giá trị **đối xứng** quanh 0 (ví dụ −1,8 đến +1,8). Dữ liệu chỉ chạy từ −0,87 đến +1,80; nếu để phần mềm tự co dải màu thì màu trung tính không còn nằm đúng ở 0.
+3. **Mã hóa dư thừa:** ngoài màu, giữ vị trí âm/dương của cột so với mốc 0, để in đen trắng vẫn phân biệt được tháng nóng hay lạnh hơn bình thường.
+</div>
+:::
+:::
+
+
+### Thử nhanh trong trình duyệt (R)
+
+<div class="tiny muted">Ô này chạy một tập dữ liệu rút gọn nhúng sẵn, dùng để thử thao tác. Bài nộp làm trên file đầy đủ `data/vietnam_air_climate.csv` bằng công cụ tùy chọn.</div>
+
+```{webr-r}
+#| autorun: false
+# 1. Tập rút gọn: PM2.5 trung bình tháng của Hà Nội, 3 năm
+demo <- data.frame(
+  year  = rep(2021:2023, each = 12),
+  month = rep(1:12, times = 3),
+  pm25_ugm3 = c(
+    59.8, 54.1, 44.6, 33.2, 24.5, 18.7, 15.4, 17.9, 26.3, 38.1, 49.6, 57.2,
+    61.3, 55.7, 46.0, 34.8, 25.9, 19.4, 16.1, 18.6, 27.5, 39.4, 51.0, 58.9,
+    57.6, 52.4, 43.1, 32.0, 23.8, 18.0, 14.9, 17.2, 25.4, 36.8, 48.2, 55.6
+  )
+)
+
+# 2. Xem cấu trúc dữ liệu
+head(demo, 3)
+
+# 3. Vẽ heatmap PM2.5 theo tháng và năm:
+library(ggplot2)
+ggplot(demo, aes(factor(month), factor(year), fill = pm25_ugm3)) +
+  geom_tile() +
+  scale_fill_viridis_c(option = "inferno", direction = -1) +
+  labs(x = "Tháng", y = "Năm", fill = "PM2.5")
+```
+
+:::
+## Tài liệu tham khảo {.smaller}
+
+1. **Colin Ware (2019).** *Information Visualization: Perception for Design*, 4th ed. Morgan Kaufmann.  
+   https://shop.elsevier.com/books/information-visualization/ware/978-0-12-812875-6
+
+2. **Claus O. Wilke (2019).** *Fundamentals of Data Visualization*. O’Reilly Media.  
+   https://clauswilke.com/dataviz/
+
+3. **Achim Zeileis, Kurt Hornik & Paul Murrell (2009).** “Escaping RGBland: Selecting Colors for Statistical Graphics.” *Computational Statistics & Data Analysis*, 53, 3259–3270.  
+   https://doi.org/10.1016/j.csda.2008.11.033
+
+4. **Fabio Crameri, Grace E. Shephard & Philip J. Heron (2020).** “The misuse of colour in science communication.” *Nature Communications*, 11, 5444.  
+   https://doi.org/10.1038/s41467-020-19160-7
+
+5. **Jamie R. Nuñez, Christopher R. Anderton & Ryan S. Renslow (2018).** “Optimizing colormaps with consideration for color vision deficiency to enable accurate interpretation of scientific data.” *PLOS ONE*, 13(7), e0199239.  
+   https://doi.org/10.1371/journal.pone.0199239
+
+6. **Mark Harrower & Cynthia A. Brewer (2003).** “ColorBrewer.org: An Online Tool for Selecting Colour Schemes for Maps.” *The Cartographic Journal*, 40(1), 27–37.  
+   https://doi.org/10.1179/000870403235002042
